@@ -123,3 +123,12 @@ data/chroma-releases/gold-a-cc7bf44b54a9-validation/*
 !data/chroma-releases/gold-a-cc7bf44b54a9-validation/README.md
 !data/chroma-releases/gold-a-cc7bf44b54a9-validation/validation.json
 !data/chroma-releases/gold-a-cc7bf44b54a9-validation/evidence.jsonl.gz
+
+# Gold A documentary release; preserve the existing historical packages.
+!data/chroma-releases/gold-a-c0f00d37730b/
+data/chroma-releases/gold-a-c0f00d37730b/*
+!data/chroma-releases/gold-a-c0f00d37730b/GOLD_A.jsonl.gz
+!data/chroma-releases/gold-a-c0f00d37730b/PROCEDENCIA_GOLD_A.json
+!data/chroma-releases/gold-a-c0f00d37730b/manifest.json
+!data/chroma-releases/gold-a-c0f00d37730b/README.md
+!data/chroma-releases/gold-a-c0f00d37730b/verificar_paquete.py

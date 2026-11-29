@@ -1,28 +1,81 @@
 # Respaldos lógicos Gold de Chroma
 
-Los paquetes contienen documentos, metadata adaptada y vectores listos para
-restaurar. El despliegue de `corpus` selecciona Gold A `cc7bf44b54a9` y
-configura `rag_playas_gold_a_cc7bf44b54a9` después de verificarla.
+Los paquetes contienen documentos, metadata adaptada y vectores de respaldo.
+`gold-a-c0f00d37730b` corresponde al Gold documental actualizado. Los scripts
+de despliegue y el restaurador de `corpus` siguen seleccionando
+`gold-a-cc7bf44b54a9` y `rag_playas_gold_a_cc7bf44b54a9`.
+Agregar un respaldo al repositorio no lo importa ni lo activa en Chroma.
+La selección operativa del nuevo paquete requiere un cambio separado.
 
 ## Paquetes
 
 | Entrega | Función |
 | --- | --- |
-| [gold-a-cc7bf44b54a9](gold-a-cc7bf44b54a9/README.md) | Respaldo actual: 5.862 registros, 5.852 vectores reutilizados y diez nuevos; once payloads actualizados. |
+| [gold-a-c0f00d37730b](gold-a-c0f00d37730b/README.md) | Respaldo documental actualizado: 5.862 registros, 5.860 vectores heredados de cc7 y dos P2; dos resúmenes corregidos. Verificación lógica y controles offline acreditados; sin restauración o activación de esta versión. |
+| [gold-a-cc7bf44b54a9](gold-a-cc7bf44b54a9/README.md) | Paquete seleccionado por el despliegue actual: 5.862 registros, 5.852 vectores reutilizados y diez nuevos en esa revisión; once payloads actualizados. |
 | [gold-a-769a847f096b](gold-a-769a847f096b/README.md) | Paquete padre y referencia de procedencia de los vectores reutilizados. |
 
-Conservar juntos los cinco archivos del paquete actual: `GOLD_A.jsonl.gz`,
+Conservar juntos los cinco archivos de cada paquete: `GOLD_A.jsonl.gz`,
 `PROCEDENCIA_GOLD_A.json`, `manifest.json`, `verificar_paquete.py` y
 `README.md`. El verificador comprueba sus huellas. El README y el
 manifiesto internos describen el estado al empaquetar.
 
-El corpus documental fuente corresponde a
-`323fda951c74099fa92602b7ada634542b967ee3`. El paquete se incorporó en
-`9c5dc755e327ad02000f7721d08e8728c8f163f8` y se puede verificar y restaurar
-de forma autónoma. Para cotejar campos e IDs, consultar el
-[inventario y la descripción de Gold](../README.md).
+La fuente documental histórica de cc7 corresponde a
+`323fda951c74099fa92602b7ada634542b967ee3`; ese paquete se incorporó en
+`9c5dc755e327ad02000f7721d08e8728c8f163f8`. Su historial de restauración se
+conserva en las secciones operativas siguientes. Para cotejar campos e IDs,
+consultar el [inventario y la descripción de Gold](../README.md).
 
-## Obtener y comprobar el respaldo
+## Respaldo documental c0f00d37730b
+
+El origen se acredita mediante un snapshot de 56 fuentes cuyo descriptor está
+embebido en el manifest. SHA-256 del snapshot:
+`3889fd6a6320494eb46119ae1c4a0f8dfdf592625d0ba1c3bb647970fdba928a`.
+Son 55 archivos coincidentes con la base Git `58ef232` y el Gold corregido de
+Carrero aprobado, con 130 IDs. La base Git no se presenta como el commit de
+las correcciones: su `source_commit` permanece nulo de forma deliberada.
+Las 56 copias físicas se conservan fuera del paquete junto con sus evidencias;
+el repositorio conserva las fuentes Gold correspondientes. No se deduplican
+las representaciones de Carrero ni se resuelven reservas jurídicas.
+
+Constancia de verificación lógica posterior al empaquetado de la revisión
+documental v1.0: retorno 0, 5.862 registros, dimensión 768, 5.860 vectores
+heredados y dos P2, tres pares duplicados históricos conservados.
+
+| Archivo comprobado | SHA-256 |
+| --- | --- |
+| `manifest.json` | `bfb2d78c512ad412a2d886ea6332dcbae7c07aa542da93b76c73851f2e1b0d6b` |
+| `verificar_paquete.py` | `f884612be77b096f4133008056a4ec6b5191e7982d8a5a54c4fd52fd06552a1f` |
+| `GOLD_A.jsonl.gz` | `c0f00d37730b36f7e65ce436c60eb59310ec895cfa77b6253f55a6893f871a6c` |
+| `PROCEDENCIA_GOLD_A.json` | `be26114abca63430856091c4ec1ef1e0639cbb253d91f79b4e07768b919b374a` |
+
+Los README/manifiestos internos conservan el estado al empaquetar. La
+comprobación de v1.0 aquí registrada ocurrió después: no se reescribieron
+sus archivos para atribuirles una ejecución anterior. Se reutilizan 40 controles
+offline válidos (34 iniciales más seis ajustados), sin repetirlos; dos fallos
+de expectativa del arnés original se conservan en la evidencia externa. G04
+explica la instancia no acreditada sin atribuir órdenes; las doce reservas de
+Antioquia mantienen la abstención. Las citas del puente de copias equivalentes
+de Carrero se cotejaron en JSON/SSE con recuperación local suministrada.
+La admisión ordinaria de esas copias permanece excluida por diseño.
+
+Estas comprobaciones no miden ranking híbrido, generación real ni restauración,
+persistencia o activación de c0. El anexo externo seleccionado y el cierre
+histórico están identificados por sus hashes en `manifest.evidence`; la cadena
+forense completa sigue fuera del repo. Los tres pares duplicados y la reserva
+histórica de SQLite se mantienen.
+
+Comprobación local del respaldo documental, sin servicios:
+
+```sh
+python3 -I -S -B data/chroma-releases/gold-a-c0f00d37730b/verificar_paquete.py
+```
+
+El restaurador y los comandos operativos siguientes continúan fijados a cc7.
+Cambiar esa selección, importar c0 o activar otra colección requiere una fase
+aprobada aparte; este lote no modifica el modelo ni la política P1–P3.
+
+## Obtener y comprobar el respaldo seleccionado por el despliegue
 
 Trabajar en una copia nueva de `corpus`, registrar el commit recibido y elegir la carpeta exacta del paquete:
 
@@ -86,7 +139,7 @@ detalla las variables y la consulta de comprobación.
 
 ## Perfil y lectura vectorial
 
-| Elemento | Contrato acreditado |
+| Elemento | Contrato operativo acreditado para cc7 |
 | --- | --- |
 | Embeddings documentales | `embeddinggemma:latest`, digest `85462619ee721b466c5927d109d4cb765861907d5417b9109caebc4e614679f1` |
 | Runtime de generación del respaldo | Ollama `0.40.13`, dimensión 768, contexto 2.048, parallel 1, batch/microbatch 2.048 |
@@ -103,7 +156,7 @@ Los números JSON fuente, su transporte Float32 little-endian/Base64 y el readba
 El bootstrap [deploy_bastion_ec2.sh](../../scripts/deploy_bastion_ec2.sh),
 [el despliegue vectorial](../../vector-infraestructura/scripts/deploy.sh) y
 [el despliegue ECS](../../rag/infrastructure/scripts/deploy.sh) de `corpus`
-comparten la selección de la entrega corregida. La colección anterior
+comparten la selección de cc7. La colección anterior
 `rag_playas`, el export de julio y el paquete padre se conservan como históricos.
 No se renombran ni se migran automáticamente. `main` conserva su propio código
 de despliegue hasta una integración aprobada aparte.
@@ -118,7 +171,7 @@ lote ni la identidad completa del runtime histórico. Consultar también
 [Despliegue del RAG](../../rag/docs/DESPLIEGUE.md) y
 [Scripts operacionales](../../rag/docs/SCRIPTS.md).
 
-## Estado de la entrega
+## Evidencia operativa histórica de cc7bf44b54a9
 
 Se restauraron los 5.862 registros en una colección aislada y se cotejaron
 IDs, textos, metadata y vectores. Una consulta autenticada, con el backend

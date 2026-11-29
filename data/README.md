@@ -47,7 +47,7 @@ cuando existen, `source`, `title`, `section_name`, `section_heading`,
 | `keywords` | Lista de cadenas | Términos de búsqueda asociados al fragmento |
 | `entities` | Lista de objetos con `type` y `text` | Menciones identificadas de personas, autoridades, lugares, fechas, normas u otras entidades |
 
-En los 5.862 fragmentos del respaldo `gold-a-cc7bf44b54a9` están presentes los
+En los 5.862 fragmentos del respaldo documental `gold-a-c0f00d37730b` están presentes los
 tres campos. Tienen contenido 5.849 resúmenes, 5.849 listas de palabras clave
 y 5.761 listas de entidades. Para validar una afirmación, usar el pasaje y
 su fuente como evidencia. El enriquecimiento sirve para localizar e
@@ -134,15 +134,22 @@ Los dumps PostgreSQL de `backups/` son locales y no se versionan.
 
 ## Respaldo lógico Gold para recuperación
 
-La [referencia de versiones y recuperación](chroma-releases/README.md) identifica
-`gold-a-cc7bf44b54a9` como entrega actual y conserva `gold-a-769a847f096b` como
-padre histórico. El paquete actual contiene cuerpos, metadata y vectores; para
-restaurarlo no se necesitan el laboratorio anterior, el padre ni una nueva
-generación de embeddings documentales.
+La [referencia de versiones y recuperación](chroma-releases/README.md) distingue
+el respaldo documental `gold-a-c0f00d37730b`, correspondiente al Gold local,
+del paquete `gold-a-cc7bf44b54a9` que todavía seleccionan los scripts de despliegue.
+Se conservan ambos y el padre histórico `gold-a-769a847f096b`.
+
+El respaldo nuevo corrige dos resúmenes de Carrero y sus vectores asociados;
+conserva los 5.862 IDs y los cuerpos. Contiene 5.860 vectores heredados y dos
+obtenidos en P2, sin necesitar regeneración documental para una importación
+posterior. Su verificador lógico pasó; la validación offline reutiliza los
+40 controles aprobados y conserva las reservas de G04 y Antioquia.
 
 Conservar juntos los cinco archivos de cada paquete. Sus README y manifiestos
-describen el estado al empaquetar. La guía de recuperación documenta la
-colección `rag_playas_gold_a_cc7bf44b54a9` y su comprobación funcional.
+describen el estado al empaquetar; la guía registra las comprobaciones posteriores.
+Esta actualización documental no cambia el restaurador, la colección seleccionada
+`rag_playas_gold_a_cc7bf44b54a9` ni el índice desplegado. Las pruebas de restauración
+y consulta acreditadas para ese paquete no se atribuyen al respaldo nuevo.
 
 ## Ground truth
 

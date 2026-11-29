@@ -95,7 +95,7 @@
         "section_heading": 31,
         "section_index": 21,
         "section_name": 21,
-        "summary": 1,
+        "summary": 3,
         "total_chunks_in_section": 126
       },
       "export_records_matched_by_id": 126,
@@ -2359,7 +2359,7 @@
         "section_heading": 1072,
         "section_index": 953,
         "section_name": 946,
-        "summary": 427,
+        "summary": 429,
         "titulo": 32,
         "total_chunks_in_section": 3655
       },
@@ -3938,9 +3938,9 @@
         "sha256": "8449ff4677914249f0c949ad1911c11d9b731b18d4e7376eaa8db959b2c25068"
       },
       {
-        "bytes": 294138,
+        "bytes": 294543,
         "path": "data/documents/gold/jurisprudencia/AP Gabriel Antonio Carrero VS DIMAR y otros.jsonl",
-        "sha256": "5c7f6ba709e03490a8fd24b4a4f066bbe2cda5e6ed6eef09fb440c143e70f8f0"
+        "sha256": "c8f493b5b5f44ca092ccb1c941e43a36c1a669aa8ddcb2f25774f1f34c404ca0"
       },
       {
         "bytes": 355479,
