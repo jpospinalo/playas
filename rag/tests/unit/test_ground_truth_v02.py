@@ -16,6 +16,7 @@ import unicodedata
 from pathlib import Path
 
 import pytest
+
 from evaluation.ground_truth_v02 import (
     CASE_FIELDS,
     DOC_REFERENCE_TO_CORPUS_TITLE,

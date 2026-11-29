@@ -7,13 +7,15 @@ import hashlib
 import json
 import socket
 import stat
+import subprocess
+import sys
 import time
 from pathlib import Path
 
 import pytest
+
 from evaluation import api_capture as capture
 from evaluation.api_capture_protocol import ProtocolError
-
 from rag.core.tools import CITATION_RE
 
 
@@ -675,7 +677,62 @@ def test_expired_cooperative_budget_stops_before_connect(tmp_path, monkeypatch) 
     assert connection.closed and connection.requests == []
 
 
-def test_capture_import_does_not_load_the_agent_or_api() -> None:
-    import sys
+_API_CAPTURE_IMPORT_PROBE = r"""
+import importlib.abc
+import os
+from pathlib import Path
+import sys
 
-    assert not any(name in sys.modules for name in ["rag.core.agent", "rag.api.main", "chromadb"])
+rag_root = Path(sys.argv[1]).resolve()
+sys.path[:0] = [str(rag_root / "backend"), str(rag_root)]
+forbidden = ("rag.api", "rag.core.agent", "chromadb")
+
+class RejectRuntimeImports(importlib.abc.MetaPathFinder):
+    def find_spec(self, fullname, path=None, target=None):
+        if any(fullname == name or fullname.startswith(name + ".") for name in forbidden):
+            raise AssertionError("Unexpected runtime import: " + fullname)
+
+def guard(event, args):
+    if event.startswith("socket.") and event != "socket.__new__":
+        raise OSError("Network is forbidden during the import probe")
+    if event in {"subprocess.Popen", "os.system", "os.posix_spawn", "os.exec", "os.fork", "os.forkpty",
+                 "os.mkdir", "os.remove", "os.rmdir", "os.rename", "os.link", "os.symlink",
+                 "os.chmod", "os.utime", "os.truncate"}:
+        raise AssertionError("Unexpected import side effect: " + event)
+    if event == "open":
+        path, mode, flags = args
+        if (isinstance(mode, str) and any(char in mode for char in "wax+")) or (
+            isinstance(flags, int) and flags & (os.O_WRONLY | os.O_RDWR | os.O_CREAT | os.O_TRUNC | os.O_APPEND)
+        ):
+            raise AssertionError("Writing is forbidden during the import probe")
+
+sys.meta_path.insert(0, RejectRuntimeImports())
+sys.addaudithook(guard)
+from evaluation import api_capture
+assert Path(api_capture.__file__).resolve() == rag_root / "evaluation/api_capture.py"
+assert not any(name == item or name.startswith(item + ".")
+               for name in sys.modules for item in forbidden)
+print("OK")
+"""
+
+
+def test_capture_import_does_not_load_the_agent_or_api(tmp_path: Path) -> None:
+    # Collection may already have imported the API in the parent pytest process.
+    result = subprocess.run(
+        [
+            sys.executable,
+            "-I",
+            "-B",
+            "-c",
+            _API_CAPTURE_IMPORT_PROBE,
+            str(Path(__file__).resolve().parents[2]),
+        ],
+        cwd=tmp_path,
+        env={"HOME": str(tmp_path), "TMPDIR": str(tmp_path)},
+        capture_output=True,
+        text=True,
+        timeout=20,
+    )
+    assert result.returncode == 0, result.stderr
+    assert result.stdout.strip() == "OK"
+    assert result.stderr == ""

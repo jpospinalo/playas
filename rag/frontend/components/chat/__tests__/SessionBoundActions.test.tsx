@@ -39,7 +39,7 @@ describe("Operaciones UI con la identidad que el usuario ve", () => {
 		const user = userEvent.setup();
 		renderList();
 		await user.click(screen.getByRole("button", { name: "Opciones para Chat de A" }));
-		await user.click(screen.getByRole("menuitem", { name: action === "rename" ? "Renombrar" : "Eliminar" }));
+		await user.click(screen.getByRole("button", { name: action === "rename" ? "Renombrar" : "Eliminar" }));
 		if (action === "rename") {
 			await user.clear(screen.getByDisplayValue("Chat de A"));
 			await user.type(screen.getByRole("textbox"), "Título nuevo");
@@ -95,7 +95,7 @@ describe("Operaciones UI con la identidad que el usuario ve", () => {
 		const user = userEvent.setup();
 		renderList();
 		await user.click(screen.getByRole("button", { name: "Opciones para Chat de A" }));
-		await user.click(screen.getByRole("menuitem", { name: "Eliminar" }));
+		await user.click(screen.getByRole("button", { name: "Eliminar" }));
 		await user.click(screen.getByRole("button", { name: /^Eliminar$/ }));
 		await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
 		expect(fetchMock.mock.calls[0][1]?.headers).toEqual({ Authorization: "Bearer token-A" });
