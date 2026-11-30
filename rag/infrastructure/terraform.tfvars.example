@@ -5,8 +5,10 @@
 postgres_password = "cambia-esta-contrasena"
 jwt_secret_key    = "cambia-esta-clave-secreta-de-32-bytes"
 
-chroma_host     = "ec2-xxx-xxx-xxx-xxx.compute-1.amazonaws.com"
-ollama_base_url = "http://ec2-xxx-xxx-xxx-xxx.compute-1.amazonaws.com:11434"
+# Valores privados y grupo producidos por el despliegue vectorial en el bastion.
+chroma_host                 = "172.31.0.10"
+ollama_base_url             = "http://172.31.0.11:11434"
+backend_vector_client_sg_id = "sg-00000000000000000"
 
 # ── LLM (al menos uno debe estar configurado) ─────────────────────────────────
 openai_api_key = ""
@@ -16,5 +18,8 @@ google_api_key = ""
 # s3_bucket_name = "rag-playas-data-xxxxxxxxx"
 # backend_image_tag  = "v1.0.0"
 # frontend_image_tag = "v1.0.0"
+# Migración de red: completar con los digests efectivos, sin reconstruir imágenes.
+# backend_image_digest  = "sha256:<64 caracteres hexadecimales>"
+# postgres_image_digest = "sha256:<64 caracteres hexadecimales>"
 # Activar después de verificar que ECS usa la imagen con la procedencia Gold A.
 # legal_resolution_enabled = true

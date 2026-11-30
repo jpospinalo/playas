@@ -63,7 +63,9 @@ PY
 corpus_release_published_head() {
   local repo="$1" remote="$2" branch commit published
   local selected=(scripts/corpus_release.sh data/restore_gold_release.py
-    scripts/deploy_bastion_ec2.sh vector-infraestructura/scripts/deploy.sh
+    scripts/deploy_bastion_ec2.sh scripts/private_vector_access.sh scripts/private_vector_access.py
+    vector-infraestructura/access.tf
+    vector-infraestructura/scripts/deploy.sh
     vector-infraestructura/scripts/ec2_chroma_db.sh vector-infraestructura/scripts/ec2_ollama_embeddings.sh
     rag/infrastructure/scripts/deploy.sh rag/infrastructure/variables.tf rag/.env.example)
   local filename

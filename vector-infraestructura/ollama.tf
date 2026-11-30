@@ -4,21 +4,22 @@
 resource "aws_security_group" "ollama" {
   name        = "${var.project}-ollama"
   description = "Permite SSH y trafico Ollama (puerto 11434)"
+  vpc_id      = data.aws_vpc.default.id
 
   ingress {
-    description = "SSH"
-    from_port   = 22
-    to_port     = 22
-    protocol    = "tcp"
-    cidr_blocks = ["0.0.0.0/0"]
+    description     = "SSH"
+    from_port       = 22
+    to_port         = 22
+    protocol        = "tcp"
+    security_groups = [data.aws_security_group.bastion.id]
   }
 
   ingress {
-    description = "Ollama API"
-    from_port   = 11434
-    to_port     = 11434
-    protocol    = "tcp"
-    cidr_blocks = ["0.0.0.0/0"]
+    description     = "Ollama API"
+    from_port       = 11434
+    to_port         = 11434
+    protocol        = "tcp"
+    security_groups = [data.aws_security_group.bastion.id, aws_security_group.backend_vector_client.id]
   }
 
   egress {
@@ -38,7 +39,7 @@ resource "aws_security_group" "ollama" {
 # Ollama Embeddings — EC2 Instance
 # ------------------------------------------------------------------------------
 resource "aws_instance" "ollama" {
-  ami                    = data.aws_ami.ubuntu_24.id
+  ami                    = var.ollama_ami_id == null ? data.aws_ami.ubuntu_24.id : var.ollama_ami_id
   instance_type          = "t3.large"
   key_name               = var.key_pair_name
   vpc_security_group_ids = [aws_security_group.ollama.id]

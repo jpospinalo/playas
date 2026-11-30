@@ -4,18 +4,33 @@ variable "aws_region" {
   description = "Región de AWS"
   type        = string
   default     = "us-east-1"
+
+  validation {
+    condition     = var.aws_region == "us-east-1"
+    error_message = "Este despliegue está acreditado únicamente en us-east-1."
+  }
 }
 
 variable "project" {
   description = "Nombre del proyecto"
   type        = string
   default     = "rag-playas"
+
+  validation {
+    condition     = var.project == "rag-playas"
+    error_message = "El perfil privado actual solo admite project = rag-playas; otro proyecto requiere un plan separado."
+  }
 }
 
 variable "environment" {
   description = "Entorno de despliegue"
   type        = string
   default     = "prod"
+
+  validation {
+    condition     = var.environment == "prod"
+    error_message = "El perfil privado actual solo admite environment = prod; otro entorno requiere un plan separado."
+  }
 }
 
 # ── Imágenes Docker ───────────────────────────────────────────────────────────
@@ -24,6 +39,28 @@ variable "backend_image_tag" {
   description = "Tag de la imagen del backend en ECR"
   type        = string
   default     = "latest"
+}
+
+variable "backend_image_digest" {
+  description = "Digest efectivo del mismo backend para una migración sin reconstruir; null usa el tag"
+  type        = string
+  default     = null
+
+  validation {
+    condition     = var.backend_image_digest == null ? true : can(regex("^sha256:[0-9a-f]{64}$", var.backend_image_digest))
+    error_message = "backend_image_digest debe ser null o un digest sha256 válido."
+  }
+}
+
+variable "postgres_image_digest" {
+  description = "Digest efectivo del mismo PostgreSQL para una migración sin cambiar el artefacto"
+  type        = string
+  default     = null
+
+  validation {
+    condition     = var.postgres_image_digest == null ? true : can(regex("^sha256:[0-9a-f]{64}$", var.postgres_image_digest))
+    error_message = "postgres_image_digest debe ser null o un digest sha256 válido."
+  }
 }
 
 variable "frontend_image_tag" {
@@ -102,6 +139,16 @@ variable "gemini_model" {
 }
 
 # ── ChromaDB ──────────────────────────────────────────────────────────────────
+
+variable "backend_vector_client_sg_id" {
+  description = "Grupo de acceso vectorial creado por vector-infraestructura, añadido solo a app"
+  type        = string
+
+  validation {
+    condition     = can(regex("^sg-([0-9a-f]{8}|[0-9a-f]{17})$", var.backend_vector_client_sg_id))
+    error_message = "Indica el ID válido del grupo de acceso vectorial del backend."
+  }
+}
 
 variable "chroma_host" {
   description = "Host del servidor ChromaDB"

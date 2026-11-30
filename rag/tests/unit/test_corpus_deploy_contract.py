@@ -187,7 +187,10 @@ raise SystemExit(int(os.environ.get('CORPUS_TEST_PYTHON_RC', '0')))
         calls = [row["args"] for row in self.calls("git")]
         selected_call = next(args for args in calls if "ls-files" in args)
         paths = selected_call[selected_call.index("--") + 1 :]
-        self.assertEqual(len(paths), 14)
+        self.assertEqual(len(paths), 17)
+        self.assertIn("scripts/private_vector_access.py", paths)
+        self.assertIn("scripts/private_vector_access.sh", paths)
+        self.assertIn("vector-infraestructura/access.tf", paths)
         self.assertIn("data/restore_gold_release.py", paths)
         self.assertEqual(
             sum(path.startswith("data/chroma-releases/" + PACKAGE + "/") for path in paths), 5
@@ -474,6 +477,339 @@ sleep() { SECONDS=$((SECONDS + 600)); }
             "value = var.ollama_embedding_model", (ROOT / "rag/infrastructure/ecs.tf").read_text()
         )
 
+    def test_private_access_helper_is_inert_when_sourced(self):
+        result = self.bash('source "$1"', ROOT / "scripts/private_vector_access.sh")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.calls(), [])
+
+    def test_managed_terraform_profile_rejects_implicit_or_other_profiles_without_cloud(self):
+        cases = (
+            ("defaults", "", None, {}, True),
+            (
+                "explicit",
+                'project = "rag-playas"\nenvironment = "prod"\naws_region = "us-east-1"\n',
+                None,
+                {},
+                True,
+            ),
+            ("project", 'project = "otro"\n', None, {}, False),
+            ("environment", 'environment = "dev"\n', None, {}, False),
+            ("region", 'aws_region = "us-west-2"\n', None, {}, False),
+            ("interpolation", 'project = "${var.project}"\n', None, {}, False),
+            ("automatic", "", "override.auto.tfvars", {}, False),
+            ("json", "", "terraform.tfvars.json", {}, False),
+            ("environment_project", "", None, {"TF_VAR_project": "otro"}, False),
+            ("empty_environment_project", "", None, {"TF_VAR_project": ""}, False),
+            ("environment_region", "", None, {"TF_VAR_aws_region": "us-west-2"}, False),
+            ("implicit_args", "", None, {"TF_CLI_ARGS_apply": "-target=unexpected"}, False),
+        )
+        for name, text, extra, env, expected in cases:
+            with self.subTest(case=name):
+                directory = self.work / name
+                directory.mkdir()
+                profile = directory / "terraform.tfvars"
+                profile.write_text(text)
+                if extra:
+                    (directory / extra).write_text("{}" if extra.endswith(".json") else text)
+                self.env.update(env)
+                try:
+                    result = self.bash(
+                        'source "$1"; private_vector_tf_profile "$2" us-east-1',
+                        ROOT / "scripts/private_vector_access.sh",
+                        profile,
+                    )
+                finally:
+                    for key in env:
+                        self.env.pop(key, None)
+                self.assertEqual(result.returncode == 0, expected, result.stderr)
+                self.assertFalse(self.forbidden.exists())
+                self.assertEqual(self.calls(), [])
+
+    def test_bastion_requires_admin_source_and_trusted_host_before_secrets(self):
+        source = (ROOT / "scripts/deploy_bastion_ec2.sh").read_text()
+        first_aws = source.index("aws ec2 describe-vpcs")
+        self.assertLess(source.index("admin-cidr"), first_aws)
+        self.assertNotIn("--cidr 0.0.0.0/0", source)
+        self.assertIn("describe-security-group-rules", source)
+        self.assertIn("KNOWN_HOSTS_FILE", source)
+        self.assertIn("StrictHostKeyChecking=yes", source)
+        self.assertIn("UpdateHostKeys=no", source)
+        self.assertNotIn("StrictHostKeyChecking=accept-new", source)
+        pin = source.index("host-key")
+        self.assertLess(pin, source.index("for i in $(seq"))
+        self.assertLess(pin, source.index("printf '%s' \"${OPENAI_API_KEY}\""))
+        association = source.index("verify_bastion_association || fail")
+        members = source.index("aws ec2 describe-network-interfaces")
+        for mutation in (
+            "aws ec2 create-security-group",
+            "aws ec2 authorize-security-group-ingress",
+        ):
+            self.assertLess(association, source.index(mutation))
+            self.assertLess(members, source.index(mutation))
+
+    def test_bastion_policy_characterizes_only_read_only_ssh_rules(self):
+        source = (ROOT / "scripts/deploy_bastion_ec2.sh").read_text()
+        policy = source[source.index("bastion_ssh_policy() {") :].split("\nSSH_POLICY=", 1)[0]
+        prefix = r"""
+REGION=us-east-1
+SG_ID=sg-0123456789abcdef0
+ADMIN_SSH_CIDR=203.0.113.10/32
+aws() {
+  if [[ "$1" == ec2 && "$2" == describe-security-group-rules ]]; then
+    /bin/cat "$POLICY_JSON"
+  else
+    printf '%s\n' "$*" >> "$CORPUS_FORBIDDEN_LOG"
+    return 97
+  fi
+}
+"""
+
+        def rule(rid, **values):
+            return {
+                "SecurityGroupRuleId": rid,
+                "IsEgress": False,
+                "IpProtocol": "tcp",
+                "FromPort": 22,
+                "ToPort": 22,
+                **values,
+            }
+
+        exact = rule("sgr-01", CidrIpv4="203.0.113.10/32")
+        public = rule("sgr-02", CidrIpv4="0.0.0.0/0")
+        cases = (
+            ("empty", [], "missing\n"),
+            ("exact", [exact], "present\n"),
+            ("public", [public], "missing\nsgr-02\n"),
+            ("exact_public", [exact, public], "present\nsgr-02\n"),
+            ("all_protocols", [rule("sgr-03", IpProtocol="-1", CidrIpv4="0.0.0.0/0")], None),
+            (
+                "other_port",
+                [rule("sgr-04", FromPort=8080, ToPort=8080, CidrIpv4="0.0.0.0/0")],
+                None,
+            ),
+            (
+                "group_source",
+                [rule("sgr-05", ReferencedGroupInfo={"GroupId": "sg-12345678"})],
+                None,
+            ),
+            (
+                "egress",
+                [rule("sgr-06", IsEgress=True, IpProtocol="-1", CidrIpv4="0.0.0.0/0")],
+                "missing\n",
+            ),
+        )
+        path = self.work / "synthetic-policy.json"
+        self.env["POLICY_JSON"] = str(path)
+        for name, rows, expected in cases:
+            with self.subTest(case=name):
+                path.write_text(json.dumps({"SecurityGroupRules": rows}))
+                result = self.bash(prefix + policy + "\nbastion_ssh_policy\n")
+                self.assertEqual(result.returncode == 0, expected is not None, result.stderr)
+                if expected is not None:
+                    self.assertEqual(result.stdout, expected)
+                self.assertFalse(self.forbidden.exists())
+
+    def test_aws_entrypoints_validate_private_context_before_contact_or_mutation(self):
+        vector = (ROOT / "vector-infraestructura/scripts/deploy.sh").read_text()
+        preflight = vector.index('private_vector_profile "${REPO_DIR}" "${REGION}"')
+        self.assertLess(preflight, vector.index('terraform -chdir="${VECTOR_INFRA_DIR}" init'))
+        restricted = vector.index(
+            'private_vector_profile "${REPO_DIR}" "${REGION}" --require-vectors'
+        )
+        self.assertLess(restricted, vector.index("curl -sf --max-time 5"))
+        self.assertLess(restricted, vector.index('corpus_release_restore "${REPO_DIR}"'))
+        for name in ("chromadb_private_ip", "ollama_private_ip", "backend_vector_client_sg_id"):
+            self.assertIn("output -raw " + name, vector)
+        for public in ("output -raw chromadb_public_ip", "output -raw ollama_public_ip"):
+            self.assertNotIn(public, vector)
+
+        ecs = (ROOT / "rag/infrastructure/scripts/deploy.sh").read_text()
+        checked = ecs.index('private_vector_profile "${REPO_DIR}" "${REGION}" --require-vectors')
+        self.assertLess(checked, ecs.index('corpus_release_wait_ollama "${REPO_DIR}"'))
+        self.assertLess(checked, ecs.index('corpus_release_restore "${REPO_DIR}"'))
+        for flag in ("--chroma-host", "--ollama-base-url", "--client-group"):
+            self.assertIn(
+                flag, ecs[checked : ecs.index('corpus_release_wait_ollama "${REPO_DIR}"')]
+            )
+
+        start = (ROOT / "rag/infrastructure/scripts/start.sh").read_text()
+        checked = start.index('private_vector_profile "${REPO_DIR}" "${REGION}" --require-vectors')
+        self.assertLess(checked, start.index('ensure_instance_running "ChromaDB"'))
+        self.assertNotIn("PublicIpAddress", start)
+        self.assertIn("PrivateIpAddress", start)
+        self.assertIn("deadline=$(( SECONDS + HTTP_PHASE_TIMEOUT ))", start)
+        self.assertIn('poll_one_http "Ollama"', start)
+
+    def test_failed_context_stops_real_preflight_segments_before_cloud_or_http(self):
+        infra = self.repo / "rag/infrastructure"
+        infra.mkdir(parents=True)
+        (infra / "terraform.tfvars").write_text(
+            'chroma_host = "172.31.1.10"\n'
+            'ollama_base_url = "http://172.31.1.11:11434"\n'
+            'backend_vector_client_sg_id = "sg-0123456789abcdef0"\n'
+        )
+        vector = (ROOT / "vector-infraestructura/scripts/deploy.sh").read_text()
+        vector = vector[vector.index('corpus_release_check_local "${REPO_DIR}"') :]
+        vector = vector.split("# ── 1. Terraform init + apply", 1)[0]
+        ecs = (ROOT / "rag/infrastructure/scripts/deploy.sh").read_text()
+        ecs = ecs[ecs.index('corpus_release_check_local "${REPO_DIR}"') :]
+        ecs = ecs.split('corpus_release_wait_ollama "${REPO_DIR}"', 1)[0]
+        start = (ROOT / "rag/infrastructure/scripts/start.sh").read_text()
+        start = start[start.index("show_identity_and_guard || fail") :]
+        start = start.split('log "Descubriendo recursos', 1)[0]
+        prefix = r"""
+source "$1"
+REPO_DIR="$2"
+INFRA_DIR="${REPO_DIR}/rag/infrastructure"
+VECTOR_INFRA_DIR="${REPO_DIR}/vector-infraestructura"
+REGION=us-east-1
+TF_VAR_bastion_security_group_id=sg-0123456789abcdef0
+corpus_release_check_local() { return 0; }
+show_identity_and_guard() { return 0; }
+log() { :; }
+fail() { printf '%s\n' "$*" >&2; exit 1; }
+private_vector_profile() { printf '%s\n' 'context rejected' >&2; return 42; }
+"""
+        # Execute the selected product preflight, not a rewritten imitation.
+        # All subsequent real cloud programs remain denied on PATH.
+        for name, segment, expected in (
+            ("vector", vector, 42),
+            ("ecs", ecs, 42),
+            ("start", start, 1),
+        ):
+            with self.subTest(entrypoint=name):
+                result = self.bash(
+                    prefix + segment + "\naws should-not-run\ncurl should-not-run\n",
+                    ROOT / "scripts/private_vector_access.sh",
+                    self.repo,
+                )
+                self.assertEqual(result.returncode, expected, result.stderr)
+                self.assertIn("context rejected", result.stderr)
+                self.assertFalse(self.forbidden.exists())
+
+    def test_managed_ecs_build_rejects_backend_migration_pins_before_contacts(self):
+        source = (ROOT / "rag/infrastructure/scripts/deploy.sh").read_text()
+        segment = source[source.index('BACKEND_PIN="$(') :]
+        segment = segment.split('[[ "${TF_REGION}"', 1)[0]
+        digest = "sha256:" + "a" * 64
+        profile = self.work / "backend-pin.tfvars"
+        cases = (
+            ("unset", "", {}, True),
+            ("file_pin", f'backend_image_digest = "{digest}"\n', {}, False),
+            ("file_null", "backend_image_digest = null\n", {}, False),
+            ("environment_pin", "", {"TF_VAR_backend_image_digest": digest}, False),
+            ("environment_empty", "", {"TF_VAR_backend_image_digest": ""}, False),
+            ("environment_null", "", {"TF_VAR_backend_image_digest": "null"}, False),
+        )
+        for name, text, env, expected in cases:
+            with self.subTest(case=name):
+                profile.write_text(text)
+                self.env.update(env)
+                try:
+                    result = self.bash(
+                        'TFVARS="$1"\n' + segment + '\nprintf "%s\\n" AFTER_PIN\n',
+                        profile,
+                    )
+                finally:
+                    for key in env:
+                        self.env.pop(key, None)
+                self.assertEqual(result.returncode == 0, expected, result.stderr)
+                self.assertEqual("AFTER_PIN" in result.stdout, expected)
+                self.assertFalse(self.forbidden.exists())
+                self.assertEqual(self.calls(), [])
+
+    def test_vector_rejects_stale_or_missing_outputs_before_restoring(self):
+        source = (ROOT / "vector-infraestructura/scripts/deploy.sh").read_text()
+        start = source.index('private_vector_profile "${REPO_DIR}" "${REGION}" --require-vectors')
+        segment = source[start:].split("# ── 3. Helper:", 1)[0]
+        mocks = r"""
+REPO_DIR="$1"
+REGION=us-east-1
+VECTOR_INFRA_DIR="${REPO_DIR}/vector-infraestructura"
+private_vector_profile() {
+  VECTOR_CHROMA_PRIVATE_IP=172.31.1.10
+  VECTOR_OLLAMA_PRIVATE_IP=172.31.1.11
+  VECTOR_CLIENT_SG_ID=sg-0123456789abcdef0
+  VECTOR_VPC_ID=vpc-0123456789abcdef0
+}
+log() { :; }
+ok() { :; }
+terraform() {
+  case "$*" in
+    *'output -raw chromadb_private_ip')
+      [[ "$CASE" != missing ]] || return 43
+      if [[ "$CASE" == public ]]; then printf '%s\n' 198.51.100.10
+      else printf '%s\n' 172.31.1.10; fi ;;
+    *'output -raw ollama_private_ip') printf '%s\n' 172.31.1.11 ;;
+    *'output -raw backend_vector_client_sg_id') printf '%s\n' sg-0123456789abcdef0 ;;
+    *'output -raw vpc_id')
+      if [[ "$CASE" == vpc ]]; then printf '%s\n' vpc-11111111111111111
+      else printf '%s\n' vpc-0123456789abcdef0; fi ;;
+    *) return 97 ;;
+  esac
+}
+corpus_release_restore() { printf '%s\n' RESTORE_REACHED; }
+"""
+        for case, success in (
+            ("matching", True),
+            ("public", False),
+            ("vpc", False),
+            ("missing", False),
+        ):
+            with self.subTest(case=case):
+                self.env["CASE"] = case
+                result = self.bash(mocks + segment + "\ncorpus_release_restore\n", self.repo)
+                self.assertEqual(result.returncode == 0, success, result.stderr)
+                self.assertEqual("RESTORE_REACHED" in result.stdout, success)
+                self.assertFalse(self.forbidden.exists())
+
+    def test_backend_access_group_is_not_attached_to_frontend(self):
+        ecs = (ROOT / "rag/infrastructure/ecs.tf").read_text()
+        app = re.search(r'resource "aws_ecs_service" "app"\s*\{(.*?)(?=\nresource |\Z)', ecs, re.S)
+        frontend = re.search(
+            r'resource "aws_ecs_service" "frontend"\s*\{(.*?)(?=\nresource |\Z)', ecs, re.S
+        )
+        self.assertIsNotNone(app)
+        self.assertIsNotNone(frontend)
+        app_network = re.search(r"network_configuration\s*\{([^}]+)\}", app.group(1))
+        frontend_network = re.search(r"network_configuration\s*\{([^}]+)\}", frontend.group(1))
+        self.assertIsNotNone(app_network)
+        self.assertIsNotNone(frontend_network)
+        self.assertIn("aws_security_group.app.id", app_network.group(1))
+        self.assertIn("backend_vector_client", app_network.group(1))
+        self.assertNotIn("backend_vector_client", frontend_network.group(1))
+        self.assertRegex(app.group(1), r"deployment_minimum_healthy_percent\s*=\s*0")
+        self.assertRegex(app.group(1), r"deployment_maximum_percent\s*=\s*100")
+
+    def test_vector_ingress_has_only_bastion_and_backend_sources(self):
+        for filename, port in (("chromadb.tf", 8000), ("ollama.tf", 11434)):
+            with self.subTest(filename=filename):
+                source = (ROOT / "vector-infraestructura" / filename).read_text()
+                ingress = re.findall(r"\bingress\s*\{([^}]+)\}", source)
+                self.assertEqual(len(ingress), 2)
+                for block in ingress:
+                    self.assertNotIn("cidr_blocks", block)
+                    self.assertNotIn("ipv6_cidr_blocks", block)
+                    self.assertIn("data.aws_security_group.bastion.id", block)
+                    from_port = int(re.search(r"from_port\s*=\s*([0-9]+)", block).group(1))
+                    to_port = int(re.search(r"to_port\s*=\s*([0-9]+)", block).group(1))
+                    self.assertIn(from_port, (22, port))
+                    self.assertEqual(from_port, to_port)
+                    self.assertEqual("backend_vector_client.id" in block, from_port == port)
+
+        access = (ROOT / "vector-infraestructura/access.tf").read_text()
+        self.assertRegex(access, r"ingress\s*=\s*\[\]")
+        self.assertRegex(access, r"egress\s*=\s*\[\]")
+        self.assertNotIn('data "aws_security_group" "app"', access)
+
+    def test_local_development_defaults_remain_independent_of_aws_guards(self):
+        env = (ROOT / "rag/.env.example").read_text()
+        self.assertIn("CHROMA_HOST=localhost", env)
+        self.assertIn("OLLAMA_BASE_URL=http://localhost:11434", env)
+        config = (ROOT / "rag/backend/rag/config.py").read_text()
+        self.assertNotIn("private_vector_access", config)
+        self.assertNotIn("VECTOR_BASTION", config)
+
     def test_ecs_documentary_resolution_is_opt_in_and_uses_the_versioned_manifest(self):
         infra = ROOT / "rag/infrastructure"
         variables = (infra / "variables.tf").read_text()
@@ -519,6 +855,28 @@ sleep() { SECONDS=$((SECONDS + 600)); }
         self.assertNotIn(
             "ollama/ollama:0.40.13", ollama
         )  # Announced runtime version is not a verified registry tag.
+
+    def test_existing_vector_ami_pins_are_per_instance_and_new_deploys_keep_latest(self):
+        vector = ROOT / "vector-infraestructura"
+        variables = (vector / "variables.tf").read_text()
+        docs = (vector / "README.md").read_text()
+        for filename, name in (("chromadb.tf", "chromadb_ami_id"), ("ollama.tf", "ollama_ami_id")):
+            with self.subTest(resource=filename):
+                variable = re.search(r'variable "' + name + r'"\s*\{(.*?)\n\}', variables, re.S)
+                self.assertIsNotNone(variable)
+                self.assertRegex(variable.group(1), r"type\s*=\s*string")
+                self.assertRegex(variable.group(1), r"default\s*=\s*null")
+                source = (vector / filename).read_text()
+                ami = re.search(r"^\s*ami\s*=\s*(.+)$", source, re.M)
+                self.assertIsNotNone(ami)
+                self.assertEqual(
+                    ami.group(1).strip(),
+                    f"var.{name} == null ? data.aws_ami.ubuntu_24.id : var.{name}",
+                )
+                self.assertNotIn("ignore_changes", source)
+                self.assertIn(f"`{name}`", docs)
+        self.assertIn("ignore_changes", docs)
+        self.assertIn("editar el estado", docs)
 
     def test_historical_manifest_remains_archived(self):
         historical = ROOT / "data/chroma-releases/gold-a-769a847f096b/manifest.json"

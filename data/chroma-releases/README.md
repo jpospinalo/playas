@@ -119,6 +119,14 @@ hosts y puertos de ejemplo por los que usa el backend. El restaurador
 consulta `default_tenant/default_database` en Chroma. Guardar el recibo en
 una carpeta privada nueva fuera del repositorio.
 
+En AWS, realizar esta operación desde el bastion acreditado con los destinos
+privados verificados. El cierre de acceso se describe en
+[la guía de infraestructura](../../rag/infrastructure/README.md#red-privada-y-migraciones).
+Para otro entorno, usar únicamente la vía local o el túnel aprobado por el
+responsable. No sustituir una IP privada inaccesible por la pública ni ampliar
+los grupos de seguridad. Cambiar solo la red no requiere ejecutar este
+restaurador ni importar otra colección.
+
 ```sh
 chroma_host='chroma.equipo.example'
 chroma_port=8000

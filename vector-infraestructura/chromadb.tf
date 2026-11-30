@@ -22,21 +22,22 @@ data "aws_ami" "ubuntu_24" {
 resource "aws_security_group" "chromadb" {
   name        = "${var.project}-chromadb"
   description = "Permite SSH y trafico ChromaDB (puerto 8000)"
+  vpc_id      = data.aws_vpc.default.id
 
   ingress {
-    description = "SSH"
-    from_port   = 22
-    to_port     = 22
-    protocol    = "tcp"
-    cidr_blocks = ["0.0.0.0/0"]
+    description     = "SSH"
+    from_port       = 22
+    to_port         = 22
+    protocol        = "tcp"
+    security_groups = [data.aws_security_group.bastion.id]
   }
 
   ingress {
-    description = "ChromaDB API"
-    from_port   = 8000
-    to_port     = 8000
-    protocol    = "tcp"
-    cidr_blocks = ["0.0.0.0/0"]
+    description     = "ChromaDB API"
+    from_port       = 8000
+    to_port         = 8000
+    protocol        = "tcp"
+    security_groups = [data.aws_security_group.bastion.id, aws_security_group.backend_vector_client.id]
   }
 
   egress {
@@ -56,7 +57,7 @@ resource "aws_security_group" "chromadb" {
 # ChromaDB — EC2 Instance
 # ------------------------------------------------------------------------------
 resource "aws_instance" "chromadb" {
-  ami                    = data.aws_ami.ubuntu_24.id
+  ami                    = var.chromadb_ami_id == null ? data.aws_ami.ubuntu_24.id : var.chromadb_ami_id
   instance_type          = "t3.large"
   key_name               = var.key_pair_name
   vpc_security_group_ids = [aws_security_group.chromadb.id]

@@ -17,8 +17,12 @@ pipeline de datos, provisionado en `../../ingesta/infrastructure/`.
   con permisos para ECS, ECR, ALB, EFS, IAM y EC2.
 - ChromaDB y Ollama disponibles para el despliegue directo de ECS. Ver
   [infraestructura vectorial](../../vector-infraestructura/README.md).
+- Ejecutar despliegue y encendido desde el bastion acreditado, ya encendido,
+  en la misma VPC. Sus APIs usan IP privadas y no son accesibles directamente
+  desde el portátil. Desde el Mac se accede a esa sesión; no se reabren puertos.
 - `terraform.tfvars` (copiar de `terraform.tfvars.example`) con, como mínimo,
-  `postgres_password`, `jwt_secret_key`, `chroma_host`, `ollama_base_url`, y
+  `postgres_password`, `jwt_secret_key`, `chroma_host`, `ollama_base_url`,
+  `backend_vector_client_sg_id`, y
   una credencial de proveedor LLM (`openai_api_key`, `openrouter_api_key` o
   `google_api_key`).
 - Session Manager Plugin para cargar usuarios semilla o exportar PostgreSQL
@@ -32,7 +36,18 @@ describe cómo cargar las credenciales y preparar el par de claves.
 En `corpus`, `scripts/deploy.sh` verifica Gold A y el modelo antes de aplicar
 Terraform y selecciona `rag_playas_gold_a_cc7bf44b54a9`, incluso si el archivo
 de variables conserva otro nombre. Debe haberse completado el paso vectorial;
-ECS solo verifica y no restaura datos. La colección anterior permanece intacta.
+ECS solo verifica y no restaura datos. Antes de contactar esos endpoints,
+valida contexto, región, VPC, grupo de acceso y coincidencia con las IP
+privadas acreditadas; rechaza variables públicas u obsoletas. La colección anterior permanece intacta.
+El perfil AWS de este recorrido es `project = "rag-playas"`,
+`environment = "prod"`, región `us-east-1` y clúster `rag-playas-prod`.
+Terraform y las guardas rechazan otros perfiles; preparar su soporte por
+separado evita acreditar un entorno y modificar otro. El desarrollo local
+no queda sujeto a esa restricción.
+Los lanzadores administrados usan un único archivo `terraform.tfvars`
+concreto. No combinan archivos automáticos ni `terraform.tfvars.json`, y
+rechazan argumentos Terraform implícitos o variables de perfil
+contradictorias antes de contactar servicios o reconciliar estados.
 Ver [entrega y recuperación](../../data/chroma-releases/README.md).
 
 Terraform solo es necesario para **provisionar/desplegar** (`deploy.sh`,
@@ -41,8 +56,9 @@ de encendido/apagado (`start.sh`/`stop.sh`) **no usan Terraform en absoluto**:
 descubren los recursos directamente contra la API de AWS por tag/nombre
 (EC2 por `tag:Name`, ECS por nombre de clúster/servicio, el ALB por su
 nombre), así que funcionan aunque no tengas el state de Terraform
-inicializado localmente — solo requieren AWS CLI 2.x (y `curl`, únicamente
-`start.sh`).
+inicializado localmente. `start.sh` requiere además Python y `curl`, y debe
+ejecutarse desde el bastion por sus comprobaciones privadas. `stop.sh` conserva
+su funcionamiento mediante AWS CLI, sin acceso a las APIs vectoriales.
 
 ## Recursos que provisiona
 
@@ -78,6 +94,10 @@ Para encender desde la raíz del repositorio:
 ./rag/infrastructure/scripts/start.sh
 ```
 
+Ejecutar ese comando en el bastion previamente encendido y con identidad
+acreditada. La comprobación de contexto ocurre antes de encender recursos.
+Cambiar solo las URLs en el portátil no proporciona conectividad privada.
+
 Para apagar:
 
 ```bash
@@ -95,7 +115,9 @@ fue verificada:
 - **Región y clúster**: la región se resuelve como `AWS_REGION` >
   `AWS_DEFAULT_REGION` > `us-east-1` (en ese orden de precedencia); el
   clúster ECS se resuelve como `RAG_ECS_CLUSTER` > `rag-playas-prod`. Ambas
-  variables son opcionales.
+  variables son opcionales. En `start.sh`, el perfil privado exige
+  `us-east-1` y `rag-playas-prod` y rechaza otros valores antes de mutar.
+  `stop.sh` conserva su contrato de descubrimiento y apagado existente.
 - **Identidad antes de mutar**: antes de encender o apagar nada, ambos
   scripts muestran la cuenta AWS activa, el ARN de las credenciales en uso
   y la región resuelta (vía `aws sts get-caller-identity`). Si defines
@@ -105,7 +127,7 @@ fue verificada:
   equivocada.
 - `start.sh` verifica primero que el ALB exista y esté `active` (antes de
   encender nada), y no enciende ECS si ChromaDB u Ollama no responden por
-  HTTP primero (evita que el backend intente arrancar con sus dependencias
+  HTTP por sus IP privadas primero (evita que el backend intente arrancar con sus dependencias
   externas apagadas); no declara éxito hasta que `/api/ready` del backend y
   `/` del frontend responden a través del ALB. Es el único de los dos
   scripts que requiere `curl` y que depende del ALB.
@@ -176,11 +198,27 @@ claves EC2 y el archivo `.pem` correspondiente. Ejecutarlo desde una copia
 limpia y publicada de `corpus` con una sola asignación `OPENAI_API_KEY` en
 `rag/.env`. La clave se transfiere por stdin.
 
+El lanzador requiere también `ADMIN_SSH_CIDR`, la IPv4 administrativa
+confirmada con sufijo `/32`, y `KNOWN_HOSTS_FILE`, un archivo de claves
+**públicas** de host verificadas por un canal independiente. No es el `.pem`.
+No acepta una clave desconocida automáticamente ni transfiere la credencial
+del proveedor antes de comprobar la identidad SSH.
+
 Desde la raíz del repositorio:
 
 ```bash
-KEY_FILE=/ruta/a/vockey.pem ./scripts/deploy_bastion_ec2.sh
+ADMIN_SSH_CIDR='IP_ADMIN/32' KNOWN_HOSTS_FILE=/ruta/a/known_hosts \
+  KEY_FILE=/ruta/a/vockey.pem ./scripts/deploy_bastion_ec2.sh
 ```
+
+Sustituir `IP_ADMIN` por el origen confirmado. En un laboratorio nuevo, si
+todavía falta la identidad del host, el lanzador puede crear/identificar el
+bastion y detenerse antes del primer SSH y del envío de secretos. Obtener la
+huella desde una consola autenticada, preparar el archivo público y reejecutar
+para reutilizar la instancia. `BOOTSTRAP_ONLY` no sustituye esa comprobación.
+Para llegar después a servidores vectoriales privados, acreditar la misma
+clave de host con su identidad de instancia o destino privado. No copiar el
+`.pem` al bastion ni habilitar reenvío de agente por defecto.
 
 El script confirma que el backend (`/api/ready`) y el frontend (`/`)
 responden por el balanceador antes de mostrar la URL de Atlas.
@@ -197,7 +235,7 @@ Primero seguir el
 [despliegue vectorial](../../vector-infraestructura/README.md#despliegue-con-el-script).
 Ese paso verifica Gold A y prepara `rag/infrastructure/terraform.tfvars` con
 los endpoints y los secretos de PostgreSQL y JWT. Completar en ese archivo
-la credencial del proveedor LLM y ejecutar desde la raíz:
+la credencial del proveedor LLM y ejecutar desde la raíz en el bastion:
 
 ```bash
 ./rag/infrastructure/scripts/deploy.sh
@@ -216,6 +254,11 @@ completar las variables con los valores del entorno. Para Gold A, usar
 `chroma_host` y `chroma_port` del servidor verificado, fijar
 `chroma_collection = "rag_playas_gold_a_cc7bf44b54a9"` y configurar
 `ollama_base_url` y `ollama_embedding_model = "embeddinggemma:latest"`.
+Usar los outputs privados del estado vectorial y su
+`backend_vector_client_sg_id`, en la misma VPC. El grupo se añade solo a
+`app`; frontend y ALB conservan sus grupos actuales. La verificación previa
+debe completarse desde el bastion antes de aplicar ECS, también en esta vía
+manual; no tratar `terraform apply` como comprobación del corpus.
 
 El ejemplo parte de la raíz del repositorio y usa los nombres y la región
 por defecto.
@@ -234,6 +277,36 @@ aws ecs update-service --cluster rag-playas-prod --service rag-playas-prod-app \
 aws ecs update-service --cluster rag-playas-prod --service rag-playas-prod-frontend \
   --force-new-deployment --region us-east-1
 ```
+
+### Red privada y migraciones
+
+8000/11434 permiten únicamente la tarea backend identificada por el grupo de
+acceso y el bastion. El grupo cliente puede estar vacío antes de crear ECS o
+cuando está apagado; después del arranque debe comprobarse su asociación
+efectiva y la ausencia de miembros ajenos. Las reglas de todos los grupos son
+acumulativas. SSH22 de los servidores vectoriales permite solo el bastion.
+
+Para migrar un laboratorio existente, no ejecutar `deploy.sh` ni el lanzador
+completo: incluyen construcción de imágenes, verificaciones, restauración o
+semillas que no forman parte de un ajuste de red. Preparar planes acotados,
+aceptar una ventana de mantenimiento y conservar los digests efectivos de
+todos los contenedores. `backend_image_digest` y `postgres_image_digest`
+permiten reutilizar esos mismos artefactos mediante referencias inmutables;
+una etiqueta como `latest` no acredita esa conservación.
+
+Para una entrega posterior de código, elegir y revisar el nuevo digest o
+retirar explícitamente `backend_image_digest` del archivo y del entorno.
+El lanzador que construye imágenes rechaza ese pin: publicar `latest` no
+sustituye un artefacto fijado. El pin de PostgreSQL se revisa por separado.
+No modificar el reemplazo actual de tareas (mínimo saludable0/máximo100), ni crear dos tareas
+PostgreSQL escritoras para evitar un corte. Ante reemplazos de EC2/volúmenes,
+deriva de AMI o imagen distinta, detener y revisar el plan. La recuperación
+debe conservar las reglas privadas, nunca reaplicar reglas abiertas antiguas.
+
+El desarrollo local conserva `localhost` y sus variables de ejemplo; no
+requiere AWS para pruebas simuladas. Un desarrollador que consulte el
+laboratorio necesita la vía autorizada por bastion o un túnel explícito.
+HTTPS permanece fuera de este cambio de red.
 
 ### Consultar estado y logs
 

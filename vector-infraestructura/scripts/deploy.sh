@@ -17,6 +17,9 @@ VECTOR_INFRA_DIR="${REPO_DIR}/vector-infraestructura"
 RAG_DIR="${REPO_DIR}/rag"
 # shellcheck source=../../scripts/corpus_release.sh
 source "${REPO_DIR}/scripts/corpus_release.sh"
+# shellcheck source=../../scripts/private_vector_access.sh
+source "${REPO_DIR}/scripts/private_vector_access.sh"
+REGION="${AWS_REGION:-${AWS_DEFAULT_REGION:-us-east-1}}"
 RAG_ENV="${RAG_DIR}/.env"
 ECS_TFVARS="${RAG_DIR}/infrastructure/terraform.tfvars"
 
@@ -35,6 +38,15 @@ warn() { echo -e "${yellow}⚠ $*${reset}"; }
 
 # Fail locally before Terraform/AWS if the selected package is incomplete.
 corpus_release_check_local "${REPO_DIR}"
+private_vector_require_region "${REGION}"
+private_vector_tf_profile "${VECTOR_INFRA_DIR}/terraform.tfvars" "${REGION}"
+# A localhost development environment is not an AWS deployment context.
+PROFILE_ARGS=()
+if [[ -n "${TF_VAR_bastion_security_group_id:-}" ]]; then
+  PROFILE_ARGS+=(--bastion-group "${TF_VAR_bastion_security_group_id}")
+fi
+private_vector_profile "${REPO_DIR}" "${REGION}" "${PROFILE_ARGS[@]}"
+export TF_VAR_bastion_security_group_id="${VECTOR_BASTION_SG_ID}"
 
 # ── 1. Terraform init + apply ─────────────────────────────────────────────────
 case "${1:-}" in
@@ -45,7 +57,7 @@ case "${1:-}" in
     log "Inicializando Terraform en vector-infraestructura..."
     terraform -chdir="${VECTOR_INFRA_DIR}" init -upgrade
     log "Ejecutando terraform apply en vector-infraestructura..."
-    APPLY_ARGS=()
+    APPLY_ARGS=(-var "bastion_security_group_id=${VECTOR_BASTION_SG_ID}")
     if [[ "${1:-}" == "--auto-approve" ]]; then
       APPLY_ARGS+=("-auto-approve")
     fi
@@ -57,11 +69,21 @@ case "${1:-}" in
     ;;
 esac
 
-# ── 2. Leer IPs estáticas del output ─────────────────────────────────────────
-log "Leyendo IPs estáticas desde Terraform outputs..."
+# ── 2. Verificar la red aplicada y sus salidas privadas ─────────────────────
+# --reuse-existing must already satisfy this contract; it never hardens a group.
+private_vector_profile "${REPO_DIR}" "${REGION}" --require-vectors
+log "Leyendo IPs privadas desde Terraform outputs..."
 
-CHROMA_IP=$(terraform -chdir="${VECTOR_INFRA_DIR}" output -raw chromadb_public_ip)
-OLLAMA_IP=$(terraform -chdir="${VECTOR_INFRA_DIR}" output -raw ollama_public_ip)
+CHROMA_IP=$(terraform -chdir="${VECTOR_INFRA_DIR}" output -raw chromadb_private_ip)
+OLLAMA_IP=$(terraform -chdir="${VECTOR_INFRA_DIR}" output -raw ollama_private_ip)
+CLIENT_GROUP=$(terraform -chdir="${VECTOR_INFRA_DIR}" output -raw backend_vector_client_sg_id)
+OUTPUT_VPC=$(terraform -chdir="${VECTOR_INFRA_DIR}" output -raw vpc_id)
+[[ "${CHROMA_IP}" == "${VECTOR_CHROMA_PRIVATE_IP}" && \
+   "${OLLAMA_IP}" == "${VECTOR_OLLAMA_PRIVATE_IP}" && \
+   "${CLIENT_GROUP}" == "${VECTOR_CLIENT_SG_ID}" && "${OUTPUT_VPC}" == "${VECTOR_VPC_ID}" ]] || {
+  echo "Las salidas Terraform no corresponden a la red privada acreditada; no se restaura ni publica configuración." >&2
+  exit 1
+}
 
 ok "ChromaDB IP: ${CHROMA_IP}"
 ok "Ollama IP:   ${OLLAMA_IP}"
@@ -174,6 +196,7 @@ update_tfvars "${ECS_TFVARS}" "chroma_port" "8000"
 update_tfvars "${ECS_TFVARS}" "chroma_collection" "${CORPUS_RELEASE_COLLECTION}"
 update_tfvars "${ECS_TFVARS}" "ollama_base_url" "${OLLAMA_URL_VAL}"
 update_tfvars "${ECS_TFVARS}" "ollama_embedding_model" "${CORPUS_RELEASE_MODEL}"
+update_tfvars "${ECS_TFVARS}" "backend_vector_client_sg_id" "${CLIENT_GROUP}"
 ok "terraform.tfvars actualizado para la entrega verificada"
 
 # ── 8. Resumen ────────────────────────────────────────────────────────────────

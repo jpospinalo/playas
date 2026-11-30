@@ -16,7 +16,9 @@ INFRA_DIR="${SCRIPT_DIR}/.."
 REPO_DIR="$(cd "${SCRIPT_DIR}/../../.." && pwd)"
 # shellcheck source=../../../scripts/corpus_release.sh
 source "${REPO_DIR}/scripts/corpus_release.sh"
-REGION="${AWS_DEFAULT_REGION:-us-east-1}"
+# shellcheck source=../../../scripts/private_vector_access.sh
+source "${REPO_DIR}/scripts/private_vector_access.sh"
+REGION="${AWS_REGION:-${AWS_DEFAULT_REGION:-us-east-1}}"
 # Coincide con local.name_prefix = var.project + "-" + var.environment (defaults)
 NAME_PREFIX="rag-playas-prod"
 
@@ -38,6 +40,24 @@ TFVARS="${INFRA_DIR}/terraform.tfvars"
 CHROMA_HOST_VAL="$(corpus_release_tfvar "${TFVARS}" chroma_host)"
 CHROMA_PORT_VAL="$(corpus_release_tfvar "${TFVARS}" chroma_port 8000)"
 OLLAMA_URL_VAL="$(corpus_release_tfvar "${TFVARS}" ollama_base_url)"
+CLIENT_GROUP="$(corpus_release_tfvar "${TFVARS}" backend_vector_client_sg_id)"
+TF_REGION="$(corpus_release_tfvar "${TFVARS}" aws_region us-east-1)"
+private_vector_require_region "${REGION}"
+private_vector_tf_profile "${TFVARS}" "${REGION}"
+# This entrypoint builds a new tagged backend. A migration pin must not make
+# that build appear deployed while ECS keeps running the previous artifact.
+BACKEND_PIN="$(corpus_release_tfvar "${TFVARS}" backend_image_digest __UNPINNED__)"
+[[ "${BACKEND_PIN}" == __UNPINNED__ && -z "${TF_VAR_backend_image_digest+x}" ]] || {
+  echo "El backend está fijado por digest. Para este lanzador de nuevas imágenes, retira explícitamente ese pin; para desplegar por digest usa un plan revisado sin reconstrucción." >&2
+  exit 1
+}
+[[ "${TF_REGION}" == "${REGION}" && "${CHROMA_PORT_VAL}" == 8000 ]] || {
+  echo "Región o puerto del despliegue privado inconsistente; no se contactan servicios." >&2
+  exit 1
+}
+private_vector_profile "${REPO_DIR}" "${REGION}" --require-vectors \
+  --chroma-host "${CHROMA_HOST_VAL}" --ollama-base-url "${OLLAMA_URL_VAL}" \
+  --client-group "${CLIENT_GROUP}"
 corpus_release_wait_ollama "${REPO_DIR}" "${OLLAMA_URL_VAL}"
 RECEIPT_DIR="$(corpus_release_receipt_directory verify)"
 log "Verificando Gold y su modelo de consultas antes de activar la colección en ECS..."
@@ -91,7 +111,8 @@ APPLY_ARGS=(-var "chroma_collection=${CORPUS_RELEASE_COLLECTION}"
             -var "ollama_embedding_model=${CORPUS_RELEASE_MODEL}"
             -var "chroma_host=${CHROMA_HOST_VAL}"
             -var "chroma_port=${CHROMA_PORT_VAL}"
-            -var "ollama_base_url=${OLLAMA_URL_VAL}")
+            -var "ollama_base_url=${OLLAMA_URL_VAL}"
+            -var "backend_vector_client_sg_id=${CLIENT_GROUP}")
 if [[ "${1:-}" == "--auto-approve" ]]; then
   APPLY_ARGS+=("-auto-approve")
 fi
@@ -121,6 +142,10 @@ aws ecs update-service \
   --query "service.serviceName" --output text
 
 ok "Servicios ECS actualizados"
+log "Esperando y comprobando la asociación privada de las tareas backend..."
+aws ecs wait services-stable --cluster "${CLUSTER}" --services "${CLUSTER}-app" \
+  --region "${REGION}"
+private_vector_profile "${REPO_DIR}" "${REGION}" --require-vectors --require-backend
 
 # ── 5. Importar usuarios semilla a postgres ───────────────────────────────────
 # El backend crea la tabla `users` al arrancar (init_db), así que hay que esperar

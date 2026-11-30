@@ -27,6 +27,13 @@ endpoints autorizados de Chroma y Ollama y las credenciales del proveedor LLM.
 Para una evaluación, registrar el commit, la entrega Gold y el modelo de
 generación utilizados.
 
+En el despliegue AWS de `corpus`, Chroma y Ollama usan IP privadas y solo
+admiten al backend y al bastion acreditados. Seguir el
+[contrato de acceso y operación](../infrastructure/README.md#red-privada-y-migraciones).
+La conexión desde otro equipo requiere una sesión en el bastion o un túnel
+autorizado; no abrir las APIs al público para que este ejemplo funcione.
+El desarrollo con servicios locales conserva `localhost` y no exige AWS.
+
 ### Perfiles de Gold A
 
 **Conexión básica:** seleccionar `CHROMA_COLLECTION` y el modelo de embeddings
@@ -89,12 +96,12 @@ cp .env.example .env
 Valores obligatorios a definir:
 
 ```env
-# ── Servicios externos (EC2) ──────────────────────────────────────────────────
-CHROMA_HOST=<dominio-o-IP-del-servidor-ChromaDB>
+# ── Servicios externos autorizados, accesibles desde el backend ──────────────
+CHROMA_HOST=<IP-privada-o-destino-local-autorizado-ChromaDB>
 CHROMA_PORT=8000
 CHROMA_COLLECTION=rag_playas_gold_a_cc7bf44b54a9
 
-OLLAMA_BASE_URL=http://<dominio-o-IP-del-servidor-Ollama>:11434
+OLLAMA_BASE_URL=http://<IP-privada-o-destino-local-autorizado-Ollama>:11434
 OLLAMA_EMBEDDING_MODEL=embeddinggemma:latest
 
 # ── LLM (prioridad: OpenAI → OpenRouter → Gemini) ────────────────────────────
@@ -116,8 +123,11 @@ NEXT_PUBLIC_API_URL=
 
 Usar en `CHROMA_HOST` el nombre o IP sin esquema, y en `OLLAMA_BASE_URL` la
 URL del servicio con esquema y puerto. Con Compose, las direcciones deben
-ser accesibles desde el contenedor del backend. `localhost` en esa
-configuración apunta al propio contenedor. Completar las credenciales del
+ser accesibles desde el contenedor del backend y estar autorizadas por el
+responsable. Un túnel limitado a `127.0.0.1` del host no queda accesible
+automáticamente dentro de Compose: acordar la ruta del contenedor sin abrir
+las APIs ni el túnel a Internet. `localhost` en esa configuración apunta al
+propio contenedor. Completar las credenciales del
 proveedor elegido y retirar del archivo local las claves de ejemplo.
 
 > **Nota:** `NEXT_PUBLIC_API_URL` debe quedar vacío (no `http://localhost:8080` ni `/api`)
