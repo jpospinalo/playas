@@ -208,6 +208,12 @@ OpenAPI declara la respuesta `200` como `text/event-stream`. Validar el
 formato y rango de las citas no demuestra por sí solo respaldo semántico:
 esa comprobación exige cotejar la respuesta con los pasajes visibles.
 
+`RAG_CITATION_LITERAL_OBSERVE` está apagado por defecto. Al habilitarlo en el
+backend, la etapa de generación añade estados y conteos internos del cotejo
+literal después de las guardas existentes. Las asociaciones ambiguas quedan
+pendientes. El cotejo mide presencia textual y deja la autoría y el alcance a
+la revisión semántica. Las respuestas, fuentes y eventos JSON/SSE se conservan.
+
 En un cierre de éxito, el cliente exige un único evento `sources` (una lista
 vacía es válida) antes de `[DONE]`. Rechaza truncamientos, duplicados y eventos
 conocidos fuera de orden. Un error o una cancelación no se tratan como una

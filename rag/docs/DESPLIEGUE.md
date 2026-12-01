@@ -11,9 +11,9 @@ Para consultar o evaluar desde la aplicación, pedir al responsable del
 entorno la URL y una cuenta habilitada. Confirmar que el backend de esa URL
 usa la colección `rag_playas_gold_a_cc7bf44b54a9` y el
 [perfil de embeddings de Gold A](../../data/chroma-releases/README.md#perfil-y-lectura-vectorial).
-Iniciar sesión y hacer una consulta con evidencia conocida. Por ejemplo,
-preguntar qué establece el artículo 166 del Decreto Ley 2324 sobre las
-playas marítimas. Revisar la respuesta y el pasaje citado.
+Iniciar sesión con el correo y la contraseña de esa cuenta. Hacer una consulta
+con evidencia conocida, como qué establece el artículo 166 del Decreto Ley 2324
+sobre las playas marítimas. Revisar la respuesta y el pasaje citado.
 
 Para ejecutar un RAG propio, seguir la
 [configuración de Gold A](#conectar-el-rag-a-gold-a). El responsable del

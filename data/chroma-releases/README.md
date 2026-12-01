@@ -11,7 +11,7 @@ La selección operativa del nuevo paquete requiere un cambio separado.
 
 | Entrega | Función |
 | --- | --- |
-| [gold-a-c0f00d37730b](gold-a-c0f00d37730b/README.md) | Respaldo documental actualizado: 5.862 registros, 5.860 vectores heredados de cc7 y dos P2; dos resúmenes corregidos. Verificación lógica y controles offline acreditados; sin restauración o activación de esta versión. |
+| [gold-a-c0f00d37730b](gold-a-c0f00d37730b/README.md) | Respaldo documental actualizado con 5.862 registros, 5.860 vectores heredados de cc7 y dos P2, y dos resúmenes corregidos. Restauración aislada verificada. Sigue sin activar. |
 | [gold-a-cc7bf44b54a9](gold-a-cc7bf44b54a9/README.md) | Paquete seleccionado por el despliegue actual: 5.862 registros, 5.852 vectores reutilizados y diez nuevos en esa revisión; once payloads actualizados. |
 | [gold-a-769a847f096b](gold-a-769a847f096b/README.md) | Paquete padre y referencia de procedencia de los vectores reutilizados. |
 
@@ -59,11 +59,17 @@ Antioquia mantienen la abstención. Las citas del puente de copias equivalentes
 de Carrero se cotejaron en JSON/SSE con recuperación local suministrada.
 La admisión ordinaria de esas copias permanece excluida por diseño.
 
-Estas comprobaciones no miden ranking híbrido, generación real ni restauración,
-persistencia o activación de c0. El anexo externo seleccionado y el cierre
-histórico están identificados por sus hashes en `manifest.evidence`; la cadena
-forense completa sigue fuera del repo. Los tres pares duplicados y la reserva
-histórica de SQLite se mantienen.
+El anexo externo seleccionado y el cierre histórico del empaquetado están
+identificados por sus hashes en `manifest.evidence`. Los tres pares duplicados
+y la reserva histórica de SQLite se mantienen.
+
+El 29 de noviembre de 2026 se restauró c0 en una colección aislada. Se
+cotejaron los 5.862 IDs, cuerpos, metadatos y vectores bajo el contrato de
+lectura verificado para esa imagen. El ensayo JSON/SSE aprobó el transporte
+y conservó G04 y las doce abstenciones de Antioquia. La revisión semántica
+rechazó la promoción por hallazgos de cobertura y atribución en Carrero y el
+caso de erosión y contaminación. `cc7` sigue seleccionada por el despliegue.
+La persistencia tras recrear el entorno sigue pendiente de comprobación.
 
 Comprobación local del respaldo documental, sin servicios:
 
