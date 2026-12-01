@@ -26,11 +26,13 @@ from langgraph.graph.message import add_messages
 from typing_extensions import TypedDict
 
 from ..config import (
+    CITATION_LITERAL_OBSERVE,
     CONTEXT_BUDGET_WARNING_CHARS,
     LEGAL_RESOLUTION_PROVENANCE_PATH,
     LEGAL_RESOLUTION_PROVENANCE_SHA256,
 )
 from .chroma_query import ChromaQuery
+from .citation_observer import observe_citation_literals
 from .domain_scope import ClarificationReason, clarification_reason
 from .embeddings import QueryEmbedder
 from .legal_resolution import (
@@ -597,7 +599,7 @@ async def generate_node(state: AgentState) -> dict:
     if not docs:
         return {"messages": [AIMessage(content=_NO_EVIDENCE_RESPONSE)]}
 
-    with stage_timer("generate", doc_count=len(docs)):
+    with stage_timer("generate", doc_count=len(docs)) as fields:
         docket, instance = state.get("verified_docket"), state.get("verified_instance")
         context = build_context_block(docs, include_source_identifiers=not (docket and instance))
         prompt = _get_fallback_prompt()
@@ -644,6 +646,12 @@ async def generate_node(state: AgentState) -> dict:
             if docket and instance:
                 return {"messages": [AIMessage(content=_INVALID_CITATIONS_RESPONSE)], "sources": []}
             answer = _INVALID_CITATIONS_RESPONSE
+        elif CITATION_LITERAL_OBSERVE:
+            try:
+                fields.update(observe_citation_literals(answer, docs, context_chars=len(context)))
+            except Exception:
+                # La observación nunca modifica la respuesta ni registra la excepción.
+                fields["citation_literal_status"] = "error"
     return {"messages": [AIMessage(content=answer)]}
 
 

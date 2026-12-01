@@ -203,6 +203,10 @@ CONTEXT_LIMIT_TOKENS: int = int(os.getenv("CONTEXT_LIMIT_TOKENS", "200000"))
 # posterior, condicionado a datos reales de `log_context_budget_warning`,
 # no una decisión tomada hoy sin evidencia.
 CONTEXT_BUDGET_WARNING_CHARS: int = int(os.getenv("RAG_CONTEXT_BUDGET_WARNING_CHARS", "80000"))
+# Cotejo literal de citas en los logs de generación, desactivado por defecto.
+CITATION_LITERAL_OBSERVE: bool = (
+    os.getenv("RAG_CITATION_LITERAL_OBSERVE", "false").lower() == "true"
+)
 
 # ── Protección de consultas RAG ─────────────────────────────────────────────
 # off: sin cambio funcional; observe: solo registra; enforce: responde 429.
