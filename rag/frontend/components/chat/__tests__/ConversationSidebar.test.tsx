@@ -252,12 +252,13 @@ describe("ConversationSidebar — contrato de foco al abrir búsqueda desde móv
 			within(mobileDialog).getByRole("button", { name: "Buscar conversaciones" }),
 		);
 
-		const searchDialog = await screen.findByRole("dialog", {
-			name: "Buscar conversaciones",
+		// El diálogo puede estar montado antes de que su efecto transfiera el foco.
+		await waitFor(() => {
+			const searchDialog = screen.getByRole("dialog", {
+				name: "Buscar conversaciones",
+			});
+			expect(within(searchDialog).getByPlaceholderText("Buscar conversaciones…")).toHaveFocus();
 		});
-		// Foco inicial: el campo de búsqueda (initialFocusRef), no el propio
-		// panel ni el primer botón focuseable.
-		expect(within(searchDialog).getByPlaceholderText("Buscar conversaciones…")).toHaveFocus();
 
 		await user.keyboard("{Escape}");
 
