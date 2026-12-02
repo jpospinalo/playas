@@ -3,8 +3,8 @@ name: CI
 on:
   push:
     # main conserva producción; corpus valida la entrega antes de integrarla.
-    # develop y v2 conservan sus disparadores existentes.
-    branches: [main, develop, v2, corpus]
+    # develop conserva su disparador existente.
+    branches: [main, develop, corpus]
   pull_request:
     branches: [main, corpus]
 
