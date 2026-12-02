@@ -59,9 +59,12 @@ jobs:
         run: |
           test "$(git rev-parse "$PRODUCT_COMMIT^{tree}")" = "$PRODUCT_TREE"
           git merge-base --is-ancestor "$PRODUCT_COMMIT" HEAD
-          expected=$(printf '%s\n' .github/workflows/validacion-postgresql-f1-f2.yml rag/tests/test_postgresql_f1_f2_ci.py)
+          expected=$(printf '%s\n' .github/workflows/ci.yml .github/workflows/validacion-postgresql-f1-f2.yml rag/tests/test_postgresql_f1_f2_ci.py)
           test "$(git diff --name-only "$PRODUCT_COMMIT" HEAD -- :/)" = "$expected"
           git diff --check "$PRODUCT_COMMIT" HEAD -- :/
+          git show "$PRODUCT_COMMIT:.github/workflows/ci.yml" |
+            sed 's/branches: \[main, develop, v2, corpus\]/branches: [main, develop, v2, corpus, validacion\/f1-f2-atlas-20261202]/' |
+            cmp - "$GITHUB_WORKSPACE/.github/workflows/ci.yml"
           git worktree add --detach "$RUNNER_TEMP/esquema-atlas-previo" "$OLD_SCHEMA"
           printf '%s\n' '# Configuración de pruebas sintética.' > "$RUNNER_TEMP/control-atlas.env"
           printf 'RAG_ENV_FILE=%s\n' "$RUNNER_TEMP/control-atlas.env" >> "$GITHUB_ENV"

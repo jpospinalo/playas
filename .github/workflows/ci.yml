@@ -4,7 +4,7 @@ on:
   push:
     # main conserva producción; corpus valida la entrega antes de integrarla.
     # develop y v2 conservan sus disparadores existentes.
-    branches: [main, develop, v2, corpus]
+    branches: [main, develop, v2, corpus, validacion/f1-f2-atlas-20261202]
   pull_request:
     branches: [main, corpus]
 
