@@ -208,7 +208,17 @@ raise SystemExit('unexpected local Python arguments')
             '#!/bin/sh\nprintf "%s\n" aws >> "$CORPUS_CONTRACT_LOG.aws"\n'
             'case "$1" in sts) echo 123456789012;; ecr) echo synthetic;; *) exit 97;; esac\n',
         )
-        self.executable(self.bin / "terraform", "#!/bin/sh\necho fixture.invalid/repository\n")
+        self.executable(
+            self.bin / "terraform",
+            """#!/bin/sh
+case "$4" in
+  ecr_backend_url) echo fixture.invalid/backend ;;
+  ecr_frontend_url) echo fixture.invalid/frontend ;;
+  alb_url) echo http://fixture.invalid ;;
+  *) exit 97 ;;
+esac
+""",
+        )
         self.executable(
             self.bin / "docker",
             '#!/bin/sh\nprintf "%s\n" "$1" >> "$CORPUS_CONTRACT_LOG.docker"\n'
@@ -216,9 +226,9 @@ raise SystemExit('unexpected local Python arguments')
         )
         return script
 
-    def run_image_packager(self, script):
+    def run_image_packager(self, script, *args):
         return subprocess.run(
-            ["/bin/bash", "--noprofile", "--norc", str(script)],
+            ["/bin/bash", "--noprofile", "--norc", str(script), *args],
             env=self.env,
             check=False,
             text=True,
@@ -233,6 +243,75 @@ raise SystemExit('unexpected local Python arguments')
             self.log.with_suffix(".jsonl.docker").read_text().splitlines(),
             ["login", "build", "build", "push", "push"],
         )
+
+    def test_managed_image_packager_publishes_frontend_first_and_records_both_digests(self):
+        script = self.image_fixture()
+        frontend_digest = "sha256:" + "a" * 64
+        backend_digest = "sha256:" + "b" * 64
+        tag = "deploy-" + "0" * 32
+        pushes = self.work / "pushes.log"
+        self.env.update(
+            FRONTEND_PUSH_DIGEST=frontend_digest,
+            BACKEND_PUSH_DIGEST=backend_digest,
+            PUSH_LOG=str(pushes),
+        )
+        self.executable(
+            self.bin / "docker",
+            """#!/bin/bash
+case "$1" in
+  login) cat >/dev/null; exit ;;
+  build) exit ;;
+  push) printf '%s\n' "$2" >> "$PUSH_LOG" ;;
+  *) exit 97 ;;
+esac
+case "$2" in
+  fixture.invalid/frontend:*)
+    [[ "$PUSH_CASE" != frontend_failed ]] || exit 21
+    digest="$FRONTEND_PUSH_DIGEST"
+    if [[ "$PUSH_CASE" == duplicate ]]; then
+      printf '%s: digest: %s size: 100\n' "${2##*:}" "$digest"
+    fi ;;
+  fixture.invalid/backend:*)
+    [[ "$PUSH_CASE" != backend_failed ]] || exit 22
+    digest="$BACKEND_PUSH_DIGEST"
+    [[ "$PUSH_CASE" != backend_invalid ]] || digest=invalid ;;
+  *) exit 97 ;;
+esac
+printf '%s: digest: %s size: 100\n' "${2##*:}" "$digest"
+""",
+        )
+        for case, expected_pushes, expected_receipts in (
+            (
+                "valid",
+                ["frontend", "backend"],
+                {"frontend": frontend_digest, "backend": backend_digest},
+            ),
+            ("frontend_failed", ["frontend"], {}),
+            ("duplicate", ["frontend"], {}),
+            ("backend_failed", ["frontend", "backend"], {"frontend": frontend_digest}),
+            ("backend_invalid", ["frontend", "backend"], {"frontend": frontend_digest}),
+            ("managed_latest", [], {}),
+        ):
+            with self.subTest(case=case):
+                receipt = self.work / case
+                receipt.mkdir()
+                pushes.write_text("")
+                self.env.update(PUSH_CASE=case, ECS_IMAGE_RECEIPT_DIR=str(receipt))
+                result = self.run_image_packager(
+                    script, "latest" if case == "managed_latest" else tag
+                )
+                self.assertEqual(result.returncode == 0, case == "valid", result.stderr)
+                self.assertEqual(
+                    pushes.read_text().splitlines(),
+                    [f"fixture.invalid/{name}:{tag}" for name in expected_pushes],
+                )
+                self.assertEqual(
+                    {file.name: file.read_text().strip() for file in receipt.iterdir()},
+                    {
+                        f"{name}-image-digest.txt": digest
+                        for name, digest in expected_receipts.items()
+                    },
+                )
 
     def test_image_packager_rejects_altered_gold_before_cloud_or_docker(self):
         result = self.run_image_packager(self.image_fixture(b'{"synthetic":true}\r\n'))
@@ -877,7 +956,7 @@ private_vector_profile() { printf '%s\n' 'context rejected' >&2; return 42; }
                 self.assertIn("context rejected", result.stderr)
                 self.assertFalse(self.forbidden.exists())
 
-    def test_managed_ecs_build_rejects_backend_migration_pins_before_contacts(self):
+    def test_managed_ecs_build_rejects_manual_image_pins_before_contacts(self):
         source = (ROOT / "rag/infrastructure/scripts/deploy.sh").read_text()
         segment = source[source.index('BACKEND_PIN="$(') :]
         segment = segment.split('[[ "${TF_REGION}"', 1)[0]
@@ -890,6 +969,8 @@ private_vector_profile() { printf '%s\n' 'context rejected' >&2; return 42; }
             ("environment_pin", "", {"TF_VAR_backend_image_digest": digest}, False),
             ("environment_empty", "", {"TF_VAR_backend_image_digest": ""}, False),
             ("environment_null", "", {"TF_VAR_backend_image_digest": "null"}, False),
+            ("frontend_file_pin", f'frontend_image_digest = "{digest}"\n', {}, False),
+            ("frontend_environment_pin", "", {"TF_VAR_frontend_image_digest": digest}, False),
         )
         for name, text, env, expected in cases:
             with self.subTest(case=name):
@@ -907,6 +988,94 @@ private_vector_profile() { printf '%s\n' 'context rejected' >&2; return 42; }
                 self.assertEqual("AFTER_PIN" in result.stdout, expected)
                 self.assertFalse(self.forbidden.exists())
                 self.assertEqual(self.calls(), [])
+
+    def test_ecs_applies_only_after_both_digests_are_available(self):
+        source = (ROOT / "rag/infrastructure/scripts/deploy.sh").read_text()
+        segment = source[source.index("# ── 2. Infraestructura necesaria") :]
+        segment = segment.split("# ── 5. Semilla", 1)[0]
+        frontend_digest = "sha256:" + "a" * 64
+        backend_digest = "sha256:" + "b" * 64
+        script_dir = self.work / "scripts"
+        self.executable(
+            script_dir / "push_images.sh",
+            """#!/bin/bash
+[[ "$1" =~ ^deploy-[0-9a-f]{32}$ ]] || exit 97
+printf 'PUSH %s\n' "$1" >> "$CORPUS_CONTRACT_LOG"
+[[ "$CASE" != frontend_failed ]] || exit 21
+printf '%s\n' "$FRONTEND_DIGEST" > "$ECS_IMAGE_RECEIPT_DIR/frontend-image-digest.txt"
+[[ "$CASE" != backend_failed ]] || exit 22
+printf '%s\n' "$BACKEND_DIGEST" > "$ECS_IMAGE_RECEIPT_DIR/backend-image-digest.txt"
+""",
+        )
+        mocks = r"""
+INFRA_DIR="$1"
+SCRIPT_DIR="$2"
+RECEIPT_DIR="$3"
+REGION=us-east-1
+CORPUS_RELEASE_COLLECTION=sealed
+CORPUS_RELEASE_MODEL=embedding
+CHROMA_HOST_VAL=127.0.0.1
+CHROMA_PORT_VAL=8000
+OLLAMA_URL_VAL=http://127.0.0.1:11434
+CLIENT_GROUP=sg-synthetic
+REPO_DIR="$1"
+corpus_release_python() { printf '%s\n' "$PYTHON_TEST_PATH"; }
+log() { :; }
+ok() { :; }
+private_vector_profile() { :; }
+terraform() {
+  case "$2:$3" in
+    output:-json)
+      if [[ "$CASE" == cold ]]; then echo '{}'
+      else echo '{"alb_url":{"value":"http://example.invalid"},"ecr_backend_url":{"value":"backend"},"ecr_frontend_url":{"value":"frontend"}}'
+      fi ;;
+    output:-raw) echo fixture-cluster ;;
+    apply:*)
+      if [[ "$*" == *'-target='* ]]; then
+        [[ "$*" == *'-target=aws_ecr_repository.backend -target=aws_ecr_repository.frontend -target=aws_lb.main' ]]
+        printf '%s\n' BOOTSTRAP >> "$CORPUS_CONTRACT_LOG"
+      else
+        [[ "$*" == *"backend_image_digest=$BACKEND_DIGEST"* ]]
+        [[ "$*" == *"frontend_image_digest=$FRONTEND_DIGEST"* ]]
+        printf '%s\n' APPLY_DIGEST >> "$CORPUS_CONTRACT_LOG"
+      fi ;;
+    *) return 97 ;;
+  esac
+}
+aws() {
+  case "$*" in
+    'ecs wait services-stable --cluster fixture-cluster --services fixture-cluster-app fixture-cluster-frontend '*) ;;
+    *) return 97 ;;
+  esac
+}
+"""
+        self.env.update(PYTHON_TEST_PATH=sys.executable)
+        tags = set()
+        for case, expected in (
+            ("cold", ["BOOTSTRAP", "PUSH", "APPLY_DIGEST"]),
+            ("update", ["PUSH", "APPLY_DIGEST"]),
+            ("same_digests", ["PUSH", "APPLY_DIGEST"]),
+            ("frontend_failed", ["PUSH"]),
+            ("backend_failed", ["PUSH"]),
+            ("invalid_frontend", ["PUSH"]),
+            ("invalid_backend", ["PUSH"]),
+        ):
+            with self.subTest(case=case):
+                receipt_dir = self.work / case
+                receipt_dir.mkdir()
+                self.log.unlink(missing_ok=True)
+                self.env.update(
+                    CASE=case,
+                    FRONTEND_DIGEST="invalid" if case == "invalid_frontend" else frontend_digest,
+                    BACKEND_DIGEST="invalid" if case == "invalid_backend" else backend_digest,
+                )
+                result = self.bash(mocks + segment, self.work, script_dir, receipt_dir)
+                self.assertEqual(result.returncode == 0, "APPLY_DIGEST" in expected, result.stderr)
+                events = [line.split() for line in self.log.read_text().splitlines()]
+                self.assertEqual([event[0] for event in events], expected)
+                tag = next(event[1] for event in events if event[0] == "PUSH")
+                self.assertNotIn(tag, tags)
+                tags.add(tag)
 
     def test_vector_rejects_stale_or_missing_outputs_before_restoring(self):
         source = (ROOT / "vector-infraestructura/scripts/deploy.sh").read_text()

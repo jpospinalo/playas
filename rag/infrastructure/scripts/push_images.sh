@@ -43,6 +43,11 @@ if actual != expected:
 PYHASH
 
 TAG="${1:-latest}"
+RECEIPT_DIR="${ECS_IMAGE_RECEIPT_DIR:-}"
+if [[ -n "${RECEIPT_DIR}" && ( ! -d "${RECEIPT_DIR}" || ! "${TAG}" =~ ^deploy-[0-9a-f]{32}$ ) ]]; then
+  echo "La publicación administrada requiere un directorio de recibos y una etiqueta de ejecución." >&2
+  exit 1
+fi
 REGION="${AWS_DEFAULT_REGION:-us-east-1}"
 ACCOUNT_ID=$(aws sts get-caller-identity --query Account --output text)
 ECR_BASE="${ACCOUNT_ID}.dkr.ecr.${REGION}.amazonaws.com"
@@ -72,8 +77,24 @@ docker build \
   "${RAG_DIR}"
 
 echo "▶ Subiendo imágenes a ECR..."
-docker push "${BACKEND_REPO}:${TAG}"
-docker push "${FRONTEND_REPO}:${TAG}"
+if [[ -n "${RECEIPT_DIR}" ]]; then
+  push_and_record_digest() {
+    local image="$1" receipt="$2" output digest
+    output="$(docker push "${image}:${TAG}")"
+    printf '%s\n' "${output}"
+    digest="$(awk -v tag="${TAG}:" '$1 == tag && $2 == "digest:" { print $3 }' <<< "${output}")"
+    [[ "${digest}" =~ ^sha256:[0-9a-f]{64}$ ]] || {
+      echo "La publicación de ${image} no devolvió un digest inequívoco." >&2
+      return 1
+    }
+    printf '%s\n' "${digest}" > "${receipt}"
+  }
+  push_and_record_digest "${FRONTEND_REPO}" "${RECEIPT_DIR}/frontend-image-digest.txt"
+  push_and_record_digest "${BACKEND_REPO}" "${RECEIPT_DIR}/backend-image-digest.txt"
+else
+  docker push "${BACKEND_REPO}:${TAG}"
+  docker push "${FRONTEND_REPO}:${TAG}"
+fi
 
 echo "✓ Imágenes publicadas con tag '${TAG}'"
 echo "  Backend:  ${BACKEND_REPO}:${TAG}"

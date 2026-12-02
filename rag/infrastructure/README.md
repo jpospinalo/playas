@@ -80,7 +80,7 @@ Postgres corre en la misma tarea Fargate que el backend.
 
 | Script | Qué hace |
 |---|---|
-| `deploy.sh [--auto-approve]` | Inicializa Terraform, aplica la infraestructura, construye y sube las imágenes, fuerza el redespliegue de los servicios ECS. Requiere `terraform.tfvars` completo y credenciales AWS en el entorno. |
+| `deploy.sh [--auto-approve]` | Inicializa Terraform, publica primero el frontend y aplica ECS con los digests de ambas imágenes. Usa una etiqueta por ejecución. En frío prepara primero ECR y el ALB. Requiere `terraform.tfvars` completo y credenciales AWS en el entorno. |
 | `push_images.sh [TAG]` | Construye las imágenes de backend/frontend y las sube a los repositorios ECR (lee las URLs desde los outputs de Terraform). Tag por defecto: `latest`. |
 | `start.sh` | Enciende **todo** el cómputo de la aplicación: primero las EC2 de ChromaDB y Ollama (descubiertas por tag, sin Terraform), verificadas por HTTP; luego, solo si responden, los servicios ECS `app` y `frontend`. No termina hasta comprobar por HTTP que el backend (`/api/ready`) y el frontend responden — ver detalle abajo. |
 | `stop.sh` | Apaga **todo** el cómputo en el orden inverso: primero ECS (confirmando, con una sola consulta agregada, que AMBOS servicios quedaron simultáneamente en `desired=running=pending=0`), y solo entonces las EC2 de ChromaDB/Ollama. No depende del ALB ni de `curl` en ningún punto. Los datos de Postgres (EFS) y de ChromaDB/Ollama (EBS) se conservan. |
@@ -273,16 +273,54 @@ por defecto.
 ```bash
 cd rag/infrastructure
 terraform init
-terraform plan
-terraform apply
+```
 
-# Construir y subir imágenes
-./scripts/push_images.sh
+Si es una instalación desde cero y faltan los outputs de ECR o del ALB,
+preparar solo esos recursos antes de construir las imágenes.
 
-aws ecs update-service --cluster rag-playas-prod --service rag-playas-prod-app \
-  --force-new-deployment --region us-east-1
-aws ecs update-service --cluster rag-playas-prod --service rag-playas-prod-frontend \
-  --force-new-deployment --region us-east-1
+```bash
+terraform apply -target=aws_ecr_repository.backend \
+  -target=aws_ecr_repository.frontend -target=aws_lb.main
+```
+
+Publicar las dos imágenes con una etiqueta de ejecución y verificar que ECR
+asocie esa etiqueta a cada digest registrado. El plan de ECS se genera
+únicamente si ambas comprobaciones pasan.
+
+```bash
+release_dir="$(mktemp -d)" && (
+  set -euo pipefail
+  tag="deploy-$(python3 -B -c 'import uuid; print(uuid.uuid4().hex)')"
+  ECS_IMAGE_RECEIPT_DIR="$release_dir" ./scripts/push_images.sh "$tag"
+
+  verified_digest() {
+    local component="$1" repo digest actual
+    repo="$(terraform output -raw "ecr_${component}_url")" || return 1
+    digest="$(< "${release_dir}/${component}-image-digest.txt")" || return 1
+    [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]] || return 1
+    actual="$(aws ecr describe-images --region us-east-1 \
+      --registry-id "${repo%%.*}" --repository-name "${repo#*/}" \
+      --image-ids "imageTag=${tag}" \
+      --query 'imageDetails[0].imageDigest' --output text)" || return 1
+    [[ "$actual" == "$digest" ]] || return 1
+    printf '%s\n' "$digest"
+  }
+
+  frontend_digest="$(verified_digest frontend)"
+  backend_digest="$(verified_digest backend)"
+  terraform plan -out="${release_dir}/ecs.tfplan" \
+    -var "backend_image_digest=${backend_digest}" \
+    -var "frontend_image_digest=${frontend_digest}"
+)
+```
+
+Revisar el plan y confirmar que ambas definiciones de tarea usan los digests
+verificados, sin cambios ajenos al despliegue. Conservar el plan en el
+directorio privado porque puede contener valores sensibles. Aplicar el plan
+guardado tras aprobarlo.
+
+```bash
+terraform apply "${release_dir}/ecs.tfplan"
 ```
 
 ### Red privada y migraciones
@@ -293,18 +331,25 @@ cuando está apagado; después del arranque debe comprobarse su asociación
 efectiva y la ausencia de miembros ajenos. Las reglas de todos los grupos son
 acumulativas. SSH22 de los servidores vectoriales permite solo el bastion.
 
+El lanzador `deploy.sh` publica primero el frontend y después el backend con
+la misma etiqueta, nueva para cada ejecución. Aplica ECS cuando ambas
+publicaciones devuelven digests válidos. Los guarda en
+`frontend-image-digest.txt` y `backend-image-digest.txt` en el directorio de
+evidencia que imprime al verificar Gold A.
+
 Para migrar un laboratorio existente, no ejecutar `deploy.sh` ni el lanzador
 completo: incluyen construcción de imágenes, verificaciones, restauración o
 semillas que no forman parte de un ajuste de red. Preparar planes acotados,
 aceptar una ventana de mantenimiento y conservar los digests efectivos de
-todos los contenedores. `backend_image_digest` y `postgres_image_digest`
-permiten reutilizar esos mismos artefactos mediante referencias inmutables;
-una etiqueta como `latest` no acredita esa conservación.
+todos los contenedores. `backend_image_digest`, `frontend_image_digest` y
+`postgres_image_digest`
+permiten acreditar la conservación de esos artefactos mediante referencias
+inmutables.
 
-Para una entrega posterior de código, elegir y revisar el nuevo digest o
-retirar explícitamente `backend_image_digest` del archivo y del entorno.
-El lanzador que construye imágenes rechaza ese pin: publicar `latest` no
-sustituye un artefacto fijado. El pin de PostgreSQL se revisa por separado.
+Para una reversión manual, fijar `backend_image_digest` y
+`frontend_image_digest` a los digests verificados de la revisión anterior.
+Antes de ejecutar el lanzador de una entrega nueva, retirar ambos pins
+manuales del archivo y del entorno. El pin de PostgreSQL se revisa por separado.
 No modificar el reemplazo actual de tareas (mínimo saludable0/máximo100), ni crear dos tareas
 PostgreSQL escritoras para evitar un corte. Ante reemplazos de EC2/volúmenes,
 deriva de AMI o imagen distinta, detener y revisar el plan. La recuperación
