@@ -73,7 +73,18 @@ docker build \
 
 echo "▶ Subiendo imágenes a ECR..."
 docker push "${BACKEND_REPO}:${TAG}"
-docker push "${FRONTEND_REPO}:${TAG}"
+if [[ -n "${FRONTEND_IMAGE_DIGEST_FILE:-}" ]]; then
+  FRONTEND_PUSH="$(docker push "${FRONTEND_REPO}:${TAG}")"
+  printf '%s\n' "${FRONTEND_PUSH}"
+  FRONTEND_DIGEST="$(awk -v tag="${TAG}:" '$1 == tag && $2 == "digest:" { print $3 }' <<< "${FRONTEND_PUSH}")"
+  [[ "${FRONTEND_DIGEST}" =~ ^sha256:[0-9a-f]{64}$ ]] || {
+    echo "La publicación del frontend no devolvió un digest inequívoco." >&2
+    exit 1
+  }
+  printf '%s\n' "${FRONTEND_DIGEST}" > "${FRONTEND_IMAGE_DIGEST_FILE}"
+else
+  docker push "${FRONTEND_REPO}:${TAG}"
+fi
 
 echo "✓ Imágenes publicadas con tag '${TAG}'"
 echo "  Backend:  ${BACKEND_REPO}:${TAG}"

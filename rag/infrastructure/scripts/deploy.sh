@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Despliega la aplicación RAG en ECS Fargate.
-# Inicializa Terraform, aplica la infraestructura, construye las imágenes
-# y fuerza el redespliegue de los servicios ECS.
+# Inicializa Terraform, publica las imágenes y aplica la infraestructura
+# con el digest del frontend recién publicado.
 #
 # Uso:
 #   ./scripts/deploy.sh [--auto-approve]
@@ -57,6 +57,11 @@ BACKEND_PIN="$(corpus_release_tfvar "${TFVARS}" backend_image_digest __UNPINNED_
   echo "El backend está fijado por digest. Para este lanzador de nuevas imágenes, retira explícitamente ese pin; para desplegar por digest usa un plan revisado sin reconstrucción." >&2
   exit 1
 }
+FRONTEND_PIN="$(corpus_release_tfvar "${TFVARS}" frontend_image_digest __UNPINNED__)"
+[[ "${FRONTEND_PIN}" == __UNPINNED__ && -z "${TF_VAR_frontend_image_digest+x}" ]] || {
+  echo "Retira el pin manual del frontend para que este lanzador use el digest de la imagen que publica." >&2
+  exit 1
+}
 [[ "${TF_REGION}" == "${REGION}" && "${CHROMA_PORT_VAL}" == 8000 ]] || {
   echo "Región o puerto del despliegue privado inconsistente; no se contactan servicios." >&2
   exit 1
@@ -110,9 +115,7 @@ reconcile_sg "aws_security_group.app"      "${NAME_PREFIX}-app"      "${VPC_ID}"
 reconcile_sg "aws_security_group.efs"      "${NAME_PREFIX}-efs"      "${VPC_ID}"
 reconcile_sg "aws_security_group.frontend" "${NAME_PREFIX}-frontend" "${VPC_ID}"
 
-# ── 2. Terraform apply ────────────────────────────────────────────────────────
-log "Aplicando infraestructura ECS..."
-
+# ── 2. Infraestructura necesaria para construir las imágenes ─────────────────
 APPLY_ARGS=(-var "chroma_collection=${CORPUS_RELEASE_COLLECTION}"
             -var "ollama_embedding_model=${CORPUS_RELEASE_MODEL}"
             -var "chroma_host=${CHROMA_HOST_VAL}"
@@ -123,14 +126,36 @@ if [[ "${1:-}" == "--auto-approve" ]]; then
   APPLY_ARGS+=("-auto-approve")
 fi
 
-terraform -chdir="${INFRA_DIR}" apply "${APPLY_ARGS[@]}"
+# En frío, los outputs del registro y del ALB se necesitan para el build.
+# Esta aplicación inicial excluye las revisiones y servicios de ECS.
+OUTPUTS="$(terraform -chdir="${INFRA_DIR}" output -json)"
+PYTHON="$(corpus_release_python "${REPO_DIR}")"
+BUILD_TARGETS_READY="$("${PYTHON}" -I -S -B -c '
+import json, sys
+outputs = json.load(sys.stdin)
+keys = ("alb_url", "ecr_backend_url", "ecr_frontend_url")
+print("yes" if all(outputs.get(k, {}).get("value") for k in keys) else "no")
+' <<< "${OUTPUTS}")"
+if [[ "${BUILD_TARGETS_READY}" == no ]]; then
+  log "Preparando ECR y ALB para construir las imágenes..."
+  terraform -chdir="${INFRA_DIR}" apply "${APPLY_ARGS[@]}" \
+    -target=aws_ecr_repository.backend -target=aws_ecr_repository.frontend -target=aws_lb.main
+fi
 
-# ── 3. Construir y subir imágenes a ECR ───────────────────────────────────────
+# ── 3. Publicar imágenes y aplicar la revisión de ECS ────────────────────────
 log "Construyendo y subiendo imágenes a ECR..."
-"${SCRIPT_DIR}/push_images.sh"
+DIGEST_FILE="${RECEIPT_DIR}/frontend-image-digest.txt"
+FRONTEND_IMAGE_DIGEST_FILE="${DIGEST_FILE}" "${SCRIPT_DIR}/push_images.sh"
+FRONTEND_DIGEST="$(< "${DIGEST_FILE}")"
+[[ "${FRONTEND_DIGEST}" =~ ^sha256:[0-9a-f]{64}$ ]] || {
+  echo "Falta el digest de la imagen publicada. No se aplicará la revisión de ECS." >&2
+  exit 1
+}
+log "Aplicando infraestructura ECS con frontend ${FRONTEND_DIGEST}..."
+terraform -chdir="${INFRA_DIR}" apply "${APPLY_ARGS[@]}" -var "frontend_image_digest=${FRONTEND_DIGEST}"
 
-# ── 4. Forzar redespliegue en ECS ─────────────────────────────────────────────
-log "Forzando redespliegue de servicios ECS..."
+# ── 4. Renovar el backend por etiqueta y verificar ECS ───────────────────────
+log "Forzando redespliegue del backend..."
 CLUSTER=$(terraform -chdir="${INFRA_DIR}" output -raw ecs_cluster_name)
 
 aws ecs update-service \
@@ -140,16 +165,9 @@ aws ecs update-service \
   --region "${REGION}" \
   --query "service.serviceName" --output text
 
-aws ecs update-service \
-  --cluster "${CLUSTER}" \
-  --service "${CLUSTER}-frontend" \
-  --force-new-deployment \
-  --region "${REGION}" \
-  --query "service.serviceName" --output text
-
 ok "Servicios ECS actualizados"
 log "Esperando y comprobando la asociación privada de las tareas backend..."
-aws ecs wait services-stable --cluster "${CLUSTER}" --services "${CLUSTER}-app" \
+aws ecs wait services-stable --cluster "${CLUSTER}" --services "${CLUSTER}-app" "${CLUSTER}-frontend" \
   --region "${REGION}"
 private_vector_profile "${REPO_DIR}" "${REGION}" --require-vectors --require-backend
 

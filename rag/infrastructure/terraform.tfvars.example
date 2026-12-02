@@ -20,6 +20,7 @@ google_api_key = ""
 # frontend_image_tag = "v1.0.0"
 # Migración de red: completar con los digests efectivos, sin reconstruir imágenes.
 # backend_image_digest  = "sha256:<64 caracteres hexadecimales>"
+# frontend_image_digest = "sha256:<64 caracteres hexadecimales>"
 # postgres_image_digest = "sha256:<64 caracteres hexadecimales>"
 # Activar después de verificar que ECS usa la imagen con la procedencia Gold A.
 # legal_resolution_enabled = true

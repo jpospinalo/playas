@@ -69,6 +69,17 @@ variable "frontend_image_tag" {
   default     = "latest"
 }
 
+variable "frontend_image_digest" {
+  description = "Digest de la imagen del frontend en ECR. null usa el tag"
+  type        = string
+  default     = null
+
+  validation {
+    condition     = var.frontend_image_digest == null ? true : can(regex("^sha256:[0-9a-f]{64}$", var.frontend_image_digest))
+    error_message = "frontend_image_digest debe ser null o un digest sha256 válido."
+  }
+}
+
 # ── Base de datos ─────────────────────────────────────────────────────────────
 
 variable "postgres_password" {

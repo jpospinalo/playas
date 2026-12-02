@@ -80,7 +80,7 @@ Postgres corre en la misma tarea Fargate que el backend.
 
 | Script | Qué hace |
 |---|---|
-| `deploy.sh [--auto-approve]` | Inicializa Terraform, aplica la infraestructura, construye y sube las imágenes, fuerza el redespliegue de los servicios ECS. Requiere `terraform.tfvars` completo y credenciales AWS en el entorno. |
+| `deploy.sh [--auto-approve]` | Inicializa Terraform, publica las imágenes y aplica ECS con el digest del frontend recién publicado. En frío prepara primero ECR y el ALB. Requiere `terraform.tfvars` completo y credenciales AWS en el entorno. |
 | `push_images.sh [TAG]` | Construye las imágenes de backend/frontend y las sube a los repositorios ECR (lee las URLs desde los outputs de Terraform). Tag por defecto: `latest`. |
 | `start.sh` | Enciende **todo** el cómputo de la aplicación: primero las EC2 de ChromaDB y Ollama (descubiertas por tag, sin Terraform), verificadas por HTTP; luego, solo si responden, los servicios ECS `app` y `frontend`. No termina hasta comprobar por HTTP que el backend (`/api/ready`) y el frontend responden — ver detalle abajo. |
 | `stop.sh` | Apaga **todo** el cómputo en el orden inverso: primero ECS (confirmando, con una sola consulta agregada, que AMBOS servicios quedaron simultáneamente en `desired=running=pending=0`), y solo entonces las EC2 de ChromaDB/Ollama. No depende del ALB ni de `curl` en ningún punto. Los datos de Postgres (EFS) y de ChromaDB/Ollama (EBS) se conservan. |
@@ -292,6 +292,12 @@ acceso y el bastion. El grupo cliente puede estar vacío antes de crear ECS o
 cuando está apagado; después del arranque debe comprobarse su asociación
 efectiva y la ausencia de miembros ajenos. Las reglas de todos los grupos son
 acumulativas. SSH22 de los servidores vectoriales permite solo el bastion.
+
+El lanzador `deploy.sh` aplica la revisión de ECS solo después de que la
+publicación del frontend devuelve su digest. El recibo de la ejecución guarda
+ese valor en `frontend-image-digest.txt`. Para un plan manual o una reversión,
+fijar `frontend_image_digest` al digest verificado que corresponda. Quitar ese
+pin manual antes de ejecutar el lanzador que construye una imagen nueva.
 
 Para migrar un laboratorio existente, no ejecutar `deploy.sh` ni el lanzador
 completo: incluyen construcción de imágenes, verificaciones, restauración o

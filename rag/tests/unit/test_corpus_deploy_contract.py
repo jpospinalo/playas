@@ -234,6 +234,38 @@ raise SystemExit('unexpected local Python arguments')
             ["login", "build", "build", "push", "push"],
         )
 
+    def test_image_packager_records_only_the_digest_from_the_frontend_push(self):
+        script = self.image_fixture()
+        receipt = self.work / "frontend-digest.txt"
+        digest = "sha256:" + "a" * 64
+        self.env.update(FRONTEND_IMAGE_DIGEST_FILE=str(receipt), FRONTEND_PUSH_DIGEST=digest)
+        self.executable(
+            self.bin / "docker",
+            """#!/bin/bash
+case "$1" in
+  login) cat >/dev/null ;;
+  build) ;;
+  push)
+    printf 'latest: digest: %s size: 100\n' "$FRONTEND_PUSH_DIGEST"
+    if [[ "$PUSH_CASE" == duplicate ]]; then
+      printf 'latest: digest: %s size: 100\n' "$FRONTEND_PUSH_DIGEST"
+    fi ;;
+  *) exit 97 ;;
+esac
+""",
+        )
+        for case, success in (("valid", True), ("duplicate", False), ("invalid", False)):
+            with self.subTest(case=case):
+                receipt.unlink(missing_ok=True)
+                self.env["PUSH_CASE"] = case
+                self.env["FRONTEND_PUSH_DIGEST"] = "invalid" if case == "invalid" else digest
+                result = self.run_image_packager(script)
+                self.assertEqual(result.returncode == 0, success, result.stderr)
+                if success:
+                    self.assertEqual(receipt.read_text(), digest + "\n")
+                else:
+                    self.assertFalse(receipt.exists())
+
     def test_image_packager_rejects_altered_gold_before_cloud_or_docker(self):
         result = self.run_image_packager(self.image_fixture(b'{"synthetic":true}\r\n'))
 
@@ -877,7 +909,7 @@ private_vector_profile() { printf '%s\n' 'context rejected' >&2; return 42; }
                 self.assertIn("context rejected", result.stderr)
                 self.assertFalse(self.forbidden.exists())
 
-    def test_managed_ecs_build_rejects_backend_migration_pins_before_contacts(self):
+    def test_managed_ecs_build_rejects_manual_image_pins_before_contacts(self):
         source = (ROOT / "rag/infrastructure/scripts/deploy.sh").read_text()
         segment = source[source.index('BACKEND_PIN="$(') :]
         segment = segment.split('[[ "${TF_REGION}"', 1)[0]
@@ -890,6 +922,8 @@ private_vector_profile() { printf '%s\n' 'context rejected' >&2; return 42; }
             ("environment_pin", "", {"TF_VAR_backend_image_digest": digest}, False),
             ("environment_empty", "", {"TF_VAR_backend_image_digest": ""}, False),
             ("environment_null", "", {"TF_VAR_backend_image_digest": "null"}, False),
+            ("frontend_file_pin", f'frontend_image_digest = "{digest}"\n', {}, False),
+            ("frontend_environment_pin", "", {"TF_VAR_frontend_image_digest": digest}, False),
         )
         for name, text, env, expected in cases:
             with self.subTest(case=name):
@@ -907,6 +941,81 @@ private_vector_profile() { printf '%s\n' 'context rejected' >&2; return 42; }
                 self.assertEqual("AFTER_PIN" in result.stdout, expected)
                 self.assertFalse(self.forbidden.exists())
                 self.assertEqual(self.calls(), [])
+
+    def test_ecs_applies_the_frontend_revision_only_after_its_digest_is_available(self):
+        source = (ROOT / "rag/infrastructure/scripts/deploy.sh").read_text()
+        segment = source[source.index("# ── 2. Infraestructura necesaria") :]
+        segment = segment.split("# ── 5. Semilla", 1)[0]
+        digest = "sha256:" + "a" * 64
+        script_dir = self.work / "scripts"
+        self.executable(
+            script_dir / "push_images.sh",
+            """#!/bin/bash
+printf '%s\n' PUSH >> "$CORPUS_CONTRACT_LOG"
+[[ "$CASE" != push_failed ]] || exit 21
+printf '%s\n' "$FRONTEND_DIGEST" > "$FRONTEND_IMAGE_DIGEST_FILE"
+""",
+        )
+        mocks = r"""
+INFRA_DIR="$1"
+SCRIPT_DIR="$2"
+RECEIPT_DIR="$3"
+REGION=us-east-1
+CORPUS_RELEASE_COLLECTION=sealed
+CORPUS_RELEASE_MODEL=embedding
+CHROMA_HOST_VAL=127.0.0.1
+CHROMA_PORT_VAL=8000
+OLLAMA_URL_VAL=http://127.0.0.1:11434
+CLIENT_GROUP=sg-synthetic
+REPO_DIR="$1"
+corpus_release_python() { printf '%s\n' "$PYTHON_TEST_PATH"; }
+log() { :; }
+ok() { :; }
+private_vector_profile() { :; }
+terraform() {
+  case "$2:$3" in
+    output:-json)
+      if [[ "$CASE" == cold ]]; then echo '{}'
+      else echo '{"alb_url":{"value":"http://example.invalid"},"ecr_backend_url":{"value":"backend"},"ecr_frontend_url":{"value":"frontend"}}'
+      fi ;;
+    output:-raw) echo fixture-cluster ;;
+    apply:*)
+      if [[ "$*" == *'-target='* ]]; then
+        [[ "$*" == *'-target=aws_ecr_repository.backend -target=aws_ecr_repository.frontend -target=aws_lb.main' ]]
+        printf '%s\n' BOOTSTRAP >> "$CORPUS_CONTRACT_LOG"
+      else
+        [[ "$*" == *"frontend_image_digest=$FRONTEND_DIGEST"* ]]
+        printf '%s\n' APPLY_DIGEST >> "$CORPUS_CONTRACT_LOG"
+      fi ;;
+    *) return 97 ;;
+  esac
+}
+aws() {
+  case "$*" in
+    'ecs update-service --cluster fixture-cluster --service fixture-cluster-app '*) ;;
+    'ecs wait services-stable --cluster fixture-cluster --services fixture-cluster-app fixture-cluster-frontend '*) ;;
+    *) return 97 ;;
+  esac
+}
+"""
+        self.env.update(PYTHON_TEST_PATH=sys.executable)
+        for case, expected in (
+            ("cold", ["BOOTSTRAP", "PUSH", "APPLY_DIGEST"]),
+            ("update", ["PUSH", "APPLY_DIGEST"]),
+            ("push_failed", ["PUSH"]),
+            ("invalid_digest", ["PUSH"]),
+        ):
+            with self.subTest(case=case):
+                receipt_dir = self.work / case
+                receipt_dir.mkdir()
+                self.log.unlink(missing_ok=True)
+                self.env.update(
+                    CASE=case,
+                    FRONTEND_DIGEST="invalid" if case == "invalid_digest" else digest,
+                )
+                result = self.bash(mocks + segment, self.work, script_dir, receipt_dir)
+                self.assertEqual(result.returncode == 0, "APPLY_DIGEST" in expected, result.stderr)
+                self.assertEqual(self.log.read_text().splitlines(), expected)
 
     def test_vector_rejects_stale_or_missing_outputs_before_restoring(self):
         source = (ROOT / "vector-infraestructura/scripts/deploy.sh").read_text()
