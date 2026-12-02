@@ -22,10 +22,12 @@ from __future__ import annotations
 
 import asyncio
 from collections.abc import Iterator
+from pathlib import Path
 
 import pytest
 from fastapi import Depends, FastAPI, HTTPException
 from fastapi.testclient import TestClient
+from sqlalchemy import text
 from sqlalchemy.ext.asyncio import (
     AsyncEngine,
     AsyncSession,
@@ -33,6 +35,7 @@ from sqlalchemy.ext.asyncio import (
     create_async_engine,
 )
 
+import rag.api.database as database_module
 from rag.api.auth import (
     _decode,
     create_access_token,
@@ -94,6 +97,40 @@ async def _fresh_session_factory() -> async_sessionmaker:
     async with engine.begin() as connection:
         await connection.run_sync(Base.metadata.create_all)
     return session_factory
+
+
+@pytest.mark.anyio
+async def test_init_db_upgrades_existing_users_without_invalidating_their_sessions(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    engine = create_async_engine(f"sqlite+aiosqlite:///{tmp_path / 'existing.sqlite'}")
+    _pending_engines.append(engine)
+    monkeypatch.setattr(database_module, "engine", engine)
+    async with engine.begin() as connection:
+        await connection.execute(
+            text(
+                "CREATE TABLE users (id VARCHAR PRIMARY KEY, email VARCHAR UNIQUE NOT NULL, "
+                "password_hash VARCHAR NOT NULL, display_name VARCHAR, role VARCHAR NOT NULL, "
+                "created_at DATETIME)"
+            )
+        )
+        await connection.execute(
+            text(
+                "INSERT INTO users (id, email, password_hash, role) VALUES ('u1', :email, :h, 'user')"
+            ),
+            {"email": "existing@example.test", "h": "synthetic-hash"},
+        )
+
+    await asyncio.gather(database_module.init_db(), database_module.init_db())
+
+    sessions = async_sessionmaker(engine, expire_on_commit=False)
+    async with sessions() as session:
+        user = await session.get(User, "u1")
+        assert user is not None
+        assert user.password_hash == "synthetic-hash"
+        assert user.session_version is None
+        identity = await get_current_user({"sub": "u1"}, session)
+        assert identity["email"] == "existing@example.test"
 
 
 # ---------------------------------------------------------------------------

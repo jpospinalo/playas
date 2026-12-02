@@ -163,11 +163,12 @@ async def login(
     user_email = user.email
     user_display_name = user.display_name
     user_role = user.role
+    session_version = user.session_version
 
     if needs_rehash(password_hash_to_check):
         await _opportunistically_rehash(user_id, password_hash_to_check, payload.password, session)
 
-    token = create_access_token(user_id, user_email, user_role)
+    token = create_access_token(user_id, user_email, user_role, session_version)
     return TokenResponse(
         access_token=token,
         user_id=user_id,
