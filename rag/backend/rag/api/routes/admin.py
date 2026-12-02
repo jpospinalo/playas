@@ -363,5 +363,7 @@ async def update_user_password(
     user = await session.get(User, uid)
     if user is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Usuario no encontrado.")
+    if user.role == "super-admin" and _admin["role"] != "super-admin":
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Acceso denegado.")
     user.password_hash = await hash_password_async(payload.password)
     await session.commit()
