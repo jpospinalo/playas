@@ -195,3 +195,37 @@ describe("AuthProvider — identidad entre pestañas", () => {
 		expect(result.current.sessionExpiredMessage).toBeNull();
 	});
 });
+
+describe("AuthProvider.signUp", () => {
+	it("propaga el mensaje del backend cuando el correo ya existe", async () => {
+		fetchMock.mockResolvedValueOnce(
+			new Response(JSON.stringify({ detail: "Este correo ya está registrado." }), {
+				status: 409,
+				headers: { "Content-Type": "application/json" },
+			}),
+		);
+
+		const { result } = mount();
+		await waitFor(() => expect(result.current.loading).toBe(false));
+
+		await expect(
+			result.current.signUp("duplicado@example.test", "synthetic-password", null, null),
+		).rejects.toThrow("Este correo ya está registrado.");
+	});
+
+	it("descarta un registro que termina después de cerrar la sesión", async () => {
+		const pending = deferred<Response>();
+		fetchMock.mockReturnValueOnce(pending.promise);
+		const { result } = mount();
+		await waitFor(() => expect(result.current.loading).toBe(false));
+
+		const registration = result.current.signUp(A.email, "synthetic-password", "A", null);
+		await act(async () => { await result.current.signOut(); });
+		await act(async () => {
+			pending.resolve(new Response(JSON.stringify({ ...A, access_token: "token-A" })));
+			await registration;
+		});
+		expect(result.current.user).toBeNull();
+		expect(getToken()).toBeNull();
+	});
+});

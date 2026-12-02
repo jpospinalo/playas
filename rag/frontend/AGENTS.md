@@ -1,5 +1,8 @@
-<!-- BEGIN:nextjs-agent-rules -->
-# This is NOT the Next.js you know
+# Frontend de ATLAS
 
-This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` before writing any code. Heed deprecation notices.
-<!-- END:nextjs-agent-rules -->
+Antes de cambiar rutas, acceso a datos o Server Components, consulta la
+documentación oficial de Next.js para la versión fijada en `package.json`.
+Comprueba en ese manifiesto las versiones vigentes de Next.js y React.
+
+Las instrucciones del proyecto se mantienen en el repositorio. Las guías
+empaquetadas con las dependencias sirven como referencia de sus APIs.

@@ -493,7 +493,8 @@ raise SystemExit('unexpected local Python arguments')
         self.assertLess(source.index('corpus_release_read_openai_key "${RAG_ENV}"'), first_aws)
         fresh_end = source.index("\nFRESH_BASTION_CHECK", source.index("<<'FRESH_BASTION_CHECK'"))
         self.assertLess(fresh_end, source.index("printf '%s' \"${OPENAI_API_KEY}\""))
-        self.assertLess(fresh_end, source.index("'mkdir -p ~/seed_data'"))
+        self.assertNotIn("~/seed_data/seed_users.sql", source)
+        self.assertIn("SEED_NEW_DATABASE=", source)
         remote = source.split("<<'REMOTE_SCRIPT'\n", 1)[1].split("\nREMOTE_SCRIPT", 1)[0]
         self.assertLess(
             remote.index('if [[ -e "${HOME}/playas" || -L "${HOME}/playas" ]]'),
@@ -508,6 +509,60 @@ raise SystemExit('unexpected local Python arguments')
         self.assertNotIn("ls -t", source)
         self.assertNotIn("LATEST_EXPORT", source)
         self.assertNotIn("import_to_chromadb.py", source)
+
+    def test_seed_requires_opt_in_and_confirmed_execution(self):
+        source = (ROOT / "rag/infrastructure/scripts/deploy.sh").read_text()
+        seed = source.split("# ── 5. Semilla explícita", 1)[1].split("# ── 6. Resumen", 1)[0]
+        seed = seed.split("\n", 1)[1]
+        root = self.work / "seed-fixture"
+        (root / "data").mkdir(parents=True)
+        (root / "data/seed_users.sql").write_text("SELECT 'synthetic seed';\n")
+        mocks = r"""
+set -euo pipefail
+warn() { printf '%s\n' "$*" >&2; }
+ok() { printf '%s\n' "$*"; }
+aws() {
+    case "$*" in
+        "ecs list-tasks "*) printf '%s\n' synthetic-task ;;
+        "ecs execute-command "*)
+            for command; do :; done
+            encoded=${command#*echo }
+            encoded=${encoded%% *}
+            printf '%s' "$encoded" | base64 --decode > "$REPO_DIR/received.sql"
+            printf '%s\r\n' "$SEED_REPLY"
+            ;;
+        *) return 97 ;;
+    esac
+}
+"""
+        for enabled, reply, rc in (
+            ("0", "unused", 0),
+            ("1", "ATLAS_SEED_INITIALIZED", 0),
+            ("1", "unconfirmed", 1),
+        ):
+            with self.subTest(enabled=enabled, reply=reply):
+                result = subprocess.run(
+                    ["/bin/bash", "--noprofile", "--norc", "-s"],
+                    input=mocks + seed,
+                    env={
+                        **self.env,
+                        "REPO_DIR": str(root),
+                        "REGION": "test-region",
+                        "CLUSTER": "synthetic",
+                        "SEED_NEW_DATABASE": enabled,
+                        "SEED_REPLY": reply,
+                    },
+                    text=True,
+                    capture_output=True,
+                    check=False,
+                )
+                self.assertEqual(result.returncode, rc, result.stderr)
+                self.assertEqual((root / "received.sql").exists(), enabled == "1", result.stderr)
+        sql = (root / "received.sql").read_text()
+        self.assertLess(sql.index("LOCK TABLE users"), sql.index("synthetic seed"))
+        self.assertLess(sql.index("RAISE EXCEPTION"), sql.index("synthetic seed"))
+        self.assertLess(sql.index("synthetic seed"), sql.index("COMMIT;"))
+        self.assertLess(sql.index("COMMIT;"), sql.index("ATLAS_SEED_INITIALIZED"))
 
     def test_bastion_alb_check_survives_an_ecs_stdin_consumer(self):
         source = (ROOT / "scripts/deploy_bastion_ec2.sh").read_text()

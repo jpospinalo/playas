@@ -5,6 +5,7 @@
 #
 # Uso:
 #   ./scripts/deploy.sh [--auto-approve]
+#   SEED_NEW_DATABASE=1 habilita la semilla solo para una base nueva y vacía.
 #
 # Requisitos:
 #   - rag/infrastructure/terraform.tfvars con todas las variables configuradas
@@ -21,6 +22,11 @@ source "${REPO_DIR}/scripts/private_vector_access.sh"
 REGION="${AWS_REGION:-${AWS_DEFAULT_REGION:-us-east-1}}"
 # Coincide con local.name_prefix = var.project + "-" + var.environment (defaults)
 NAME_PREFIX="rag-playas-prod"
+SEED_NEW_DATABASE="${SEED_NEW_DATABASE:-0}"
+[[ "${SEED_NEW_DATABASE}" == "0" || "${SEED_NEW_DATABASE}" == "1" ]] || {
+  echo "SEED_NEW_DATABASE debe ser 0 o 1." >&2
+  exit 1
+}
 
 # ── Colores ───────────────────────────────────────────────────────────────────
 bold='\033[1m'
@@ -147,54 +153,46 @@ aws ecs wait services-stable --cluster "${CLUSTER}" --services "${CLUSTER}-app" 
   --region "${REGION}"
 private_vector_profile "${REPO_DIR}" "${REGION}" --require-vectors --require-backend
 
-# ── 5. Importar usuarios semilla a postgres ───────────────────────────────────
-# El backend crea la tabla `users` al arrancar (init_db), así que hay que esperar
-# a que el servicio esté estable antes de importar. El SQL usa ON CONFLICT DO
-# NOTHING, por lo que re-ejecutarlo en cada deploy es inocuo.
-SEED_SQL="${SCRIPT_DIR}/../../../data/seed_users.sql"
-
-if [[ -f "${SEED_SQL}" ]]; then
-  log "Esperando a que el servicio app esté estable para importar usuarios..."
-  aws ecs wait services-stable \
-    --cluster "${CLUSTER}" \
-    --services "${CLUSTER}-app" \
-    --region "${REGION}"
-
+# ── 5. Semilla explícita para una base nueva ───────────────────────────
+if [[ "${SEED_NEW_DATABASE}" == "1" ]]; then
+  SEED_SQL="${REPO_DIR}/data/seed_users.sql"
+  [[ -r "${SEED_SQL}" ]] || { warn "La semilla versionada no está disponible."; exit 1; }
   TASK_ARN=$(aws ecs list-tasks \
-    --cluster "${CLUSTER}" \
-    --service-name "${CLUSTER}-app" \
-    --desired-status RUNNING \
-    --query 'taskArns[0]' --output text --region "${REGION}")
+    --cluster "${CLUSTER}" --service-name "${CLUSTER}-app" \
+    --desired-status RUNNING --query 'taskArns[0]' --output text --region "${REGION}")
+  [[ -n "${TASK_ARN}" && "${TASK_ARN}" != "None" ]] || {
+    warn "No se encontró la tarea PostgreSQL para inicializar la base."
+    exit 1
+  }
 
-  if [[ -z "${TASK_ARN}" || "${TASK_ARN}" == "None" ]]; then
-    warn "No se encontró una tarea RUNNING del servicio app; se omite la importación de usuarios."
-  else
-    log "Importando usuarios semilla vía ECS Exec..."
-    # base64 evita problemas de escapado al pasar SQL multilínea por --command
-    SEED_B64=$(base64 -w0 "${SEED_SQL}")
-
-    # El agente de ECS Exec puede tardar unos segundos en estar listo tras el deploy
-    for intento in 1 2 3 4 5; do
-      if aws ecs execute-command \
-        --cluster "${CLUSTER}" \
-        --task "${TASK_ARN}" \
-        --container postgres \
-        --interactive \
-        --region "${REGION}" \
-        --command "sh -c 'echo ${SEED_B64} | base64 -d | psql -U atlas -d atlas -v ON_ERROR_STOP=1'"; then
-        ok "Usuarios semilla importados"
-        break
-      fi
-      if [[ "${intento}" == "5" ]]; then
-        warn "No se pudo importar usuarios tras ${intento} intentos; importar manualmente con ECS Exec."
-      else
-        warn "ECS Exec aún no disponible (intento ${intento}); reintentando en 15s..."
-        sleep 15
-      fi
-    done
+  # La comprobación y el INSERT comparten transacción y bloqueo.
+  SEED_B64=$(
+    {
+      cat <<'GUARD_SQL'
+BEGIN;
+LOCK TABLE users, conversations, feedback, message_feedback IN SHARE ROW EXCLUSIVE MODE;
+DO $$
+BEGIN
+  IF EXISTS (SELECT 1 FROM users) OR EXISTS (SELECT 1 FROM conversations)
+    OR EXISTS (SELECT 1 FROM feedback) OR EXISTS (SELECT 1 FROM message_feedback) THEN
+    RAISE EXCEPTION 'La base contiene datos y no admite la semilla';
+  END IF;
+END;
+$$;
+GUARD_SQL
+      cat "${SEED_SQL}"
+      printf '\nCOMMIT;\nSELECT %s;\n' "'ATLAS_SEED_INITIALIZED'"
+    } | base64 | tr -d '\n'
+  )
+  if ! SEED_RESULT=$(aws ecs execute-command \
+    --cluster "${CLUSTER}" --task "${TASK_ARN}" --container postgres \
+    --interactive --region "${REGION}" \
+    --command "sh -c 'echo ${SEED_B64} | base64 -d | psql -X -qAt -U atlas -d atlas -v ON_ERROR_STOP=1'" \
+    </dev/null 2>&1) || ! grep -Fxq 'ATLAS_SEED_INITIALIZED' <<<"${SEED_RESULT//$'\r'/}"; then
+    warn "La inicialización no quedó confirmada. Revisa el estado de la base antes de reintentar."
+    exit 1
   fi
-else
-  warn "No existe ${SEED_SQL}; se omite la importación de usuarios."
+  ok "Usuarios semilla importados"
 fi
 
 # ── 6. Resumen ────────────────────────────────────────────────────────────────

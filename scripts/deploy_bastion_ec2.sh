@@ -23,6 +23,7 @@
 #   AWS_REGION Región AWS (default: us-east-1)
 #   ADMIN_SSH_CIDR Origen administrativo IPv4/32 confirmado (obligatorio)
 #   KNOWN_HOSTS_FILE Claves públicas acreditadas; nunca la clave privada
+#   SEED_NEW_DATABASE=1 Importar la semilla del commit en una base nueva y vacía
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
@@ -48,6 +49,7 @@ ADMIN_SSH_CIDR="${ADMIN_SSH_CIDR:-}"
 KNOWN_HOSTS_FILE="${KNOWN_HOSTS_FILE:-}"
 SSH_OPTS=()
 BOOTSTRAP_ONLY="${BOOTSTRAP_ONLY:-0}"
+SEED_NEW_DATABASE="${SEED_NEW_DATABASE:-0}"
 
 # ── Colores / helpers ──────────────────────────────────────────────────────
 bold='\033[1m'; green='\033[0;32m'; yellow='\033[1;33m'; red='\033[0;31m'; reset='\033[0m'
@@ -69,6 +71,7 @@ private_vector_require_region "${REGION}" || fail "Región no admitida."
 ADMIN_SSH_CIDR="$(python3 -I -S -B "${SCRIPT_DIR}/private_vector_access.py" admin-cidr \
   --cidr "${ADMIN_SSH_CIDR}")" || fail "Define ADMIN_SSH_CIDR con tu origen administrativo IPv4/32 confirmado."
 [[ "${BOOTSTRAP_ONLY}" == "0" || "${BOOTSTRAP_ONLY}" == "1" ]] || fail "BOOTSTRAP_ONLY debe ser 0 o 1."
+[[ "${SEED_NEW_DATABASE}" == "0" || "${SEED_NEW_DATABASE}" == "1" ]] || fail "SEED_NEW_DATABASE debe ser 0 o 1."
 
 # Both checks precede the first AWS operation. Ignored local credentials do
 # not select code; only a clean, published corpus commit can be deployed.
@@ -262,28 +265,22 @@ if [[ -e "${HOME}/playas" || -L "${HOME}/playas" ]]; then
 fi
 FRESH_BASTION_CHECK
 
-# ── 6. Copiar API key de OpenAI y usuarios semilla al bastion ─────────────
-step "Copiando OPENAI_API_KEY y usuarios semilla al bastion (sin exponerlos en logs)"
+# ── 6. Copiar API key de OpenAI al bastion ──────────────────────────────
+step "Copiando OPENAI_API_KEY al bastion sin exponerla en logs"
 
 printf '%s' "${OPENAI_API_KEY}" | ssh "${SSH_OPTS[@]}" "${SSH_USER}@${PUBLIC_IP}" \
   'umask 077; cat > ~/.openai_api_key'
 ok "OPENAI_API_KEY transferida"
 
-ssh "${SSH_OPTS[@]}" "${SSH_USER}@${PUBLIC_IP}" 'mkdir -p ~/seed_data'
-
-ok "El respaldo Gold se obtiene del commit fijado; no se copian exports históricos por fecha."
-
-if [[ -f "${REPO_DIR}/data/seed_users.sql" ]]; then
-  scp "${SSH_OPTS[@]}" "${REPO_DIR}/data/seed_users.sql" "${SSH_USER}@${PUBLIC_IP}:~/seed_data/" >/dev/null
-  ok "seed_users.sql copiado"
-fi
+ok "Gold y la semilla se obtienen del commit fijado."
 
 # ── 7. Bootstrap remoto: instalar dependencias y desplegar ────────────────
 step "Ejecutando bootstrap y despliegue remoto en la EC2 (esto tarda varios minutos)"
 
-ssh "${SSH_OPTS[@]}" "${SSH_USER}@${PUBLIC_IP}" "REPO_URL='${REPO_URL}' DEPLOY_COMMIT='${DEPLOY_COMMIT}' BOOTSTRAP_ONLY='${BOOTSTRAP_ONLY}' TF_VAR_bastion_security_group_id='${SG_ID}' AWS_REGION='${REGION}' bash -s" <<'REMOTE_SCRIPT'
+ssh "${SSH_OPTS[@]}" "${SSH_USER}@${PUBLIC_IP}" "REPO_URL='${REPO_URL}' DEPLOY_COMMIT='${DEPLOY_COMMIT}' BOOTSTRAP_ONLY='${BOOTSTRAP_ONLY}' SEED_NEW_DATABASE='${SEED_NEW_DATABASE}' TF_VAR_bastion_security_group_id='${SG_ID}' AWS_REGION='${REGION}' bash -s" <<'REMOTE_SCRIPT'
 set -euo pipefail
 export TF_VAR_bastion_security_group_id AWS_REGION
+export SEED_NEW_DATABASE="${SEED_NEW_DATABASE:-0}"
 if [[ -e "${HOME}/playas" || -L "${HOME}/playas" ]]; then
   echo "El checkout de despliegue ya existe; resguárdelo y muévalo manualmente antes de continuar." >&2
   exit 1
@@ -361,10 +358,6 @@ if [[ "${BOOTSTRAP_ONLY:-0}" == "1" ]]; then
 fi
 
 step "Desplegando infraestructura vectorial - README paso 1 (ChromaDB + Ollama)"
-mkdir -p ~/playas/data
-if [[ -f ~/seed_data/seed_users.sql ]]; then
-  cp ~/seed_data/seed_users.sql ~/playas/data/seed_users.sql
-fi
 cd ~/playas
 ./vector-infraestructura/scripts/deploy.sh --auto-approve
 

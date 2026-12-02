@@ -23,3 +23,4 @@ google_api_key = ""
 # postgres_image_digest = "sha256:<64 caracteres hexadecimales>"
 # Activar después de verificar que ECS usa la imagen con la procedencia Gold A.
 # legal_resolution_enabled = true
+# register_enabled = true  # habilita /api/auth/register; cerrado por defecto

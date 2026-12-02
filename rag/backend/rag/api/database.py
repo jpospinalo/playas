@@ -21,17 +21,21 @@ async def get_session() -> AsyncGenerator[AsyncSession, None]:
         yield session
 
 
-def _ensure_session_version(connection: Connection) -> None:
-    if any(
-        column["name"] == "session_version" for column in inspect(connection).get_columns("users")
-    ):
-        return
-    if connection.dialect.name == "postgresql":
+def _ensure_user_columns(connection: Connection) -> None:
+    columns = {column["name"] for column in inspect(connection).get_columns("users")}
+    postgresql = connection.dialect.name == "postgresql"
+    if "session_version" not in columns:
         connection.exec_driver_sql(
             "ALTER TABLE users ADD COLUMN IF NOT EXISTS session_version VARCHAR(36)"
+            if postgresql
+            else "ALTER TABLE users ADD COLUMN session_version VARCHAR(36)"
         )
-    else:
-        connection.exec_driver_sql("ALTER TABLE users ADD COLUMN session_version VARCHAR(36)")
+    if "user_type" not in columns:
+        connection.exec_driver_sql(
+            "ALTER TABLE users ADD COLUMN IF NOT EXISTS user_type VARCHAR"
+            if postgresql
+            else "ALTER TABLE users ADD COLUMN user_type VARCHAR"
+        )
 
 
 async def init_db() -> None:
@@ -42,4 +46,4 @@ async def init_db() -> None:
             # Serializa la inspección y el DDL al arrancar sobre un archivo existente.
             await conn.exec_driver_sql("BEGIN IMMEDIATE")
         await conn.run_sync(Base.metadata.create_all)
-        await conn.run_sync(_ensure_session_version)
+        await conn.run_sync(_ensure_user_columns)

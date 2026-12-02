@@ -34,6 +34,12 @@ interface AuthContextValue {
 	/** Mensaje a mostrar en el login cuando la sesión se cerró por expiración, no por logout manual. */
 	sessionExpiredMessage: string | null;
 	signIn: (email: string, password: string) => Promise<void>;
+	signUp: (
+		email: string,
+		password: string,
+		displayName: string | null,
+		userType: string | null,
+	) => Promise<void>;
 	signOut: () => Promise<void>;
 }
 
@@ -127,6 +133,29 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 		};
 	}, [invalidateValidation]);
 
+	function applyAuthentication(
+		data: AuthUser & { access_token: string },
+		initialGeneration: number,
+		initialToken: string | null,
+	) {
+		if (!mounted.current || generation.current !== initialGeneration ||
+			getToken() !== initialToken) return;
+		const authUser: AuthUser = {
+			user_id: data.user_id,
+			email: data.email,
+			display_name: data.display_name,
+			user_type: data.user_type,
+			role: data.role,
+		};
+		invalidateValidation();
+		setAuth(data.access_token, authUser);
+		observedToken.current = data.access_token;
+		rememberEmail(data.email);
+		setUser(authUser);
+		setLoading(false);
+		setSessionExpiredMessage(null);
+	}
+
 	async function signIn(email: string, password: string): Promise<void> {
 		const initialGeneration = generation.current;
 		const initialToken = getToken();
@@ -145,28 +174,36 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 				await readErrorDetail(res, "Correo o contraseña incorrectos."),
 			);
 		}
-		const data = (await res.json()) as {
-			access_token: string;
-			user_id: string;
-			email: string;
-			display_name: string | null;
-			role: string;
-		};
-		const authUser: AuthUser = {
-			user_id: data.user_id,
-			email: data.email,
-			display_name: data.display_name,
-			role: data.role,
-		};
-		if (!mounted.current || generation.current !== initialGeneration ||
-			getToken() !== initialToken) return;
-		invalidateValidation();
-		setAuth(data.access_token, authUser);
-		observedToken.current = data.access_token;
-		rememberEmail(data.email);
-		setUser(authUser);
-		setLoading(false);
-		setSessionExpiredMessage(null);
+		const data = (await res.json()) as AuthUser & { access_token: string };
+		applyAuthentication(data, initialGeneration, initialToken);
+	}
+
+	async function signUp(
+		email: string,
+		password: string,
+		displayName: string | null,
+		userType: string | null,
+	): Promise<void> {
+		const initialGeneration = generation.current;
+		const initialToken = getToken();
+		const res = await fetch(`${API_URL}/api/auth/register`, {
+			method: "POST",
+			headers: { "Content-Type": "application/json" },
+			body: JSON.stringify({
+				email,
+				password,
+				display_name: displayName,
+				user_type: userType,
+			}),
+			signal: withRestTimeout(),
+		});
+		if (!res.ok) {
+			throw new Error(
+				await readErrorDetail(res, "No se pudo completar el registro."),
+			);
+		}
+		const data = (await res.json()) as AuthUser & { access_token: string };
+		applyAuthentication(data, initialGeneration, initialToken);
 	}
 
 	async function signOut(): Promise<void> {
@@ -186,6 +223,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 				loading,
 				sessionExpiredMessage,
 				signIn,
+				signUp,
 				signOut,
 			}}
 		>

@@ -241,6 +241,13 @@ la credencial del proveedor LLM y ejecutar desde la raíz en el bastion:
 ./rag/infrastructure/scripts/deploy.sh
 ```
 
+El registro público queda cerrado por defecto. El despliegue conserva las
+cuentas existentes. Para inicializar un entorno nuevo y vacío, añade
+`SEED_NEW_DATABASE=1` al comando del bastion o de `deploy.sh`. La semilla se
+lee del mismo commit. La inicialización comprueba que la base esté vacía
+antes de escribir. En una restauración usa el despliegue normal para
+conservar las cuentas del respaldo.
+
 El script admite `--auto-approve` para entornos cuya aplicación de
 Terraform ya esté aprobada.
 

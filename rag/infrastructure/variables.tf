@@ -200,6 +200,14 @@ variable "legal_resolution_enabled" {
   default     = false
 }
 
+# ── Autenticación ─────────────────────────────────────────────────────────────
+
+variable "register_enabled" {
+  description = "Permitir registro público de usuarios en /api/auth/register"
+  type        = bool
+  default     = false
+}
+
 # ── S3 ────────────────────────────────────────────────────────────────────────
 
 variable "s3_bucket_name" {

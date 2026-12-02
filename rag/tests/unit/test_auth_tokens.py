@@ -129,6 +129,7 @@ async def test_init_db_upgrades_existing_users_without_invalidating_their_sessio
         assert user is not None
         assert user.password_hash == "synthetic-hash"
         assert user.session_version is None
+        assert user.user_type is None
         identity = await get_current_user({"sub": "u1"}, session)
         assert identity["email"] == "existing@example.test"
 
