@@ -1,7 +1,7 @@
 """Offline deployment selection/wiring contracts; never run a cloud entrypoint.
 
-Only the shared Bash helper is executed, with controlled Git/Python doubles and
-cloud commands denied on PATH. Runtime configuration lives in disposable paths.
+Bash helpers and the image packager run with controlled substitutes for cloud commands.
+Runtime configuration lives in disposable paths.
 """
 
 from __future__ import annotations
@@ -10,6 +10,7 @@ import hashlib
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -118,6 +119,140 @@ raise SystemExit(int(os.environ.get('CORPUS_TEST_PYTHON_RC', '0')))
             timeout=15,
             check=False,
         )
+
+    def test_autocrlf_checkout_preserves_each_sealed_gold_file(self):
+        names = (
+            "GOLD_A.jsonl.gz",
+            "PROCEDENCIA_GOLD_A.json",
+            "manifest.json",
+            "README.md",
+            "verificar_paquete.py",
+        )
+        release = self.repo / "data/chroma-releases" / PACKAGE
+        release.mkdir(parents=True)
+        attrs = ROOT / ".gitattributes"
+        if attrs.is_file():
+            shutil.copyfile(attrs, self.repo / attrs.name)
+        contents = b"synthetic sealed content with LF\n"
+        sealed = {name: contents for name in names}
+        sealed["GOLD_A.jsonl.gz"] = b"\x1f\x8b\x08\x00synthetic binary\n"
+        for name, data in sealed.items():
+            (release / name).write_bytes(data)
+        ordinary = self.repo / "ordinary.txt"
+        ordinary.write_bytes(contents)
+        git = ["/usr/bin/git", "-C", str(self.repo), "-c", "core.autocrlf=true"]
+        git_env = {**self.env, "GIT_CONFIG_NOSYSTEM": "1", "GIT_CONFIG_GLOBAL": os.devnull}
+        for command in (["init", "--quiet"], ["add", "--", "."]):
+            subprocess.run(git + command, env=git_env, check=True, capture_output=True, timeout=10)
+        for path in (ordinary, *(release / name for name in names)):
+            path.unlink()
+        subprocess.run(
+            git + ["checkout-index", "--force", "--all"],
+            env=git_env,
+            check=True,
+            capture_output=True,
+            timeout=10,
+        )
+        self.assertEqual(ordinary.read_bytes(), b"synthetic sealed content with LF\r\n")
+        for name in names:
+            with self.subTest(name=name):
+                self.assertEqual((release / name).read_bytes(), sealed[name])
+
+    def image_fixture(self, provenance=b'{"synthetic":true}\n'):
+        relative = Path("rag/infrastructure/scripts/push_images.sh")
+        script = self.repo / relative
+        script.parent.mkdir(parents=True)
+        shutil.copyfile(ROOT / relative, script)
+        (self.repo / "scripts").mkdir()
+        shutil.copyfile(HELPER, self.repo / "scripts/corpus_release.sh")
+        for rel in (
+            ".dockerignore",
+            "pyproject.toml",
+            "uv.lock",
+            "docker/Dockerfile.backend",
+            "backend/pyproject.toml",
+            "backend/rag/__init__.py",
+        ):
+            path = self.repo / "rag" / rel
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.touch()
+        release = self.repo / "data/chroma-releases" / PACKAGE
+        release.mkdir(parents=True)
+        sealed = b'{"synthetic":true}\n'
+        (release / "PROCEDENCIA_GOLD_A.json").write_bytes(provenance)
+        (release / "manifest.json").write_text(
+            json.dumps(
+                {
+                    "files": {
+                        "PROCEDENCIA_GOLD_A.json": {"sha256": hashlib.sha256(sealed).hexdigest()}
+                    }
+                }
+            )
+        )
+        verifier = self.repo / "rag/.venv/bin/python"
+        self.executable(
+            verifier,
+            f"#!{sys.executable}\n"
+            + """import os, sys
+args = sys.argv[1:]
+if args[:4] == ['-I', '-S', '-B', '-'] and len(args) == 6:
+    os.execv(sys.executable, [sys.executable, *args])
+if len(args) == 5 and args[:3] == ['-I', '-S', '-B'] and args[-1] == '--check':
+    raise SystemExit(int(os.environ['CORPUS_TEST_PYTHON_RC']))
+raise SystemExit('unexpected local Python arguments')
+""",
+        )
+        self.env["CORPUS_TEST_PYTHON_RC"] = str(int(provenance != sealed))
+        self.executable(
+            self.bin / "aws",
+            '#!/bin/sh\nprintf "%s\n" aws >> "$CORPUS_CONTRACT_LOG.aws"\n'
+            'case "$1" in sts) echo 123456789012;; ecr) echo synthetic;; *) exit 97;; esac\n',
+        )
+        self.executable(self.bin / "terraform", "#!/bin/sh\necho fixture.invalid/repository\n")
+        self.executable(
+            self.bin / "docker",
+            '#!/bin/sh\nprintf "%s\n" "$1" >> "$CORPUS_CONTRACT_LOG.docker"\n'
+            'if [ "$1" = login ]; then cat >/dev/null; fi\n',
+        )
+        return script
+
+    def run_image_packager(self, script):
+        return subprocess.run(
+            ["/bin/bash", "--noprofile", "--norc", str(script)],
+            env=self.env,
+            check=False,
+            text=True,
+            capture_output=True,
+            timeout=15,
+        )
+
+    def test_image_packager_preserves_valid_gold_path(self):
+        result = self.run_image_packager(self.image_fixture())
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(
+            self.log.with_suffix(".jsonl.docker").read_text().splitlines(),
+            ["login", "build", "build", "push", "push"],
+        )
+
+    def test_image_packager_rejects_altered_gold_before_cloud_or_docker(self):
+        result = self.run_image_packager(self.image_fixture(b'{"synthetic":true}\r\n'))
+
+        self.assertNotEqual(result.returncode, 0)
+        self.assertFalse(self.log.with_suffix(".jsonl.aws").exists())
+        self.assertFalse(self.log.with_suffix(".jsonl.docker").exists())
+
+    def test_image_packager_checks_the_copy_that_will_go_into_the_image(self):
+        script = self.image_fixture()
+        self.executable(
+            self.bin / "install",
+            '#!/bin/sh\nprintf "%s\n" altered > "$4"\n',
+        )
+
+        result = self.run_image_packager(script)
+
+        self.assertNotEqual(result.returncode, 0)
+        self.assertFalse(self.log.with_suffix(".jsonl.aws").exists())
+        self.assertFalse(self.log.with_suffix(".jsonl.docker").exists())
 
     def test_sourcing_is_inert_and_defaults_are_one_release(self):
         result = self.bash(

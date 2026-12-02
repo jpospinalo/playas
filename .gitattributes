@@ -1,0 +1,2 @@
+# Los paquetes Gold A se verifican por bytes, independientemente de core.autocrlf.
+data/chroma-releases/gold-a-*/* -text

@@ -10,6 +10,10 @@ RAG_DIR="${REPO_DIR}/rag"
 # shellcheck source=../../../scripts/corpus_release.sh
 source "${REPO_DIR}/scripts/corpus_release.sh"
 
+# También protege la ejecución directa de este constructor.
+corpus_release_check_local "${REPO_DIR}" >/dev/null
+GOLD_PACKAGE="${REPO_DIR}/data/chroma-releases/${CORPUS_RELEASE_PACKAGE}"
+
 # El Dockerfile también se usa en Compose. Preparar solo sus insumos para ECS
 # mantiene la procedencia fuera del checkout y del contexto del frontend.
 BACKEND_CONTEXT="$(mktemp -d)"
@@ -19,9 +23,24 @@ cp "${RAG_DIR}/.dockerignore" "${RAG_DIR}/pyproject.toml" "${RAG_DIR}/uv.lock" "
 cp "${RAG_DIR}/docker/Dockerfile.backend" "${BACKEND_CONTEXT}/Dockerfile"
 cp "${RAG_DIR}/backend/pyproject.toml" "${BACKEND_CONTEXT}/backend/"
 cp -R "${RAG_DIR}/backend/rag" "${BACKEND_CONTEXT}/backend/"
-install -m 0444 \
-  "${REPO_DIR}/data/chroma-releases/${CORPUS_RELEASE_PACKAGE}/PROCEDENCIA_GOLD_A.json" \
-  "${BACKEND_CONTEXT}/backend/rag/PROCEDENCIA_GOLD_A.json"
+PACKAGED_PROVENANCE="${BACKEND_CONTEXT}/backend/rag/PROCEDENCIA_GOLD_A.json"
+install -m 0444 "${GOLD_PACKAGE}/PROCEDENCIA_GOLD_A.json" "${PACKAGED_PROVENANCE}"
+
+# Cotejar los bytes del contexto Docker con el manifiesto verificado.
+PYTHON="$(corpus_release_python "${REPO_DIR}")"
+"${PYTHON}" -I -S -B - "${GOLD_PACKAGE}/manifest.json" "${PACKAGED_PROVENANCE}" <<'PYHASH'
+import hashlib
+import json
+from pathlib import Path
+import sys
+
+manifest = json.loads(Path(sys.argv[1]).read_bytes())
+expected = manifest["files"]["PROCEDENCIA_GOLD_A.json"]["sha256"]
+with Path(sys.argv[2]).open("rb") as provenance:
+    actual = hashlib.file_digest(provenance, "sha256").hexdigest()
+if actual != expected:
+    raise SystemExit("La huella de la procedencia en el contexto Docker no coincide con Gold A.")
+PYHASH
 
 TAG="${1:-latest}"
 REGION="${AWS_DEFAULT_REGION:-us-east-1}"
