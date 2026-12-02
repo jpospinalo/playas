@@ -29,6 +29,7 @@ class User(Base):
     password_hash: Mapped[str] = mapped_column(String, nullable=False)
     display_name: Mapped[str | None] = mapped_column(String)
     role: Mapped[str] = mapped_column(String, default="user", nullable=False)
+    session_version: Mapped[str | None] = mapped_column(String(36))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
 
     conversations: Mapped[list[Conversation]] = relationship(back_populates="user")

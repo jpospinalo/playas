@@ -29,6 +29,8 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_asyn
 import rag.api.database as database_module
 import rag.api.main as main_module
 import rag.api.rate_limit as rate_limit_module
+import rag.api.routes.admin as admin_module
+import rag.api.routes.auth as auth_routes
 import rag.core.agent as agent_module
 from rag.api.auth import create_access_token
 from rag.api.conversation_lock import ConversationLockRegistry
@@ -448,3 +450,109 @@ async def test_same_client_thread_is_isolated_for_two_users_in_cold_and_warm_tur
     assert main_module.ACTIVE_QUERIES.count == 0
     assert main_module.backpressure.in_flight == 0
     assert main_module.CONVERSATION_LOCKS._entries == {}
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize("path", _PATHS)
+async def test_password_reset_revokes_prior_tokens_on_the_next_query(
+    query_api: _QueryAPI, path: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    previous = query_api.headers("owner")
+    other = query_api.headers("other")
+    body = {"question": _question("SESSION_CHECK")}
+    _answer(await query_api.post(path, "owner", body, headers=previous))
+    query_api.reset_calls()
+
+    monkeypatch.setattr(admin_module, "hash_password_async", AsyncMock(return_value="new-hash"))
+    reset = await query_api.client.patch(
+        "/api/admin/users/owner/password",
+        headers=query_api.headers("admin"),
+        json={"password": "synthetic-new-password"},
+    )
+    assert reset.status_code == 204
+
+    rejected = await query_api.post(path, "owner", body, headers=previous)
+    assert rejected.status_code == 401
+    assert query_api.analysis == query_api.retrieval == query_api.prompts == []
+    query_api.checkpoint_read.assert_not_awaited()
+    _answer(await query_api.post(path, "other", body, headers=other))
+
+    verify = AsyncMock(return_value=True)
+    monkeypatch.setattr(auth_routes, "verify_password_async", verify)
+    monkeypatch.setattr(auth_routes, "needs_rehash", lambda _: False)
+    login = await query_api.client.post(
+        "/api/auth/login",
+        json={"email": "owner@example.invalid", "password": "synthetic-new-password"},
+    )
+    assert login.status_code == 200
+    verify.assert_awaited_once_with("synthetic-new-password", "new-hash")
+    current = {"Authorization": f"Bearer {login.json()['access_token']}"}
+    _answer(await query_api.post(path, "owner", body, headers=current))
+
+    reset = await query_api.client.patch(
+        "/api/admin/users/owner/password",
+        headers=query_api.headers("admin"),
+        json={"password": "synthetic-new-password"},
+    )
+    assert reset.status_code == 204
+    assert (await query_api.post(path, "owner", body, headers=current)).status_code == 401
+
+
+@pytest.mark.anyio
+async def test_opportunistic_rehash_does_not_revoke_an_existing_session(
+    query_api: _QueryAPI, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    existing = query_api.headers("owner")
+    monkeypatch.setattr(auth_routes, "verify_password_async", AsyncMock(return_value=True))
+    monkeypatch.setattr(auth_routes, "needs_rehash", lambda _: True)
+    rehash = AsyncMock(return_value="same-password-rehashed")
+    monkeypatch.setattr(auth_routes, "hash_password_async", rehash)
+
+    login = await query_api.client.post(
+        "/api/auth/login",
+        json={"email": "owner@example.invalid", "password": "synthetic-original-password"},
+    )
+
+    assert login.status_code == 200
+    rehash.assert_awaited_once()
+    current = {"Authorization": f"Bearer {login.json()['access_token']}"}
+    for headers in (existing, current):
+        assert (await query_api.client.get("/api/auth/me", headers=headers)).status_code == 200
+
+
+@pytest.mark.anyio
+async def test_login_started_before_reset_does_not_get_the_new_session_version(
+    query_api: _QueryAPI, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    verification_started, reset_finished = asyncio.Event(), asyncio.Event()
+
+    async def verify(password: str, stored_hash: str) -> bool:
+        assert password == "synthetic-original-password"
+        assert stored_hash == "synthetic-only"
+        verification_started.set()
+        await reset_finished.wait()
+        return True
+
+    monkeypatch.setattr(auth_routes, "verify_password_async", verify)
+    monkeypatch.setattr(auth_routes, "needs_rehash", lambda _: False)
+    monkeypatch.setattr(admin_module, "hash_password_async", AsyncMock(return_value="new-hash"))
+    async with asyncio.TaskGroup() as tasks:
+        pending = tasks.create_task(
+            query_api.client.post(
+                "/api/auth/login",
+                json={"email": "owner@example.invalid", "password": "synthetic-original-password"},
+            )
+        )
+        await asyncio.wait_for(verification_started.wait(), timeout=_WAIT)
+        reset = await query_api.client.patch(
+            "/api/admin/users/owner/password",
+            headers=query_api.headers("admin"),
+            json={"password": "synthetic-new-password"},
+        )
+        assert reset.status_code == 204
+        reset_finished.set()
+
+    login = pending.result()
+    assert login.status_code == 200
+    stale = {"Authorization": f"Bearer {login.json()['access_token']}"}
+    assert (await query_api.client.get("/api/auth/me", headers=stale)).status_code == 401

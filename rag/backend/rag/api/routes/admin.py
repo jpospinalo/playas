@@ -359,11 +359,12 @@ async def update_user_password(
     _admin: dict = Depends(require_admin),
     session: AsyncSession = Depends(get_session),
 ) -> None:
-    """Cambia la contraseña de un usuario existente."""
+    """Cambia la contraseña e invalida las sesiones anteriores del usuario."""
     user = await session.get(User, uid)
     if user is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Usuario no encontrado.")
     if user.role == "super-admin" and _admin["role"] != "super-admin":
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Acceso denegado.")
     user.password_hash = await hash_password_async(payload.password)
+    user.session_version = str(uuid.uuid4())
     await session.commit()

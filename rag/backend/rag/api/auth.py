@@ -34,7 +34,9 @@ def _secret() -> str:
     return value
 
 
-def create_access_token(user_id: str, email: str, role: str) -> str:
+def create_access_token(
+    user_id: str, email: str, role: str, session_version: str | None = None
+) -> str:
     """Genera un JWT firmado con los datos del usuario."""
     payload = {
         "sub": user_id,
@@ -43,6 +45,8 @@ def create_access_token(user_id: str, email: str, role: str) -> str:
         "iat": datetime.now(UTC),
         "exp": datetime.now(UTC) + timedelta(minutes=_EXPIRE_MINUTES),
     }
+    if session_version is not None:
+        payload["sv"] = session_version
     return jwt.encode(payload, _secret(), algorithm=_ALGORITHM)
 
 
@@ -107,6 +111,9 @@ async def get_current_user(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Usuario no encontrado.",
         )
+    # Un token anterior a esta función solo es válido mientras la cuenta no haya rotado su versión.
+    if user.get("sv") != db_user.session_version:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Sesión expirada.")
     return {
         **user,
         "email": db_user.email,
