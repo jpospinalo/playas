@@ -63,6 +63,7 @@ jobs:
           test "$(git diff --name-only "$PRODUCT_COMMIT" HEAD -- :/)" = "$expected"
           git diff --check "$PRODUCT_COMMIT" HEAD -- :/
           git show "$PRODUCT_COMMIT:.github/workflows/ci.yml" |
+            awk '{print; if ($0 == "on:") print "  workflow_dispatch:"}' |
             sed 's/branches: \[main, develop, v2, corpus\]/branches: [main, develop, v2, corpus, validacion\/f1-f2-atlas-20261202]/' |
             cmp - "$GITHUB_WORKSPACE/.github/workflows/ci.yml"
           git worktree add --detach "$RUNNER_TEMP/esquema-atlas-previo" "$OLD_SCHEMA"

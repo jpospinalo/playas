@@ -1,6 +1,7 @@
 name: CI
 
 on:
+  workflow_dispatch:
   push:
     # main conserva producción; corpus valida la entrega antes de integrarla.
     # develop y v2 conservan sus disparadores existentes.
