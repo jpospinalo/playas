@@ -137,11 +137,10 @@ jobs:
       - name: Ruff format check
         run: uv run ruff format --check backend/rag/ tests/ evaluation/ scripts/ utils/
 
-      # Mypy de este job comprueba backend/rag/ y el migrador de feedback.
-      # Mypy global de ingesta se verifica por separado; sus imports de
+      # Mypy de ingesta se verifica por separado; sus imports de
       # boto3/botocore carecen de stubs en el entorno de ingesta.
       - name: Mypy
-        run: uv run mypy backend/rag/ scripts/migrate_message_feedback_unique.py
+        run: uv run mypy backend/rag/ evaluation/ scripts/migrate_message_feedback_unique.py
 
   rag-test:
     name: RAG — Unit Tests
