@@ -16,7 +16,6 @@ jobs:
       BASE_COMMIT: b70400e40c8c2800258130582f7065fa645caa5a
       DATABASE_URL: postgresql+asyncpg://atlas_ci:ci-local-only@127.0.0.1:5432/atlas_ci
       JWT_SECRET_KEY: synthetic-postgres-ci-key-for-unit-tests-only
-      RAG_ENV_FILE: /dev/null
       PYTHONDONTWRITEBYTECODE: "1"
       UV_FROZEN: "1"
       AWS_EC2_METADATA_DISABLED: "true"
@@ -38,7 +37,7 @@ jobs:
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
-          fetch-depth: 3
+          fetch-depth: 4
           persist-credentials: false
 
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
@@ -60,6 +59,9 @@ jobs:
           git diff --check "$BASE_COMMIT" HEAD
           git diff --name-only "$BASE_COMMIT" HEAD
           git worktree add --detach "$RUNNER_TEMP/estado-previo" "$BASE_COMMIT"
+          umask 077
+          printf '%s\n' '# Configuración sintética del ensayo.' > "$RUNNER_TEMP/control-postgres.env"
+          printf 'RAG_ENV_FILE=%s\n' "$RUNNER_TEMP/control-postgres.env" >> "$GITHUB_ENV"
           cd "$GITHUB_WORKSPACE/rag"
           uv sync --frozen --all-packages --group dev
 
