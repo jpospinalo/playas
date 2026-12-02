@@ -218,6 +218,7 @@ async def query_api(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> AsyncIte
                             conversation_id=f"conv-{actor}",
                             role="assistant",
                             text=_ANSWER,
+                            reply_to_message_id=f"history-{actor}",
                             created_at=now + timedelta(seconds=1),
                         ),
                     ]
@@ -256,7 +257,7 @@ async def query_api(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> AsyncIte
         await engine.dispose()
 
 
-def _answer(response: httpx.Response) -> dict:
+def _answer(response: httpx.Response, *, replay: bool = False) -> dict:
     assert response.status_code == 200, response.text
     if response.headers["content-type"].startswith("application/json"):
         result = response.json()
@@ -278,7 +279,7 @@ def _answer(response: httpx.Response) -> dict:
             "answer": "".join(event["content"] for event in events if event["type"] == "token"),
         }
     assert result["answer"] == _ANSWER
-    assert result["query_route"] == "in_scope"
+    assert result["query_route"] == (None if replay else "in_scope")
     assert len(result["sources"]) == 1
     group = result["sources"][0]
     assert group["source"] == "public-synthetic.md"
@@ -556,3 +557,82 @@ async def test_login_started_before_reset_does_not_get_the_new_session_version(
     assert login.status_code == 200
     stale = {"Authorization": f"Bearer {login.json()['access_token']}"}
     assert (await query_api.client.get("/api/auth/me", headers=stale)).status_code == 401
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize("first", _PATHS)
+async def test_finalized_answer_replays_once_across_json_and_sse_after_restart(
+    query_api: _QueryAPI, first: str
+) -> None:
+    body = {
+        "question": _question("CURRENT_OWNER_225"),
+        "conversation_id": "conv-owner",
+        "current_message_id": "current-owner",
+    }
+    initial = _answer(await query_api.post(first, "owner", body))
+    saved_id = initial["assistant_message_id"]
+    assert saved_id
+    assert len(query_api.prompts) == 1
+    await query_api.graph.checkpointer.adelete_thread(
+        _make_config("owner", "conv-owner", None)["configurable"]["thread_id"]
+    )
+    for transport in _PATHS:
+        result = _answer(await query_api.post(transport, "owner", body), replay=True)
+        assert result["assistant_message_id"] == saved_id
+        assert result["sources"] == initial["sources"]
+    assert len(query_api.prompts) == 1
+    snapshot = await query_api.sql_snapshot()
+    assert [
+        row["id"] for row in snapshot["messages"] if row["reply_to_message_id"] == "current-owner"
+    ] == [saved_id]
+    assert (
+        next(row for row in snapshot["conversations"] if row["id"] == "conv-owner")["message_count"]
+        == 1
+    )
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize("path", _PATHS)
+async def test_failed_write_discards_unsaved_turn_and_allows_retry(
+    query_api: _QueryAPI, monkeypatch: pytest.MonkeyPatch, path: str
+) -> None:
+    body = {
+        "question": _question("CURRENT_OWNER_225"),
+        "conversation_id": "conv-owner",
+        "current_message_id": "current-owner",
+    }
+    baseline = await query_api.sql_snapshot()
+    persist = main_module.persist_answer
+    with monkeypatch.context() as patch:
+        patch.setattr(
+            main_module, "persist_answer", AsyncMock(side_effect=RuntimeError("synthetic"))
+        )
+        response = await query_api.post(path, "owner", body)
+    if path.endswith("/stream"):
+        assert response.status_code == 200
+        assert '"type": "error"' in response.text and "[DONE]" not in response.text
+    else:
+        assert response.status_code == 500
+    assert await query_api.sql_snapshot() == baseline
+    assert not query_api.checkpoint_snapshot()["storage"]
+    assert main_module.persist_answer is persist
+    assert _answer(await query_api.post(path, "owner", body))["assistant_message_id"]
+
+
+@pytest.mark.anyio
+async def test_closing_sse_during_progress_preserves_question_and_allows_same_turn_retry(
+    query_api: _QueryAPI,
+) -> None:
+    body = {
+        "question": _question("CURRENT_OWNER_225"),
+        "conversation_id": "conv-owner",
+        "current_message_id": "current-owner",
+    }
+    baseline = await query_api.sql_snapshot()
+    response = await main_module.query_stream(main_module.QueryRequest(**body), {"sub": "owner"})
+    progress = await anext(response.body_iterator)
+    assert '"type": "status"' in progress
+    await response.body_iterator.aclose()
+    assert await query_api.sql_snapshot() == baseline
+    assert not query_api.checkpoint_snapshot()["storage"]
+    assert _answer(await query_api.post("/api/query/stream", "owner", body))["assistant_message_id"]

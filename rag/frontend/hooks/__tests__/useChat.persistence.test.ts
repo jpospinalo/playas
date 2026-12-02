@@ -1,4 +1,4 @@
-import { act, renderHook, waitFor } from "@testing-library/react";
+import { act, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useChat } from "@/hooks/useChat";
 import { queryRagStream } from "@/lib/api";
@@ -29,12 +29,12 @@ async function* failingStream() {
 	throw new Error("Conexión perdida durante el streaming.");
 }
 
-async function* okStream() {
+async function* okStream(): ReturnType<typeof queryRagStream> {
 	yield { type: "token", content: "Respuesta completa." } as const;
-	yield { type: "sources", sources: [] } as const;
+	yield { type: "sources", sources: [], assistant_message_id: "assistant-msg-1" };
 }
 
-describe("useChat — submit(): fallo de streaming vs. fallo de persistencia (A5)", () => {
+describe("useChat — submit(): confirmación de persistencia via SSE", () => {
 	beforeEach(() => {
 		vi.stubGlobal("fetch", vi.fn());
 	});
@@ -68,117 +68,36 @@ describe("useChat — submit(): fallo de streaming vs. fallo de persistencia (A5
 		expect(result.current.error).toBe("Conexión perdida durante el streaming.");
 	});
 
-	it("un fallo SOLO al guardar (streaming ya completo) conserva la respuesta visible, marcada como no guardada", async () => {
-		const fetchMock = fetch as unknown as ReturnType<typeof vi.fn>;
-		fetchMock
-			.mockResolvedValueOnce(jsonResponse({ id: "conv-1" })) // _createConversation
-			.mockResolvedValueOnce(jsonResponse({ id: "user-msg-1" })) // persistir pregunta
-			.mockResolvedValue(jsonResponse({}, 500)); // guardar respuesta: falla (con reintento interno)
-
-		(queryRagStream as unknown as ReturnType<typeof vi.fn>).mockImplementation(
-			() => okStream(),
-		);
-
+	it("usa el ID persistido de SSE sin reenviar la respuesta del asistente", async () => {
+		const fetchMock = vi.mocked(fetch);
+		fetchMock.mockResolvedValueOnce(jsonResponse({ id: "conv-1" }))
+			.mockResolvedValueOnce(jsonResponse({ id: "user-msg-1" }));
+		vi.mocked(queryRagStream).mockImplementation(okStream);
 		const { result } = renderHook(() => useChat());
+		await act(async () => { await result.current.submit("¿Qué dice la norma?"); });
 
-		await act(async () => {
-			await result.current.submit("¿Qué dice la norma?");
+		expect(fetchMock).toHaveBeenCalledTimes(2);
+		expect(result.current.messages.at(-1)).toMatchObject({
+			id: "assistant-msg-1", text: "Respuesta completa.", assistantVerified: true,
 		});
-
-		const assistantMsg = result.current.messages.find(
-			(m) => m.role === "assistant",
-		);
-		expect(assistantMsg).toBeDefined();
-		expect(assistantMsg?.text).toBe("Respuesta completa.");
-		expect(assistantMsg?.persistenceStatus).toBe("failed");
-		// A5 — a diferencia de un fallo de streaming, esto NO dispara el
-		// banner de error general del chat: la respuesta ya se generó bien.
 		expect(result.current.error).toBeNull();
 	});
 
-	it("retryPersistMessage() reintenta manualmente y, si tiene éxito, limpia persistenceStatus", async () => {
-		const fetchMock = fetch as unknown as ReturnType<typeof vi.fn>;
-		fetchMock
-			.mockResolvedValueOnce(jsonResponse({ id: "conv-1" }))
-			.mockResolvedValueOnce(jsonResponse({ id: "user-msg-1" }))
-			.mockResolvedValue(jsonResponse({}, 500));
-
-		(queryRagStream as unknown as ReturnType<typeof vi.fn>).mockImplementation(
-			() => okStream(),
-		);
-
+	it("un stream que termina sin confirmar el guardado conserva la pregunta", async () => {
+		const fetchMock = vi.mocked(fetch);
+		fetchMock.mockResolvedValueOnce(jsonResponse({ id: "conv-1" }))
+			.mockResolvedValueOnce(jsonResponse({ id: "user-msg-1" }));
+		vi.mocked(queryRagStream).mockImplementation(async function* () {
+			yield { type: "token", content: "Respuesta sin confirmar" };
+			yield { type: "sources", sources: [] };
+		});
 		const { result } = renderHook(() => useChat());
+		await act(async () => { await result.current.submit("¿Qué dice la norma?"); });
 
-		await act(async () => {
-			await result.current.submit("¿Qué dice la norma?");
-		});
-
-		const failedId = result.current.messages.find(
-			(m) => m.role === "assistant",
-		)?.id;
-		expect(failedId).toBeDefined();
-
-		fetchMock.mockReset();
-		fetchMock.mockResolvedValue(jsonResponse({ id: "assistant-msg-saved" }));
-
-		await act(async () => {
-			await result.current.retryPersistMessage(failedId!);
-		});
-
-		const savedMsg = result.current.messages.find(
-			(m) => m.id === "assistant-msg-saved",
-		);
-		expect(savedMsg).toBeDefined();
-		expect(savedMsg?.persistenceStatus).toBeUndefined();
-	});
-
-	it("retryPersistMessage() no dispara una segunda solicitud mientras la primera sigue en curso", async () => {
-		const fetchMock = fetch as unknown as ReturnType<typeof vi.fn>;
-		fetchMock
-			.mockResolvedValueOnce(jsonResponse({ id: "conv-1" }))
-			.mockResolvedValueOnce(jsonResponse({ id: "user-msg-1" }))
-			.mockResolvedValue(jsonResponse({}, 500));
-
-		(queryRagStream as unknown as ReturnType<typeof vi.fn>).mockImplementation(
-			() => okStream(),
-		);
-
-		const { result } = renderHook(() => useChat());
-		await act(async () => {
-			await result.current.submit("¿Qué dice la norma?");
-		});
-
-		const failedId = result.current.messages.find(
-			(m) => m.role === "assistant",
-		)?.id;
-
-		fetchMock.mockReset();
-		let resolveRetry: (r: Response) => void = () => {};
-		const pending = new Promise<Response>((resolve) => {
-			resolveRetry = resolve;
-		});
-		fetchMock.mockReturnValue(pending);
-
-		let firstRetryCallCount = 0;
-		act(() => {
-			void result.current.retryPersistMessage(failedId!).then(() => {
-				firstRetryCallCount += 1;
-			});
-		});
-		await waitFor(() => expect(result.current.persistingMessageIds.has(failedId!)).toBe(true));
-
-		// Segundo llamado mientras el primero sigue en vuelo: no debe agregar
-		// una solicitud adicional.
-		await act(async () => {
-			await result.current.retryPersistMessage(failedId!);
-		});
-		expect(fetchMock).toHaveBeenCalledTimes(1);
-
-		await act(async () => {
-			resolveRetry(jsonResponse({ id: "assistant-msg-saved" }));
-			await pending;
-		});
-		expect(firstRetryCallCount).toBe(1);
+		expect(result.current.messages).toMatchObject([{ id: "user-msg-1", role: "user" }]);
+		expect(result.current.generationFinished).toBe(false);
+		expect(result.current.error).toContain("no confirmó el guardado");
+		expect(fetchMock).toHaveBeenCalledTimes(2);
 	});
 });
 

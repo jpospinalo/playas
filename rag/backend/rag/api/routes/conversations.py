@@ -82,13 +82,14 @@ class MessageOut(BaseModel):
     text: str
     sources: list | None
     created_at: str
+    assistant_verified: bool | None = None
 
 
 class AddMessageRequest(BaseModel):
     model_config = ConfigDict(str_strip_whitespace=True)
 
     message_id: str | None = Field(default=None, min_length=1, max_length=64)
-    role: Literal["user", "assistant"]
+    role: Literal["user"]
     text: str = Field(min_length=1, max_length=50_000)
     sources: list[SourceGroup] | None = Field(default=None, max_length=20)
 
@@ -196,6 +197,7 @@ async def list_messages(
             text=m.text,
             sources=m.sources,
             created_at=m.created_at.isoformat(),
+            assistant_verified=m.reply_to_message_id is not None if m.role == "assistant" else None,
         )
         for m in msgs
     ]

@@ -25,6 +25,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, StreamingResponse
 from starlette.types import Receive, Scope, Send
 
+from rag.api.assistant_turns import persist_answer, saved_answer
 from rag.api.conversation_lock import ConversationLockRegistry
 from rag.api.query_support import (
     _build_graph_input,
@@ -304,6 +305,28 @@ async def ready() -> JSONResponse:
     )
 
 
+def _query_response(state: dict) -> QueryResponse:
+    return QueryResponse(
+        answer=_clean_answer(_extract_answer_from_state(state)),
+        sources=_docs_to_source_groups(state.get("sources") or []),
+        enriched_query=state.get("enriched_query"),
+        query_route=state.get("query_route"),
+        context_tokens=_estimate_context_tokens(state.get("messages", [])),
+        context_limit=CONTEXT_LIMIT_TOKENS,
+    )
+
+
+async def _discard_unsaved_turn(graph: Any, thread_id: str) -> None:
+    """Restore SQL as the source of history after an unsuccessful turn."""
+    with CancelScope(shield=True):
+        try:
+            await graph.checkpointer.adelete_thread(thread_id)
+        except Exception as exc:
+            logger.warning(
+                "unsaved_turn_checkpoint_cleanup_failed error_type=%s", type(exc).__name__
+            )
+
+
 @app.post("/api/query", response_model=QueryResponse)
 async def query(
     request: QueryRequest,
@@ -333,6 +356,7 @@ async def query(
     async with CONVERSATION_LOCKS.hold(thread_id):
         async with backpressure.slot():
             with ACTIVE_QUERIES.track():
+                unsaved_turn = False
                 try:
                     async with asyncio.timeout(QUERY_TOTAL_TIMEOUT_SECONDS):
                         initial_messages = await _get_initial_messages(
@@ -343,10 +367,19 @@ async def query(
                             user["sub"],
                             request.current_message_id,
                         )
+                        replay = await saved_answer(request, user["sub"])
+                        if replay is not None:
+                            return replay
+                        unsaved_turn = request.current_message_id is not None
                         final_state = await graph.ainvoke(
                             _build_graph_input(request, initial_messages),
                             config=config,
                         )
+                        response = await persist_answer(
+                            request, user["sub"], _query_response(final_state)
+                        )
+                        unsaved_turn = False
+                        return response
                 except TimeoutError as exc:
                     # Presupuesto compartido de hidratación y grafo, posterior
                     # al lock/plaza; no es un SLA de autenticación, espera o cierre SQL.
@@ -372,21 +405,10 @@ async def query(
                 finally:
                     # Limpieza ANTES del log de retención, para que ese conteo
                     # ya refleje el estado sin la basura de un solo uso (A3.1).
+                    if unsaved_turn:
+                        await _discard_unsaved_turn(graph, thread_id)
                     await _cleanup_ephemeral_checkpoint(graph, request, thread_id)
                     log_retained_conversations(graph.checkpointer)
-
-    sources = final_state.get("sources") or []
-    enriched_query = final_state.get("enriched_query")
-    context_tokens = _estimate_context_tokens(final_state.get("messages", []))
-
-    return QueryResponse(
-        answer=_clean_answer(_extract_answer_from_state(final_state)),
-        sources=_docs_to_source_groups(sources),
-        enriched_query=enriched_query,
-        query_route=final_state.get("query_route"),
-        context_tokens=context_tokens,
-        context_limit=CONTEXT_LIMIT_TOKENS,
-    )
 
 
 class _ResourceManagedStreamingResponse(StreamingResponse):
@@ -506,71 +528,77 @@ async def query_stream(
     async def event_generator() -> AsyncGenerator[str, None]:
         with ACTIVE_QUERIES.track():
             stream_iterator = None
+            unsaved_turn = False
             try:
-                # La generación se valida dentro del grafo antes de exponerla. Por eso
-                # conservamos el último snapshot de este stream y emitimos su texto validado.
-                values: dict[str, Any] = {}
-                # El primer evento del grafo comparte plazo con la preparación;
-                # values también cuenta. Después se limita cada lectura, no
-                # el stream completo ni la duración de los envíos ASGI.
-                if loop.time() >= preparation_deadline:
-                    raise TimeoutError
-                stream_iterator = graph.astream(
-                    _build_graph_input(request, initial_messages),
-                    config=config,
-                    stream_mode=["values", "custom"],
-                ).__aiter__()
-                first_event = True
-                while True:
-                    timeout = QUERY_STREAM_STAGE_TIMEOUT_SECONDS
-                    if first_event:
-                        timeout = preparation_deadline - loop.time()
-                        if timeout <= 0:
-                            raise TimeoutError
-                    # Completa el cierre del grafo aun si ASGI cancela el stream.
-                    next_event = asyncio.ensure_future(anext(stream_iterator))
-                    try:
-                        mode, payload = await asyncio.wait_for(
-                            asyncio.shield(next_event),
-                            timeout=timeout,
-                        )
-                    except StopAsyncIteration:
-                        break
-                    finally:
-                        if not next_event.done():
-                            next_event.cancel()
-                            with CancelScope(shield=True):
-                                await asyncio.gather(next_event, return_exceptions=True)
-                    first_event = False
-                    if mode == "custom":
-                        # Eventos de estado emitidos por los nodos
-                        if isinstance(payload, dict) and payload.get("type") == "status":
-                            event = json.dumps(payload)
-                            yield f"data: {event}\n\n"
-                    elif mode == "values" and isinstance(payload, dict):
-                        values = payload
+                async with asyncio.timeout_at(preparation_deadline):
+                    response = await saved_answer(request, user["sub"])
+                replayed = response is not None
+                if response is None:
+                    # La generación se valida dentro del grafo antes de exponerla. Por eso
+                    # conservamos el último snapshot de este stream y emitimos su texto validado.
+                    values: dict[str, Any] = {}
+                    # El primer evento del grafo comparte plazo con la preparación;
+                    # values también cuenta. Después se limita cada lectura, no
+                    # el stream completo ni la duración de los envíos ASGI.
+                    if loop.time() >= preparation_deadline:
+                        raise TimeoutError
+                    unsaved_turn = request.current_message_id is not None
+                    stream_iterator = graph.astream(
+                        _build_graph_input(request, initial_messages),
+                        config=config,
+                        stream_mode=["values", "custom"],
+                    ).__aiter__()
+                    first_event = True
+                    while True:
+                        timeout = QUERY_STREAM_STAGE_TIMEOUT_SECONDS
+                        if first_event:
+                            timeout = preparation_deadline - loop.time()
+                            if timeout <= 0:
+                                raise TimeoutError
+                        # Completa el cierre del grafo aun si ASGI cancela el stream.
+                        next_event = asyncio.ensure_future(anext(stream_iterator))
+                        try:
+                            mode, payload = await asyncio.wait_for(
+                                asyncio.shield(next_event),
+                                timeout=timeout,
+                            )
+                        except StopAsyncIteration:
+                            break
+                        finally:
+                            if not next_event.done():
+                                next_event.cancel()
+                                with CancelScope(shield=True):
+                                    await asyncio.gather(next_event, return_exceptions=True)
+                        first_event = False
+                        if mode == "custom":
+                            # Eventos de estado emitidos por los nodos
+                            if isinstance(payload, dict) and payload.get("type") == "status":
+                                event = json.dumps(payload)
+                                yield f"data: {event}\n\n"
+                        elif mode == "values" and isinstance(payload, dict):
+                            values = payload
 
-                answer = _clean_answer(_extract_answer_from_state(values))
-                for start in range(0, len(answer), 120):
-                    event = json.dumps({"type": "token", "content": answer[start : start + 120]})
+                    async with asyncio.timeout(QUERY_STREAM_STAGE_TIMEOUT_SECONDS):
+                        response = await persist_answer(
+                            request, user["sub"], _query_response(values)
+                        )
+                    unsaved_turn = False
+                for start in range(0, len(response.answer), 120):
+                    event = json.dumps(
+                        {"type": "token", "content": response.answer[start : start + 120]}
+                    )
                     yield f"data: {event}\n\n"
 
-                sources_raw = values.get("sources") or []
-                enriched_query = values.get("enriched_query")
-                context_tokens = _estimate_context_tokens(values.get("messages", []))
-
-                sources_payload = [g.model_dump() for g in _docs_to_source_groups(sources_raw)]
-                event = json.dumps(
-                    {
-                        "type": "sources",
-                        "sources": sources_payload,
-                        "enriched_query": enriched_query,
-                        "query_route": values.get("query_route"),
-                        "context_tokens": context_tokens,
-                        "context_limit": CONTEXT_LIMIT_TOKENS,
-                    }
-                )
+                payload = response.model_dump(exclude={"answer", "assistant_message_id"})
+                if response.assistant_message_id is not None:
+                    payload["assistant_message_id"] = response.assistant_message_id
+                if replayed:
+                    # Replay preserves the answer and its sources, not transient metrics.
+                    payload.pop("context_tokens")
+                    payload.pop("context_limit")
+                event = json.dumps({"type": "sources", **payload})
                 yield f"data: {event}\n\n"
+
                 yield "data: [DONE]\n\n"
 
             except TimeoutError as exc:
@@ -605,6 +633,8 @@ async def query_stream(
                             await close_stream()
                     finally:
                         try:
+                            if unsaved_turn:
+                                await _discard_unsaved_turn(graph, thread_id)
                             await _cleanup_ephemeral_checkpoint(graph, request, thread_id)
                             log_retained_conversations(graph.checkpointer)
                         finally:

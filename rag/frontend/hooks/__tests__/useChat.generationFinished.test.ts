@@ -46,9 +46,9 @@ function makeConversation(overrides: Partial<Conversation> = {}): Conversation {
 	};
 }
 
-async function* okStream() {
+async function* okStream(): ReturnType<typeof queryRagStream> {
 	yield { type: "token", content: "Respuesta completa." } as const;
-	yield { type: "sources", sources: [] } as const;
+	yield { type: "sources", sources: [], assistant_message_id: "assistant-msg-1" };
 }
 
 /** Igual que en useChat.cancel.test.ts: se queda "generando" hasta que se
@@ -84,8 +84,7 @@ describe("useChat — generationFinished", () => {
 		const fetchMock = fetch as unknown as ReturnType<typeof vi.fn>;
 		fetchMock
 			.mockResolvedValueOnce(jsonResponse({ id: "conv-1" })) // crear conversación
-			.mockResolvedValueOnce(jsonResponse({ id: "user-msg-1" })) // persistir pregunta
-			.mockResolvedValueOnce(jsonResponse({ id: "assistant-msg-1" })); // persistir respuesta
+			.mockResolvedValueOnce(jsonResponse({ id: "user-msg-1" }));
 
 		(queryRagStream as unknown as ReturnType<typeof vi.fn>).mockImplementation(
 			() => okStream(),
@@ -157,8 +156,7 @@ describe("useChat — generationFinished", () => {
 		const fetchMock = fetch as unknown as ReturnType<typeof vi.fn>;
 		fetchMock
 			.mockResolvedValueOnce(jsonResponse({ id: "conv-1" }))
-			.mockResolvedValueOnce(jsonResponse({ id: "user-msg-1" }))
-			.mockResolvedValueOnce(jsonResponse({ id: "assistant-msg-1" }));
+			.mockResolvedValueOnce(jsonResponse({ id: "user-msg-1" }));
 
 		(queryRagStream as unknown as ReturnType<typeof vi.fn>).mockImplementation(
 			() => okStream(),
@@ -175,8 +173,7 @@ describe("useChat — generationFinished", () => {
 		// de inmediato el aviso de la generación anterior, no solo al
 		// terminar la nueva.
 		fetchMock
-			.mockResolvedValueOnce(jsonResponse({ id: "user-msg-2" }))
-			.mockResolvedValueOnce(jsonResponse({ id: "assistant-msg-2" }));
+			.mockResolvedValueOnce(jsonResponse({ id: "user-msg-2" }));
 		(queryRagStream as unknown as ReturnType<typeof vi.fn>).mockImplementation(
 			hangingStream,
 		);
@@ -193,7 +190,6 @@ describe("useChat — generationFinished", () => {
 		fetchMock
 			.mockResolvedValueOnce(jsonResponse({ id: "conv-1" }))
 			.mockResolvedValueOnce(jsonResponse({ id: "user-msg-1" }))
-			.mockResolvedValueOnce(jsonResponse({ id: "assistant-msg-1" }))
 			.mockResolvedValueOnce(
 				jsonResponse([
 					{ id: "b1", role: "user", text: "Pregunta de B", sources: null },
@@ -224,8 +220,7 @@ describe("useChat — generationFinished", () => {
 		const fetchMock = fetch as unknown as ReturnType<typeof vi.fn>;
 		fetchMock
 			.mockResolvedValueOnce(jsonResponse({ id: "conv-1" }))
-			.mockResolvedValueOnce(jsonResponse({ id: "user-msg-1" }))
-			.mockResolvedValueOnce(jsonResponse({ id: "assistant-msg-1" }));
+			.mockResolvedValueOnce(jsonResponse({ id: "user-msg-1" }));
 
 		(queryRagStream as unknown as ReturnType<typeof vi.fn>).mockImplementation(
 			() => okStream(),
@@ -246,125 +241,31 @@ describe("useChat — generationFinished", () => {
 		expect(result.current.messages).toHaveLength(0);
 	});
 
-	it("una operación obsoleta cuya persistencia termina DESPUÉS de haber sido reemplazada nunca marca generationFinished (G2.1)", async () => {
-		const fetchMock = fetch as unknown as ReturnType<typeof vi.fn>;
-		let resolvePersistA: (r: Response) => void = () => {};
-		const pendingPersistA = new Promise<Response>((resolve) => {
-			resolvePersistA = resolve;
-		});
-		fetchMock
-			.mockResolvedValueOnce(jsonResponse({ id: "conv-1" })) // crear conversación (A)
-			.mockResolvedValueOnce(jsonResponse({ id: "user-msg-A" })) // persistir pregunta (A)
-			.mockReturnValueOnce(pendingPersistA) // persistir respuesta (A): deliberadamente colgada
-			.mockResolvedValueOnce(
-				jsonResponse([
-					{ id: "b1", role: "user", text: "Pregunta de B", sources: null },
-					{ id: "b2", role: "assistant", text: "Respuesta ya guardada de B", sources: null },
-				]),
-			); // GET historial de B
-
-		(queryRagStream as unknown as ReturnType<typeof vi.fn>).mockImplementation(
-			() => okStream(),
-		);
-
-		const { result } = renderHook(() => useChat());
-
-		// A: el streaming termina (tercera solicitud = persistir la
-		// respuesta, deliberadamente en vuelo).
-		let submitAPromise!: Promise<void>;
-		act(() => {
-			submitAPromise = result.current.submit("Pregunta A");
-		});
-		await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(3));
-		// Ya en `true`: se marca en cuanto el streaming de A terminó, sin
-		// esperar a que la persistencia (deliberadamente en vuelo) resuelva.
-		expect(result.current.generationFinished).toBe(true);
-
-		// B reclama la propiedad del estado MIENTRAS la persistencia de A
-		// sigue pendiente — exactamente la carrera que `isCurrentRun()` debe
-		// cubrir en el bloque final de `submit()`, no solo dentro del bucle
-		// de streaming.
-		await act(async () => {
-			await result.current.loadConversation(makeConversation());
-		});
-		expect(result.current.conversationId).toBe("conv-2");
-		expect(result.current.generationFinished).toBe(false);
-
-		// Ahora se deja terminar la persistencia tardía de A.
-		await act(async () => {
-			resolvePersistA(jsonResponse({ id: "assistant-msg-A" }));
-			await submitAPromise;
-		});
-
-		// La operación A, ya obsoleta, no debe marcar generationFinished ni
-		// pisar el estado (mensajes/conversación) que B ya estableció.
-		expect(result.current.generationFinished).toBe(false);
-		expect(result.current.conversationId).toBe("conv-2");
-		expect(result.current.messages).toHaveLength(2);
-		expect(
-			result.current.messages.some((m) => m.text.includes("Respuesta completa")),
-		).toBe(false);
-	});
-
-	it("generationFinished pasa a true en cuanto termina el streaming, sin esperar a que se guarde la respuesta", async () => {
-		const fetchMock = fetch as unknown as ReturnType<typeof vi.fn>;
-		let resolvePersist: (r: Response) => void = () => {};
-		const pendingPersist = new Promise<Response>((resolve) => {
-			resolvePersist = resolve;
-		});
-		fetchMock
-			.mockResolvedValueOnce(jsonResponse({ id: "conv-1" })) // crear conversación
-			.mockResolvedValueOnce(jsonResponse({ id: "user-msg-1" })) // persistir pregunta
-			.mockReturnValueOnce(pendingPersist); // persistir respuesta: deliberadamente en vuelo
-
-		(queryRagStream as unknown as ReturnType<typeof vi.fn>).mockImplementation(
-			() => okStream(),
-		);
-
-		const { result } = renderHook(() => useChat());
-
-		let submitPromise!: Promise<void>;
-		act(() => {
-			submitPromise = result.current.submit("¿Qué dice la norma?");
-		});
-
-		// El streaming ya terminó (se alcanzó la tercera solicitud, la de
-		// persistir la respuesta) pero esa persistencia sigue colgada:
-		// generationFinished ya debe ser true, y loading debe seguir true
-		// (la persistencia todavía cuenta como parte de la operación en
-		// curso: esto no cambia loading, solo el estado anunciado).
-		await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(3));
-		expect(result.current.generationFinished).toBe(true);
-		expect(result.current.loading).toBe(true);
-
-		await act(async () => {
-			resolvePersist(jsonResponse({ id: "assistant-msg-1" }));
-			await submitPromise;
-		});
-		expect(result.current.generationFinished).toBe(true);
-		expect(result.current.loading).toBe(false);
-	});
-
-	it("una persistencia fallida no revierte generationFinished (la respuesta ya se mostró completa)", async () => {
-		const fetchMock = fetch as unknown as ReturnType<typeof vi.fn>;
+	it("una confirmación de guardado tardía de A no altera la selección de B", async () => {
+		const fetchMock = vi.mocked(fetch);
 		fetchMock
 			.mockResolvedValueOnce(jsonResponse({ id: "conv-1" }))
-			.mockResolvedValueOnce(jsonResponse({ id: "user-msg-1" }))
-			.mockRejectedValueOnce(new Error("fallo de red al guardar"));
+			.mockResolvedValueOnce(jsonResponse({ id: "user-msg-A" }))
+			.mockResolvedValueOnce(jsonResponse([
+				{ id: "b1", role: "user", text: "Pregunta de B", sources: null },
+			]));
 
-		(queryRagStream as unknown as ReturnType<typeof vi.fn>).mockImplementation(
-			() => okStream(),
-		);
-
-		const { result } = renderHook(() => useChat());
-
-		await act(async () => {
-			await result.current.submit("¿Qué dice la norma?");
+		let confirm!: () => void;
+		const pending = new Promise<void>((resolve) => { confirm = resolve; });
+		vi.mocked(queryRagStream).mockImplementation(async function* () {
+			yield { type: "token", content: "Respuesta de A" };
+			await pending;
+			yield { type: "sources", sources: [], assistant_message_id: "assistant-A" };
 		});
-
-		expect(result.current.generationFinished).toBe(true);
-		expect(
-			result.current.messages.some((m) => m.persistenceStatus === "failed"),
-		).toBe(true);
+		const { result } = renderHook(() => useChat());
+		let submission!: Promise<void>;
+		act(() => { submission = result.current.submit("Pregunta A"); });
+		await waitFor(() => expect(result.current.isStreaming).toBe(true));
+		expect(result.current.generationFinished).toBe(false);
+		await act(async () => { await result.current.loadConversation(makeConversation()); });
+		await act(async () => { confirm(); await submission; });
+		expect(result.current.generationFinished).toBe(false);
+		expect(result.current.conversationId).toBe("conv-2");
+		expect(result.current.messages).toMatchObject([{ id: "b1" }]);
 	});
 });

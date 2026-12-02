@@ -44,7 +44,7 @@ from rag.api.auth import (
     require_admin,
 )
 from rag.api.database import get_session
-from rag.api.models import Base, User
+from rag.api.models import Base, Message, User
 
 # Engines creados por _fresh_session_factory() en esta ejecución de pytest,
 # pendientes de dispose() — mismo patrón que test_ephemeral_checkpoint_
@@ -121,6 +121,19 @@ async def test_init_db_upgrades_existing_users_without_invalidating_their_sessio
             {"email": "existing@example.test", "h": "synthetic-hash"},
         )
 
+        await connection.execute(
+            text(
+                "CREATE TABLE messages (id VARCHAR PRIMARY KEY, conversation_id VARCHAR NOT NULL, "
+                "role VARCHAR NOT NULL, text TEXT NOT NULL, sources JSON, created_at DATETIME)"
+            )
+        )
+        await connection.execute(
+            text(
+                "INSERT INTO messages (id, conversation_id, role, text) "
+                "VALUES ('old-reply', 'legacy', 'assistant', 'Respuesta histórica')"
+            )
+        )
+
     await asyncio.gather(database_module.init_db(), database_module.init_db())
 
     sessions = async_sessionmaker(engine, expire_on_commit=False)
@@ -130,6 +143,10 @@ async def test_init_db_upgrades_existing_users_without_invalidating_their_sessio
         assert user.password_hash == "synthetic-hash"
         assert user.session_version is None
         assert user.user_type is None
+        old_reply = await session.get(Message, "old-reply")
+        assert old_reply is not None
+        assert old_reply.text == "Respuesta histórica"
+        assert old_reply.reply_to_message_id is None
         identity = await get_current_user({"sub": "u1"}, session)
         assert identity["email"] == "existing@example.test"
 

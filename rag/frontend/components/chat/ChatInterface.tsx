@@ -94,7 +94,6 @@ function AuthenticatedChat() {
 		contextPercent,
 		conversationId,
 		ratedMessageIds,
-		persistingMessageIds,
 		canCancel,
 		generationStopped,
 		generationFinished,
@@ -103,7 +102,6 @@ function AuthenticatedChat() {
 		resetChat,
 		handleConversationDeleted,
 		loadConversation,
-		retryPersistMessage,
 		cancel,
 		rateMessage,
 	} = useChat({ onConversationChanged: refreshConversations });
@@ -364,8 +362,6 @@ function AuthenticatedChat() {
 							<MessageList
 								messages={messages}
 								ratedMessageIds={ratedMessageIds}
-								persistingMessageIds={persistingMessageIds}
-								onRetryPersist={retryPersistMessage}
 								onMessageRate={rateMessage}
 							/>
 

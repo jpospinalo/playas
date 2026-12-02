@@ -133,15 +133,19 @@ async def _seed_conversation(session_factory: async_sessionmaker, conversation_i
 # ---------------------------------------------------------------------------
 
 
+def test_public_message_input_accepts_only_user_role() -> None:
+    assert AddMessageRequest.model_json_schema()["properties"]["role"]["const"] == "user"
+
+
 def test_normal_sources_are_accepted() -> None:
-    request = AddMessageRequest(role="assistant", text="Respuesta.", sources=_CURRENT_SHAPE_SOURCES)
+    request = AddMessageRequest(role="user", text="Respuesta.", sources=_CURRENT_SHAPE_SOURCES)
     assert request.sources is not None
     assert len(request.sources) == 2
     assert request.sources[0].source == "sentencia-2024-001.pdf"
 
 
 def test_none_sources_are_accepted() -> None:
-    request = AddMessageRequest(role="assistant", text="Respuesta.", sources=None)
+    request = AddMessageRequest(role="user", text="Respuesta.", sources=None)
     assert request.sources is None
 
 
@@ -163,7 +167,7 @@ def test_none_sources_are_accepted() -> None:
 )
 def test_arbitrary_structure_is_rejected(bad_sources: list) -> None:
     with pytest.raises(ValidationError):
-        AddMessageRequest(role="assistant", text="Respuesta.", sources=bad_sources)
+        AddMessageRequest(role="user", text="Respuesta.", sources=bad_sources)
 
 
 def test_excessive_payload_is_rejected() -> None:
@@ -180,7 +184,7 @@ def test_excessive_payload_is_rejected() -> None:
         }
     ]
     with pytest.raises(ValidationError):
-        AddMessageRequest(role="assistant", text="Respuesta.", sources=oversized_sources)
+        AddMessageRequest(role="user", text="Respuesta.", sources=oversized_sources)
 
 
 def test_a_payload_comfortably_under_the_limit_is_accepted() -> None:
@@ -188,7 +192,7 @@ def test_a_payload_comfortably_under_the_limit_is_accepted() -> None:
     típicos (ver la medición documentada: ~10-15 KB en el peor caso con
     k=8) — sirve de guarda contra un umbral mal calibrado en cualquier
     dirección."""
-    request = AddMessageRequest(role="assistant", text="Respuesta.", sources=_CURRENT_SHAPE_SOURCES)
+    request = AddMessageRequest(role="user", text="Respuesta.", sources=_CURRENT_SHAPE_SOURCES)
     assert request.sources is not None
 
 
@@ -205,7 +209,7 @@ async def test_round_trip_of_current_payload_is_identical(monkeypatch: pytest.Mo
     monkeypatch.setattr(database_module, "async_session_factory", session_factory)
 
     payload = AddMessageRequest(
-        role="assistant", text="Respuesta con fuentes.", sources=_CURRENT_SHAPE_SOURCES
+        role="user", text="Respuesta con fuentes.", sources=_CURRENT_SHAPE_SOURCES
     )
     async with session_factory() as session:
         created = await add_message("conv-1", payload, _USER, session)
@@ -232,7 +236,7 @@ async def test_source_group_instances_are_never_written_to_the_json_column(
     await _seed_conversation(session_factory, "conv-2")
     monkeypatch.setattr(database_module, "async_session_factory", session_factory)
 
-    payload = AddMessageRequest(role="assistant", text="R.", sources=_CURRENT_SHAPE_SOURCES)
+    payload = AddMessageRequest(role="user", text="R.", sources=_CURRENT_SHAPE_SOURCES)
     async with session_factory() as session:
         await add_message("conv-2", payload, _USER, session)
 
@@ -307,6 +311,6 @@ def test_add_message_request_is_a_declared_fastapi_body_model() -> None:
     client = TestClient(app, raise_server_exceptions=False)
     response = client.post(
         "/probe",
-        json={"role": "assistant", "text": "x", "sources": [{"foo": "bar"}]},
+        json={"role": "user", "text": "x", "sources": [{"foo": "bar"}]},
     )
     assert response.status_code == 422

@@ -37,7 +37,7 @@ describe("useChat — desmontaje antes de iniciar SSE", () => {
 		vi.stubGlobal("fetch", vi.fn());
 		vi.mocked(queryRagStream).mockImplementation(async function* () {
 			yield { type: "token", content: "Respuesta completa" };
-			yield { type: "sources", sources: [] };
+			yield { type: "sources", sources: [], assistant_message_id: "assistant-msg-1" };
 		});
 	});
 

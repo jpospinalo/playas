@@ -6,7 +6,7 @@ import { expireAuthSession, getTokenForUser } from "@/lib/auth";
 import { API_URL } from "@/lib/config";
 import { restErrorMessage, withRestTimeout } from "@/lib/httpTimeout";
 import { MAX_QUESTION_CHARS } from "@/lib/contracts";
-import type { AgentStage, Message, SourceGroup } from "@/lib/types";
+import type { AgentStage, Message } from "@/lib/types";
 import { normalizeSources } from "@/lib/types";
 import { useAuth } from "@/components/providers/AuthProvider";
 import type { Conversation } from "@/hooks/useConversations";
@@ -33,12 +33,10 @@ export interface UseChatReturn {
 	/** ID de la conversación activa en la base de datos (null si no hay sesión o aún no se creó). */
 	conversationId: string | null;
 	ratedMessageIds: Set<string>;
-	/** A5 — IDs de mensajes de asistente cuyo reintento de guardado está en curso. */
-	persistingMessageIds: Set<string>;
 	/**
 	 * A6 — true únicamente mientras la generación en streaming de la
 	 * respuesta está activa (distinto de `loading`, que también cubre crear
-	 * la conversación y persistir la pregunta/respuesta — fases que
+	 * la conversación y guardar la pregunta — fases que
 	 * "Detener" no debe interrumpir).
 	 */
 	canCancel: boolean;
@@ -51,8 +49,7 @@ export interface UseChatReturn {
 	generationStopped: boolean;
 	/**
 	 * True justo después de que la generación en streaming de la respuesta
-	 * terminó con éxito para la operación vigente (independiente de si el
-	 * guardado posterior de la respuesta tuvo éxito o falló). Se limpia
+	 * terminó y el servidor confirmó el guardado. Se limpia
 	 * igual que `generationStopped`: al iniciar un nuevo envío, cambiar de
 	 * conversación o reiniciar el chat. Nunca se pone en true tras un error
 	 * o una cancelación, ni desde una operación que ya dejó de ser la
@@ -65,8 +62,6 @@ export interface UseChatReturn {
 	/** Retira una conversación eliminada sin cancelar otra selección vigente. */
 	handleConversationDeleted: (conversationId: string) => boolean;
 	loadConversation: (conv: Conversation) => Promise<void>;
-	/** A5 — reintenta guardar una respuesta con `persistenceStatus: "failed"`. */
-	retryPersistMessage: (messageId: string) => Promise<void>;
 	/** A6 — cancela únicamente la consulta en streaming actualmente activa. */
 	cancel: () => void;
 	rateMessage: (
@@ -90,9 +85,7 @@ interface PersistMessageInput {
 	token: string;
 	conversationId: string;
 	messageId: string;
-	role: "user" | "assistant";
 	text: string;
-	sources?: SourceGroup[] | null;
 	errorMessage: string;
 }
 
@@ -111,9 +104,9 @@ async function persistMessage(input: PersistMessageInput): Promise<{ id: string 
 					},
 					body: JSON.stringify({
 						message_id: input.messageId,
-						role: input.role,
+						role: "user",
 						text: input.text,
-						sources: input.sources ?? null,
+						sources: null,
 					}),
 					// Cada intento del bucle de reintento recibe su propio
 					// presupuesto de 60s — un intento que agota su límite no debe
@@ -149,11 +142,6 @@ export function useChat({ onConversationChanged }: UseChatOptions = {}): UseChat
 	const [contextPercent, setContextPercent] = useState(0);
 	const [conversationId, setConversationId] = useState<string | null>(null);
 	const [ratedMessageIds, setRatedMessageIds] = useState<Set<string>>(new Set());
-	// A5 — mensajes de asistente cuyo reintento manual de guardado está en
-	// curso ahora mismo (deshabilita el botón de reintento mientras dura).
-	const [persistingMessageIds, setPersistingMessageIds] = useState<Set<string>>(
-		new Set(),
-	);
 	// A6 — ver los comentarios de `canCancel`/`generationStopped` en
 	// `UseChatReturn`.
 	const [canCancel, setCanCancel] = useState(false);
@@ -175,12 +163,6 @@ export function useChat({ onConversationChanged }: UseChatOptions = {}): UseChat
 	// estado y se vuelve no-op en cuanto deja de coincidir. Es una guarda
 	// local — no una máquina de estados ni una dependencia nueva.
 	const chatRunIdRef = useRef(0);
-	// G2.1 — guarda síncrona para `retryPersistMessage`: `persistingMessageIds`
-	// (estado) solo existe para pintar el botón de reintento; una segunda
-	// llamada disparada en el mismo ciclo síncrono, antes de que React
-	// vuelva a renderizar, debe bloquearse aquí, no en el estado (que
-	// llegaría demasiado tarde para evitar la segunda solicitud).
-	const persistingRetryRef = useRef<Set<string>>(new Set());
 
 	const threadIdRef = useRef<string>(generateId());
 	const conversationIdRef = useRef<string | null>(null);
@@ -356,7 +338,6 @@ export function useChat({ onConversationChanged }: UseChatOptions = {}): UseChat
 				token,
 				conversationId: activeConvId,
 				messageId: localUserId,
-				role: "user",
 				text: q,
 				errorMessage: "No fue posible guardar la pregunta.",
 			});
@@ -385,26 +366,10 @@ export function useChat({ onConversationChanged }: UseChatOptions = {}): UseChat
 		]);
 
 		let finalAssistantText = "";
-		let finalAssistantSources: SourceGroup[] = [];
+		let savedAssistantId: string | undefined;
 		const controller = new AbortController();
 		abortControllerRef.current = controller;
 
-		// A5 — el streaming y la persistencia de la respuesta son dos fases
-		// con fallos de naturaleza distinta, y ya no comparten un único
-		// `catch`:
-		//   - un fallo DURANTE el streaming (antes de completarse) nunca deja
-		//     una respuesta incompleta presentada como si fuera la final: el
-		//     mensaje del asistente se descarta y se informa un error.
-		//   - un fallo SOLO al guardar, después de que el streaming ya
-		//     terminó por completo, no debe ocultar una respuesta que el
-		//     usuario ya vio generarse entera: el mensaje se conserva visible,
-		//     marcado como no guardado (`persistenceStatus: "failed"`), con
-		//     reintento manual — nunca automático ni destructivo.
-		let streamSucceeded = false;
-		// A6 — "Detener" solo debe estar disponible mientras esta fase (la
-		// generación en streaming) está activa: nunca durante la creación de
-		// la conversación o la persistencia de la pregunta (ya ocurridas) ni
-		// durante la persistencia de la respuesta final (fase siguiente).
 		setCanCancel(true);
 		try {
 			const stream = queryRagStream(
@@ -446,7 +411,7 @@ export function useChat({ onConversationChanged }: UseChatOptions = {}): UseChat
 					);
 				} else if (event.type === "sources") {
 					const groups = normalizeSources(event.sources);
-					finalAssistantSources = groups;
+					savedAssistantId = event.assistant_message_id;
 					setMessages((prev) =>
 						prev.map((m) =>
 							m.id === assistantId ? { ...m, sources: groups } : m,
@@ -465,18 +430,17 @@ export function useChat({ onConversationChanged }: UseChatOptions = {}): UseChat
 			}
 
 			if (!isCurrentRun()) return;
-			if (!finalAssistantText) {
-				throw new Error("El servidor no devolvió una respuesta completa.");
+			if (!finalAssistantText || !savedAssistantId) {
+				throw new Error("El servidor no confirmó el guardado. Vuelve a abrir la conversación para comprobar la respuesta.");
 			}
-			streamSucceeded = true;
-			// Se marca en cuanto el stream produjo la respuesta completa,
-			// no al final de la persistencia (fase siguiente, que puede tardar
-			// o fallar sin que eso afecte lo que ya se muestra en pantalla). El
-			// consumidor (`ChatInterface`) le da prioridad sobre `loading` al
-			// anunciar el progreso, así que este valor decide el anuncio desde
-			// aquí en adelante, aunque `loading` siga en `true` mientras se
-			// guarda la respuesta.
+			const persistedId = savedAssistantId;
+			setMessages((prev) =>
+				prev.map((message) => message.id === assistantId
+					? { ...message, id: persistedId, assistantVerified: true }
+					: message),
+			);
 			setGenerationFinished(true);
+			void Promise.resolve().then(onConversationChanged).catch(() => {});
 		} catch (err) {
 			// A6 — al detener deliberadamente, la respuesta parcial se retira
 			// del chat (igual que ante cualquier otro fallo de streaming), la
@@ -513,57 +477,8 @@ export function useChat({ onConversationChanged }: UseChatOptions = {}): UseChat
 				cancelRequestedRef.current = false;
 				setCanCancel(false);
 			}
-			// G2.1 — limpia el controlador de streaming inmediatamente al
-			// terminar esta fase, ANTES de la persistencia de la respuesta:
-			// así `cancel()` es un no-op real durante el guardado (ya no hay
-			// nada que abortar). Comprobación por identidad del propio
-			// controller — deliberadamente independiente de `isCurrentRun()`:
-			// debe limpiarse siempre que sea EL controlador que esta llamada
-			// creó, sin importar si la operación sigue siendo la vigente.
 			if (abortControllerRef.current === controller) {
 				abortControllerRef.current = null;
-			}
-		}
-
-		if (streamSucceeded && isCurrentRun()) {
-			try {
-				// Persistir respuesta del asistente
-				const savedAssistant = await persistMessage({
-					token,
-					conversationId: activeConvId,
-					messageId: assistantId,
-					role: "assistant",
-					text: finalAssistantText,
-					sources:
-						finalAssistantSources.length > 0 ? finalAssistantSources : null,
-					errorMessage: "La respuesta se obtuvo, pero no pudo guardarse.",
-				});
-				if (isCurrentRun()) {
-					setMessages((prev) =>
-						prev.map((m) =>
-							m.id === assistantId
-								? { ...m, id: savedAssistant.id, persistenceStatus: undefined }
-								: m,
-						),
-					);
-				}
-				await onConversationChanged?.();
-			} catch (err) {
-				if (
-					isCurrentRun() &&
-					!(err instanceof DOMException && err.name === "AbortError")
-				) {
-					// A5 — la respuesta ya está completa y visible: no se elimina
-					// ni se sustituye por el banner de error genérico. Solo se
-					// marca localmente como no guardada.
-					setMessages((prev) =>
-						prev.map((m) =>
-							m.id === assistantId
-								? { ...m, persistenceStatus: "failed" }
-								: m,
-						),
-					);
-				}
 			}
 		}
 
@@ -590,68 +505,6 @@ export function useChat({ onConversationChanged }: UseChatOptions = {}): UseChat
 		abortControllerRef.current.abort();
 	}
 
-	/**
-	 * A5 — reintento manual (nunca automático) de guardar una respuesta del
-	 * asistente que ya se generó por completo pero cuyo guardado falló
-	 * (`persistenceStatus === "failed"`). Reutiliza el mismo `messageId` local
-	 * ya mostrado, así que es idempotente respecto al primer intento fallido.
-	 */
-	async function retryPersistMessage(messageId: string): Promise<void> {
-		// G2.1 — guarda síncrona: bloquea una segunda llamada disparada en el
-		// mismo ciclo (antes del siguiente render), cuando `persistingMessageIds`
-		// (estado) todavía no refleja la primera. `persistingRetryRef.current`
-		// se actualiza sincrónicamente más abajo, antes del primer `await`.
-		if (persistingRetryRef.current.has(messageId)) return;
-
-		const token = user ? getTokenForUser(user.user_id) : null;
-		const activeConvId = conversationIdRef.current;
-		const target = messages.find((m) => m.id === messageId);
-		if (!activeConvId || !target || target.persistenceStatus !== "failed") {
-			return;
-		}
-		if (!user || !token) {
-			if (user) expireAuthSession(null);
-			setError("La sesión no es válida. Inicia sesión nuevamente.");
-			return;
-		}
-
-		persistingRetryRef.current.add(messageId);
-		setPersistingMessageIds((prev) => new Set(prev).add(messageId));
-		try {
-			const savedAssistant = await persistMessage({
-				token,
-				conversationId: activeConvId,
-				messageId,
-				role: "assistant",
-				text: target.text,
-				sources:
-					target.sources && target.sources.length > 0
-						? target.sources
-						: null,
-				errorMessage: "La respuesta se obtuvo, pero no pudo guardarse.",
-			});
-			setMessages((prev) =>
-				prev.map((m) =>
-					m.id === messageId
-						? { ...m, id: savedAssistant.id, persistenceStatus: undefined }
-						: m,
-				),
-			);
-			await onConversationChanged?.();
-		} catch {
-			// Sigue marcada como no guardada; el botón de reintento sigue
-			// disponible para que el usuario lo intente de nuevo.
-		} finally {
-			persistingRetryRef.current.delete(messageId);
-			setPersistingMessageIds((prev) => {
-				const next = new Set(prev);
-				next.delete(messageId);
-				return next;
-			});
-		}
-	}
-
-	/** Carga una conversación existente desde la API y la restaura en la UI. */
 	async function loadConversation(conv: Conversation): Promise<void> {
 		// G2.1 — reclama la propiedad del estado compartido del chat. Si
 		// había una generación en streaming activa (`submit()` en curso), se
@@ -730,12 +583,14 @@ export function useChat({ onConversationChanged }: UseChatOptions = {}): UseChat
 				role: string;
 				text: string;
 				sources: unknown[] | null;
+				assistant_verified?: boolean | null;
 			}>;
 
 			const loaded: Message[] = data.map((m) => ({
 				id: m.id,
 				role: m.role as "user" | "assistant",
 				text: m.text,
+				assistantVerified: m.assistant_verified ?? undefined,
 				sources: m.sources ? normalizeSources(m.sources as Parameters<typeof normalizeSources>[0]) : undefined,
 			}));
 
@@ -824,8 +679,6 @@ export function useChat({ onConversationChanged }: UseChatOptions = {}): UseChat
 		_setConversationId(null);
 		streamingStartedRef.current = false;
 		setRatedMessageIds(new Set());
-		setPersistingMessageIds(new Set());
-		persistingRetryRef.current = new Set();
 		threadIdRef.current = generateId();
 	}
 
@@ -881,7 +734,6 @@ export function useChat({ onConversationChanged }: UseChatOptions = {}): UseChat
 		contextPercent,
 		conversationId,
 		ratedMessageIds,
-		persistingMessageIds,
 		canCancel,
 		generationStopped,
 		generationFinished,
@@ -890,7 +742,6 @@ export function useChat({ onConversationChanged }: UseChatOptions = {}): UseChat
 		resetChat,
 		handleConversationDeleted,
 		loadConversation,
-		retryPersistMessage,
 		cancel,
 		rateMessage,
 	};

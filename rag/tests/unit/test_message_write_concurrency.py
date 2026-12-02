@@ -110,7 +110,7 @@ class _SynchronizedReadSession(AsyncSession):
 
 
 def _payload(message_id: str = "shared-id", **changes: Any) -> AddMessageRequest:
-    values = {"message_id": message_id, "role": "assistant", "text": "Answer.", "sources": _SOURCES}
+    values = {"message_id": message_id, "role": "user", "text": "Question.", "sources": _SOURCES}
     return AddMessageRequest(**(values | changes))
 
 
@@ -176,10 +176,8 @@ async def test_concurrent_identical_id_and_payload_replay_without_double_increme
 
 
 @pytest.mark.anyio
-@pytest.mark.parametrize(
-    "changes", [{"text": "Different answer."}, {"role": "user"}, {"sources": None}]
-)
-async def test_concurrent_id_collision_rejects_changed_text_role_or_sources(
+@pytest.mark.parametrize("changes", [{"text": "Different question."}, {"sources": None}])
+async def test_concurrent_id_collision_rejects_changed_text_or_sources(
     message_database, changes
 ) -> None:
     engine, factory = message_database

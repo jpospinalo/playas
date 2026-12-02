@@ -275,6 +275,7 @@ class UpdatePasswordRequest(BaseModel):
 
 
 class QueryResponse(BaseModel):
+    assistant_message_id: str | None = None
     answer: str = Field(..., description="Respuesta generada por el modelo")
     sources: list[SourceGroup] = Field(
         default_factory=list,

@@ -9,13 +9,11 @@ porque `tests/unit/test_conversation_hydration.py` los importa desde ahí
 
 from __future__ import annotations
 
-import asyncio
 import re
 import uuid
 from pathlib import Path
 from typing import Any
 
-from anyio import CancelScope
 from fastapi import HTTPException
 from langchain_core.documents import Document
 from langchain_core.messages import AIMessage, HumanMessage
@@ -209,9 +207,10 @@ async def _get_initial_messages(
             )
         return [HumanMessage(content=question)]
 
-    from sqlalchemy import and_, or_, select
+    from sqlalchemy import and_, case, func, or_, select
+    from sqlalchemy.orm import aliased
 
-    from rag.api.database import async_session_factory
+    from rag.api.database import async_session_factory, close_session
     from rag.api.models import Conversation, Message
 
     session = async_session_factory()
@@ -239,49 +238,47 @@ async def _get_initial_messages(
         if has_checkpoint:
             return [HumanMessage(content=question)]
 
+        # A second tab can save its question while a previous answer is
+        # generating. Hydrate each verified answer at its question's position.
+        parent = aliased(Message)
+        turn_time = func.coalesce(parent.created_at, Message.created_at)
+        turn_id = func.coalesce(parent.id, Message.id)
         history_query = (
             select(Message)
-            .where(Message.conversation_id == conversation_id)
-            .order_by(Message.created_at, Message.id)
+            .outerjoin(
+                parent,
+                and_(
+                    parent.id == Message.reply_to_message_id,
+                    parent.conversation_id == Message.conversation_id,
+                    parent.role == "user",
+                ),
+            )
+            .where(
+                Message.conversation_id == conversation_id,
+                or_(
+                    Message.role == "user",
+                    and_(Message.role == "assistant", parent.id.is_not(None)),
+                ),
+            )
+            .order_by(turn_time, turn_id, case((Message.role == "user", 0), else_=1), Message.id)
         )
         if current_message is not None:
             history_query = history_query.where(
                 or_(
-                    Message.created_at < current_message.created_at,
-                    and_(
-                        Message.created_at == current_message.created_at,
-                        Message.id < current_message.id,
-                    ),
+                    turn_time < current_message.created_at,
+                    and_(turn_time == current_message.created_at, turn_id < current_message.id),
                 )
             )
         result = await session.execute(history_query)
         msgs = result.scalars().all()
     finally:
-        # Own one close task until it finishes. AsyncSession.__aexit__ shields
-        # its task but can leave that task running when this caller is cancelled.
-        close_task = asyncio.create_task(session.close())
-        cancellation: asyncio.CancelledError | None = None
-        with CancelScope(shield=False) as close_scope:
-            while not close_task.done():
-                try:
-                    await asyncio.shield(close_task)
-                except asyncio.CancelledError as exc:
-                    if cancellation is None:
-                        cancellation = exc
-                    # Observe cancellation first, then shield the remaining drain
-                    # from AnyIO level cancellation. Task.cancel still reaches it.
-                    close_scope.shield = True
-        # A close failure still propagates; cancellation is restored only after
-        # a successful drain, including repeated cancellation during that wait.
-        close_task.result()
-        if cancellation is not None:
-            raise cancellation
+        await close_session(session)
 
     history: list = []
     for msg in msgs:
         if msg.role == "user":
             history.append(HumanMessage(content=msg.text))
-        else:
+        elif msg.role == "assistant" and msg.reply_to_message_id is not None:
             history.append(AIMessage(content=msg.text))
 
     return history + [HumanMessage(content=question)]
