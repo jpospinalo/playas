@@ -1,0 +1,105 @@
+name: Validación temporal de revocación con PostgreSQL 16
+
+on:
+  push:
+    branches: [validacion/revocacion-postgresql-b70400e]
+
+permissions:
+  contents: read
+
+jobs:
+  postgres:
+    name: Arranque con esquema anterior y revocación JSON y SSE
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      BASE_COMMIT: b70400e40c8c2800258130582f7065fa645caa5a
+      DATABASE_URL: postgresql+asyncpg://atlas_ci:ci-local-only@127.0.0.1:5432/atlas_ci
+      JWT_SECRET_KEY: synthetic-postgres-ci-key-for-unit-tests-only
+      RAG_ENV_FILE: /dev/null
+      PYTHONDONTWRITEBYTECODE: "1"
+      UV_FROZEN: "1"
+      AWS_EC2_METADATA_DISABLED: "true"
+      ANONYMIZED_TELEMETRY: "false"
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: atlas_ci
+          POSTGRES_PASSWORD: ci-local-only
+          POSTGRES_DB: atlas_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U atlas_ci -d atlas_ci"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          fetch-depth: 3
+          persist-credentials: false
+
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: "3.12"
+
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d
+        with:
+          version: "0.13.4"
+          require-checksums: true
+          enable-cache: false
+
+      - name: Fijar referencia y dependencias
+        shell: bash
+        run: |
+          python -V
+          git merge-base --is-ancestor "$BASE_COMMIT" HEAD
+          git diff --exit-code "$BASE_COMMIT" HEAD -- data rag/uv.lock .github/workflows/ci.yml
+          git diff --check "$BASE_COMMIT" HEAD
+          git diff --name-only "$BASE_COMMIT" HEAD
+          git worktree add --detach "$RUNNER_TEMP/estado-previo" "$BASE_COMMIT"
+          cd "$GITHUB_WORKSPACE/rag"
+          uv sync --frozen --all-packages --group dev
+
+      - name: Crear el esquema anterior con el código de referencia
+        shell: bash
+        working-directory: rag
+        run: |
+          PYTHONPATH="$RUNNER_TEMP/estado-previo/rag/backend" .venv/bin/python -B - <<'PY'
+          import asyncio
+          import os
+          from pathlib import Path
+          from sqlalchemy.engine import make_url
+          from rag.api import models
+          from rag.api.database import async_session_factory, engine, init_db
+          from rag.api.passwords import hash_password
+
+          url = make_url(os.environ["DATABASE_URL"])
+          assert (url.drivername, url.host, url.database) == ("postgresql+asyncpg", "127.0.0.1", "atlas_ci")
+          assert Path(models.__file__).resolve().is_relative_to(Path(os.environ["RUNNER_TEMP"]) / "estado-previo")
+          assert "session_version" not in models.User.__table__.columns
+
+          async def seed():
+              try:
+                  await init_db()
+                  password = hash_password("synthetic-postgres-old-password")
+                  async with async_session_factory() as session:
+                      session.add_all(
+                          models.User(id=uid, email=f"{uid}@example.test", password_hash=password, role=role)
+                          for uid, role in (("owner", "user"), ("other", "user"), ("admin", "admin"))
+                      )
+                      await session.commit()
+              finally:
+                  await engine.dispose()
+
+          asyncio.run(seed())
+          print("PREVIOUS_SCHEMA_OK")
+          PY
+
+      - name: Verificar arranque, migración y sesiones
+        shell: bash
+        working-directory: rag
+        run: |
+          uv run --offline --no-sync pytest -q -s -p no:cacheprovider tests/test_postgresql_session_revocation_ci.py --junitxml="$RUNNER_TEMP/revocacion-postgresql.xml"
