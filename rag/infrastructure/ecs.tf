@@ -48,6 +48,13 @@ resource "aws_ecs_task_definition" "app" {
   execution_role_arn       = data.aws_iam_role.lab.arn
   task_role_arn            = data.aws_iam_role.lab.arn
 
+  lifecycle {
+    precondition {
+      condition     = var.backend_image_digest != null
+      error_message = "La tarea de backend requiere backend_image_digest."
+    }
+  }
+
   volume {
     name = "postgres-data"
     efs_volume_configuration {
@@ -167,6 +174,13 @@ resource "aws_ecs_task_definition" "frontend" {
   memory                   = 512
   execution_role_arn       = data.aws_iam_role.lab.arn
   task_role_arn            = data.aws_iam_role.lab.arn
+
+  lifecycle {
+    precondition {
+      condition     = var.frontend_image_digest != null
+      error_message = "La tarea de frontend requiere frontend_image_digest."
+    }
+  }
 
   container_definitions = jsonencode([{
     name  = "frontend"

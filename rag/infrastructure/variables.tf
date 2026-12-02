@@ -42,7 +42,7 @@ variable "backend_image_tag" {
 }
 
 variable "backend_image_digest" {
-  description = "Digest de la imagen del backend en ECR. null usa el tag"
+  description = "Digest de la imagen del backend en ECR, obligatorio al planificar su tarea ECS"
   type        = string
   default     = null
 
@@ -70,7 +70,7 @@ variable "frontend_image_tag" {
 }
 
 variable "frontend_image_digest" {
-  description = "Digest de la imagen del frontend en ECR. null usa el tag"
+  description = "Digest de la imagen del frontend en ECR, obligatorio al planificar su tarea ECS"
   type        = string
   default     = null
 
