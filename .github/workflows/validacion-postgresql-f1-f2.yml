@@ -1,0 +1,178 @@
+name: ATLAS F1–F2 · PostgreSQL 16 temporal
+
+on:
+  push:
+    branches: [validacion/f1-f2-atlas-20261202]
+
+permissions:
+  contents: read
+
+jobs:
+  postgres:
+    name: PostgreSQL 16 · migración, semilla e historial JSON/SSE
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      PRODUCT_COMMIT: 801304c0138536fc4e1cf6a241236ee7fc688f1c
+      PRODUCT_TREE: 6c74c4fff143079360b0b0e6b75f2e7c0a9e4b50
+      OLD_SCHEMA: 23c6c5bab2e4b47dbda77f3d197ce46dab2af57a
+      DATABASE_URL: postgresql+asyncpg://atlas:local-ci-only@127.0.0.1:5432/atlas_ci
+      JWT_SECRET_KEY: synthetic-atlas-f1-f2-postgresql-ci-tests-only
+      UV_FROZEN: "1"
+      PYTHONDONTWRITEBYTECODE: "1"
+      ANONYMIZED_TELEMETRY: "false"
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: atlas
+          POSTGRES_PASSWORD: local-ci-only
+          POSTGRES_DB: atlas_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U atlas -d atlas_ci"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    defaults:
+      run:
+        working-directory: rag
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: "3.12"
+
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d
+        with:
+          version: "0.13.4"
+          require-checksums: true
+          enable-cache: false
+
+      - name: Verificar el árbol y preparar dependencias
+        shell: bash
+        run: |
+          test "$(git rev-parse "$PRODUCT_COMMIT^{tree}")" = "$PRODUCT_TREE"
+          git merge-base --is-ancestor "$PRODUCT_COMMIT" HEAD
+          expected=$(printf '%s\n' .github/workflows/validacion-postgresql-f1-f2.yml rag/tests/test_postgresql_f1_f2_ci.py)
+          test "$(git diff --name-only "$PRODUCT_COMMIT" HEAD -- :/)" = "$expected"
+          git diff --check "$PRODUCT_COMMIT" HEAD -- :/
+          git worktree add --detach "$RUNNER_TEMP/esquema-atlas-previo" "$OLD_SCHEMA"
+          printf '%s\n' '# Configuración de pruebas sintética.' > "$RUNNER_TEMP/control-atlas.env"
+          printf 'RAG_ENV_FILE=%s\n' "$RUNNER_TEMP/control-atlas.env" >> "$GITHUB_ENV"
+          uv sync --frozen --all-packages --group dev
+
+      - name: Preparar cuentas e historial con el esquema anterior
+        shell: bash
+        run: |
+          PYTHONPATH="$RUNNER_TEMP/esquema-atlas-previo/rag/backend" .venv/bin/python -B - <<'PY'
+          import asyncio
+          import os
+          from datetime import UTC, datetime, timedelta
+          from pathlib import Path
+
+          from sqlalchemy.engine import make_url
+
+          from rag.api import database, models
+          from rag.api.passwords import hash_password
+
+          url = make_url(os.environ["DATABASE_URL"])
+          assert (url.drivername, url.host, url.database) == (
+              "postgresql+asyncpg", "127.0.0.1", "atlas_ci"
+          )
+          assert Path(models.__file__).resolve().is_relative_to(
+              Path(os.environ["RUNNER_TEMP"]) / "esquema-atlas-previo"
+          )
+          assert {"user_type", "session_version"}.isdisjoint(models.User.__table__.columns.keys())
+          assert "reply_to_message_id" not in models.Message.__table__.columns
+
+          async def seed():
+              try:
+                  await database.init_db()
+                  password = hash_password("synthetic-atlas-previous-password")
+                  now = datetime(2026, 1, 1, tzinfo=UTC)
+                  async with database.async_session_factory() as session:
+                      session.add_all(
+                          models.User(
+                              id=uid, email=f"{uid}@example.test", password_hash=password, role=role
+                          )
+                          for uid, role in (("owner", "user"), ("other", "user"), ("admin", "admin"))
+                      )
+                      await session.flush()
+                      session.add(models.Conversation(
+                          id="legacy", user_id="owner", thread_id="legacy-thread", message_count=3
+                      ))
+                      await session.flush()
+                      session.add_all(
+                          models.Message(
+                              id=uid, conversation_id="legacy", role=role, text=body,
+                              created_at=now+timedelta(seconds=offset)
+                          )
+                          for offset, (uid, role, body) in enumerate((
+                              ("legacy-question", "user", "Pregunta histórica de control."),
+                              ("legacy-answer", "assistant", "Respuesta histórica sin procedencia."),
+                              ("current-question", "user", "¿Qué dispone la norma sintética?"),
+                          ))
+                      )
+                      await session.commit()
+              finally:
+                  await database.engine.dispose()
+
+          asyncio.run(seed())
+          print("ESQUEMA_ANTERIOR=PASS")
+          PY
+
+      - name: Verificar migración, roles, revocación y persistencia
+        run: uv run --offline --no-sync pytest -q -s -p no:cacheprovider tests/test_postgresql_f1_f2_ci.py
+
+      - name: Verificar la semilla sobre PostgreSQL
+        shell: bash
+        env:
+          PG_CONTAINER: ${{ job.services.postgres.id }}
+        run: |
+          test -n "$PG_CONTAINER"
+          docker exec "$PG_CONTAINER" createdb -U atlas atlas_seed_ci
+          DATABASE_URL=postgresql+asyncpg://atlas:local-ci-only@127.0.0.1:5432/atlas_seed_ci .venv/bin/python -B - <<'PY'
+          import asyncio
+          from rag.api.database import engine, init_db
+          async def setup():
+              try:
+                  await init_db()
+              finally:
+                  await engine.dispose()
+          asyncio.run(setup())
+          PY
+
+          # Reutiliza la guarda SQL del lanzador con una semilla sintética.
+          awk '/^BEGIN;$/ { keep=1 } /^GUARD_SQL$/ { keep=0 } keep' infrastructure/scripts/deploy.sh > "$RUNNER_TEMP/seed-atlas.sql"
+          grep -q 'LOCK TABLE users' "$RUNNER_TEMP/seed-atlas.sql"
+          cat >> "$RUNNER_TEMP/seed-atlas.sql" <<'SQL'
+          INSERT INTO users (id, email, password_hash, role, created_at)
+              VALUES ('seed-ci', 'seed-ci@example.test', 'synthetic-only', 'user', CURRENT_TIMESTAMP);
+          COMMIT;
+          SELECT 'ATLAS_SEED_INITIALIZED';
+          SQL
+          query() {
+              docker exec "$PG_CONTAINER" psql -X -qAt -U atlas -d "$1" -v ON_ERROR_STOP=1 -c "$2"
+          }
+          seed() {
+              docker exec -i "$PG_CONTAINER" psql -X -qAt -U atlas -d "$1" -v ON_ERROR_STOP=1 < "$RUNNER_TEMP/seed-atlas.sql"
+          }
+          test "$(query atlas_seed_ci 'SELECT count(*) FROM users')" = 0
+          test "$(seed atlas_seed_ci)" = ATLAS_SEED_INITIALIZED
+          test "$(query atlas_seed_ci 'SELECT id FROM users')" = seed-ci
+          test "$(query atlas_ci 'SELECT count(*) FROM users')" = 3
+          if seed atlas_ci >"$RUNNER_TEMP/semilla-rechazada.log" 2>&1; then
+              echo 'La guarda permitió escribir en una base con datos.' >&2
+              exit 1
+          fi
+          grep -q 'La base contiene datos y no admite la semilla' "$RUNNER_TEMP/semilla-rechazada.log"
+          test "$(query atlas_ci 'SELECT count(*) FROM users')" = 3
+          test "$(query atlas_ci 'SELECT count(*) FROM messages')" = 4
+          test "$(query atlas_ci "SELECT count(*) FROM users WHERE id='seed-ci'")" = 0
+          echo 'POSTGRES16_SEED_CONTRACT=PASS'
