@@ -1,0 +1,97 @@
+name: Comparación temporal de roles y Gold A
+
+on:
+  push:
+    branches: [validacion/linux-roles-gold-2946a88]
+
+permissions:
+  contents: read
+
+jobs:
+  compare:
+    name: Base y candidato en Linux con Python 3.12
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      BASE_COMMIT: 2946a88b5248b3be461b6e2e5e8ad77d0de1ed4b
+      UV_FROZEN: "1"
+      PYTHONDONTWRITEBYTECODE: "1"
+      AWS_EC2_METADATA_DISABLED: "true"
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          fetch-depth: 4
+          persist-credentials: false
+
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: "3.12"
+
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d
+        with:
+          version: "0.13.4"
+          require-checksums: true
+          enable-cache: false
+
+      - name: Verificar alcance y preparar referencia
+        shell: bash
+        run: |
+          python -V
+          uname -srmo
+          git merge-base --is-ancestor "$BASE_COMMIT" HEAD
+          git diff --exit-code "$BASE_COMMIT" HEAD -- data rag/uv.lock .github/workflows/ci.yml
+          git diff --check "$BASE_COMMIT" HEAD
+          git diff --name-only "$BASE_COMMIT" HEAD
+          git worktree add --detach "$RUNNER_TEMP/base-roles-gold" "$BASE_COMMIT"
+
+      - name: Preparar ambos entornos
+        shell: bash
+        run: |
+          for checkout in "$RUNNER_TEMP/base-roles-gold" "$GITHUB_WORKSPACE"; do
+            (
+              cd "$checkout/rag"
+              uv sync --frozen --all-packages --group dev
+            )
+          done
+
+      - name: Ejecutar la misma suite unitaria en ambos árboles
+        shell: bash
+        run: |
+          cd "$RUNNER_TEMP/base-roles-gold/rag"
+          uv run --offline --no-sync pytest tests/unit/ --junitxml="$RUNNER_TEMP/base.xml"
+          cd "$GITHUB_WORKSPACE/rag"
+          uv run --offline --no-sync pytest tests/unit/ --junitxml="$RUNNER_TEMP/candidate.xml"
+
+      - name: Cotejar resultados y casos comunes
+        shell: bash
+        run: |
+          python - "$RUNNER_TEMP/base.xml" "$RUNNER_TEMP/candidate.xml" <<'PY'
+          from collections import Counter
+          from pathlib import Path
+          import sys
+          from xml.etree import ElementTree
+
+          def read_results(path):
+              root = ElementTree.parse(Path(path)).getroot()
+              suites = list(root.iter("testsuite"))
+              totals = {
+                  key: sum(int(suite.get(key, "0")) for suite in suites)
+                  for key in ("tests", "failures", "errors", "skipped")
+              }
+              cases = Counter(
+                  (case.get("classname"), case.get("name"))
+                  for case in root.iter("testcase")
+              )
+              return totals, cases
+
+          base, base_cases = read_results(sys.argv[1])
+          candidate, candidate_cases = read_results(sys.argv[2])
+          missing = base_cases - candidate_cases
+          added = candidate_cases - base_cases
+          print(f"BASE {base}")
+          print(f"CANDIDATO {candidate}")
+          print(f"CASOS BASE AUSENTES {sum(missing.values())}, NUEVOS {sum(added.values())}")
+          assert base["tests"] and added and not missing
+          assert not any(base[key] or candidate[key] for key in ("failures", "errors"))
+          assert candidate["skipped"] <= base["skipped"]
+          PY
