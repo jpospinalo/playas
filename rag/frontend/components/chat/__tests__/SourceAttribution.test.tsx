@@ -129,10 +129,10 @@ describe("Atribución de los pasajes citados", () => {
 		expect(JSON.stringify(reloaded)).toBe(stored);
 	});
 
-	it("el resumen no reemplaza el cuerpo completo ni rompe Markdown o enlaces ordinarios", async () => {
+	it("el resumen no reemplaza el cuerpo completo y se conserva el texto Markdown", async () => {
 		const user = userEvent.setup();
 		const { container } = renderAnswer(normativeSources, "**Respuesta** [doc4]. [Sitio](https://example.org/ayuda)");
-		expect(screen.getByRole("link", { name: "Sitio" })).toHaveAttribute("href", "https://example.org/ayuda");
+		expect(screen.getByText("Sitio").closest("a")).toBeNull();
 		expect(container.querySelector("strong")).toHaveTextContent("Respuesta");
 		await user.click(screen.getByRole("button", { name: "Ver fuente 4" }));
 		expect(container.querySelector(".doc-popover-content--scroll")?.textContent).toBe(normativeSources[0].fragments[0].content);

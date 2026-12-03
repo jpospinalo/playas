@@ -261,10 +261,16 @@ export function AssistantBubble({
 			img({ alt }) {
 				return alt ? <span>{alt}</span> : null;
 			},
-			// Intercept links whose href matches the #docref-N pattern we injected.
+			// Only citation markers are interactive. Model-authored link labels stay visible.
 			a({ href, children }) {
 				const match = href?.match(/^#docref-(\d+)$/);
-				if (!match) return <a href={href}>{children}</a>;
+				if (
+					!match ||
+					typeof children !== "string" ||
+					children.toLowerCase() !== `[doc${match[1]}]`
+				) {
+					return <span>{children}</span>;
+				}
 
 				const n = parseInt(match[1], 10);
 				const hasFragment = fragmentLookup.has(n);

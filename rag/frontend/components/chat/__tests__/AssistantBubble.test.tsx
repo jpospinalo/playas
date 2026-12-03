@@ -39,6 +39,33 @@ function setup(text = "Una afirmación [doc1] y otra sin fuente [doc2].") {
 }
 
 describe("AssistantBubble — badges de cita", () => {
+	it("habilita solo la cita al recibir su fragmento y permite abrirla con teclado", async () => {
+		const user = userEvent.setup();
+		const props = {
+			text: "[Sitio](https://example.test/) [Doc1] [Nota](#docref-1)",
+			messageId: "msg-1",
+			isRated: false,
+			onRate: vi.fn().mockResolvedValue(undefined),
+		};
+		const { container, rerender } = render(<AssistantBubble {...props} sources={[]} />);
+
+		expect(screen.getByRole("button", { name: "Fuente 1 no disponible" })).toBeDisabled();
+		expect(screen.queryByRole("link")).not.toBeInTheDocument();
+		expect(screen.getByText("Nota").closest("a")).toBeNull();
+
+		rerender(<AssistantBubble {...props} sources={sources} />);
+		await user.tab();
+		const badge = screen.getByRole("button", { name: "Ver fuente 1" });
+		expect(badge).toHaveFocus();
+		await user.keyboard("{Enter}");
+		expect(container.querySelector(".doc-popover-content--scroll")).toHaveTextContent(
+			"Contenido del fragmento citado.",
+		);
+		await user.keyboard("{Escape}");
+		expect(badge).toHaveAttribute("aria-expanded", "false");
+		expect(badge).toHaveFocus();
+	});
+
 	it("un badge con fragmento disponible no está deshabilitado y expone aria-expanded", async () => {
 		const user = userEvent.setup();
 		const { container } = setup();
@@ -222,16 +249,14 @@ describe("AssistantBubble — imágenes Markdown como texto", () => {
 		expect(screen.queryByRole("link")).not.toBeInTheDocument();
 	});
 
-	it("conserva el enlace explícito que contiene la imagen, sin enlazar su recurso", () => {
+	it("conserva el alt de una imagen enlazada como texto", () => {
 		setup(
 			"[![Detalle cartográfico](https://imagenes.example.test/mapa.png)](https://documentos.example.test/fallo)",
 		);
 
 		expectNoImageResources();
-		const link = screen.getByRole("link", { name: "Detalle cartográfico" });
-		expect(link).toHaveAttribute("href", "https://documentos.example.test/fallo");
-		expect(link).toHaveTextContent("Detalle cartográfico");
-		expect(screen.getAllByRole("link")).toHaveLength(1);
+		expect(screen.getByText("Detalle cartográfico").closest("a")).toBeNull();
+		expect(screen.queryByRole("link")).not.toBeInTheDocument();
 	});
 
 	it("mantiene el alt inline en párrafos y tablas junto a citas y enlaces", async () => {
@@ -249,10 +274,8 @@ describe("AssistantBubble — imágenes Markdown como texto", () => {
 		expect(paragraph?.querySelector("div, p, table")).toBeNull();
 		expect(screen.getByRole("table")).toBeInTheDocument();
 		expect(screen.getByRole("cell", { name: "Mapa del sector" })).toBeInTheDocument();
-		expect(screen.getByRole("link", { name: "Sitio" })).toHaveAttribute(
-			"href",
-			"https://documentos.example.test/ayuda",
-		);
+		expect(screen.getByText("Sitio").closest("a")).toBeNull();
+		expect(screen.queryByRole("link")).not.toBeInTheDocument();
 		await user.click(screen.getByRole("button", { name: "Ver fuente 1" }));
 		expect(container.querySelector(".doc-popover-content--scroll")).toHaveTextContent(
 			"Contenido del fragmento citado.",
@@ -304,9 +327,24 @@ describe("AssistantBubble — imágenes Markdown como texto", () => {
 
 		expect(prose).toHaveTextContent('<script>alert("x")</script>');
 		expect(prose?.querySelector("script")).toBeNull();
-		expect(screen.getByText("Enlace no seguro").closest("a")).not.toHaveAttribute(
-			"href",
-			expect.stringMatching(/^javascript:/i),
-		);
+		expect(screen.getByText("Enlace no seguro").closest("a")).toBeNull();
 	});
+});
+
+it("muestra enlaces explícitos y automáticos como texto durante las actualizaciones del mensaje", () => {
+	const { container, onRate, rerender } = setup("[Ver documento](https://example.test");
+	const prose = container.querySelector(".rag-prose");
+	expect(prose?.querySelector("a")).toBeNull();
+
+	rerender(
+		<AssistantBubble
+			text="[Ver documento](https://example.test) y https://example.test/fallo"
+			sources={sources}
+			messageId="msg-1"
+			isRated={false}
+			onRate={onRate}
+		/>,
+	);
+	expect(prose).toHaveTextContent("Ver documento y https://example.test/fallo");
+	expect(prose?.querySelector("a")).toBeNull();
 });
