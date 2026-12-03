@@ -3,6 +3,7 @@
 import {
 	useState,
 	useEffect,
+	useLayoutEffect,
 	useRef,
 	useMemo,
 	useCallback,
@@ -131,6 +132,7 @@ export function AssistantBubble({
 
 	const [popover, setPopoverState] = useState<PopoverState | null>(null);
 	const [ratingPopoverOpen, setRatingPopoverOpen] = useState(false);
+	const [citedIndices, setCitedIndices] = useState<ReadonlySet<number>>(() => new Set());
 
 	// Ref-synced copy of popover state so the `components` memo closure can
 	// read the current value without needing popover in its dependency array
@@ -141,6 +143,23 @@ export function AssistantBubble({
 	// Badge que abrió el popover actualmente visible, para devolverle el
 	// foco al cerrar (Escape, click afuera, o alternar a otra cita).
 	const triggerElRef = useRef<HTMLButtonElement | null>(null);
+
+	useLayoutEffect(() => {
+		if (sources.length === 0 || !proseRef.current) return;
+
+		// Count the available citation buttons rendered by Markdown. Literal
+		// markers in code and missing sources do not count as citations here.
+		const buttons = proseRef.current.querySelectorAll<HTMLButtonElement>(
+			"button[data-doc-badge]:enabled",
+		);
+		const indices = new Set(Array.from(buttons, (button) => Number(button.dataset.docBadge)));
+		setCitedIndices((previous) => {
+			if (previous.size === indices.size && [...indices].every((index) => previous.has(index))) {
+				return previous;
+			}
+			return indices;
+		});
+	}, [processedText, sources]);
 
 	const setPopover = useCallback((p: PopoverState | null) => {
 		popoverRef.current = p;
@@ -456,7 +475,7 @@ export function AssistantBubble({
 						</div>
 					)}
 				</div>
-				<SourcesAccordion sources={sources} />
+				<SourcesAccordion sources={sources} citedIndices={citedIndices} />
 
 				{assistantVerified === false && (
 					<p className="mt-2 text-xs text-muted">Respuesta histórica sin procedencia registrada.</p>

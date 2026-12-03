@@ -82,7 +82,7 @@ describe("Atribución de los pasajes citados", () => {
 	it("el acordeón atribuye cada artículo a su propio fragmento", async () => {
 		const user = userEvent.setup();
 		render(<SourcesAccordion sources={normativeSources} />);
-		await user.click(screen.getByRole("button", { name: "1 fuente (2 fragmentos)" }));
+		await user.click(screen.getByRole("button", { name: "2 fragmentos consultados" }));
 		const first = screen.getByText(/Cuerpo del artículo siete/).closest("li")!;
 		const second = screen.getByText("Cuerpo del artículo setenta y dos.").closest("li")!;
 		expect(within(first).getByText("7")).toBeInTheDocument();
@@ -101,7 +101,7 @@ describe("Atribución de los pasajes citados", () => {
 		renderAnswer(historical, "Respuesta [doc4].");
 		await user.click(screen.getByRole("button", { name: "Ver fuente 4" }));
 		expect(within(screen.getByRole("region")).getByText("8 histórico")).toBeInTheDocument();
-		await user.click(screen.getByRole("button", { name: "1 fuente consultada" }));
+		await user.click(screen.getByRole("button", { name: "1 fragmento citado" }));
 		const fragment = screen.getByText("Pasaje histórico.", { selector: ".line-clamp-3" }).closest("li")!;
 		expect(within(fragment).getByText("Capítulo histórico")).toBeInTheDocument();
 	});
@@ -124,9 +124,61 @@ describe("Atribución de los pasajes citados", () => {
 		const stored = JSON.stringify(normativeSources);
 		const reloaded = normalizeSources(JSON.parse(stored));
 		renderAnswer(reloaded, "Pasaje recuperado [doc9].");
+		await user.click(screen.getByRole("button", { name: "1 fragmento citado · 1 solo consultado" }));
+		const consulted = screen.getByText("Solo consultados (1)").closest("details");
+		expect(consulted).toHaveTextContent("Cuerpo del artículo siete.");
+		expect(consulted).not.toHaveTextContent("Cuerpo del artículo setenta y dos.");
+		expect(consulted).not.toHaveAttribute("open");
 		await user.click(screen.getByRole("button", { name: "Ver fuente 9" }));
 		expect(within(screen.getByRole("region")).getByText("72")).toBeInTheDocument();
 		expect(JSON.stringify(reloaded)).toBe(stored);
+	});
+
+	it("separa dos pasajes del mismo archivo según las citas disponibles que renderiza Markdown", async () => {
+		const user = userEvent.setup();
+		renderAnswer(
+			normativeSources,
+			"Evidencia [Doc04] y repetida [doc4]. Código `[doc9]`. [Nota](#docref-9). Ausente [doc99].",
+		);
+		const accordion = screen.getByRole("button", { name: "1 fragmento citado · 1 solo consultado" });
+		const content = document.getElementById(accordion.getAttribute("aria-controls") ?? "");
+		expect(content).toHaveAttribute("inert");
+		expect(screen.getAllByRole("button", { name: "Ver fuente 4" })).toHaveLength(2);
+		expect(screen.queryByRole("button", { name: "Ver fuente 9" })).not.toBeInTheDocument();
+		expect(screen.getByRole("button", { name: "Fuente 99 no disponible" })).toBeDisabled();
+
+		await user.click(accordion);
+		expect(content).not.toHaveAttribute("inert");
+		const cited = screen.getByText(/Cuerpo del artículo siete/).closest("li")!;
+		expect(cited.closest("details")).toBeNull();
+		expect(within(cited).getByText("4")).toBeInTheDocument();
+		const summary = screen.getByText("Solo consultados (1)");
+		const details = summary.closest("details")!;
+		expect(details).not.toHaveAttribute("open");
+		await user.click(summary);
+		expect(details).toHaveAttribute("open");
+		const consulted = within(details).getByText("Cuerpo del artículo setenta y dos.").closest("li")!;
+		expect(within(consulted).getByText("9")).toBeInTheDocument();
+		expect(within(consulted).getByText("72")).toBeInTheDocument();
+	});
+
+	it("clasifica al llegar las fuentes después del texto del asistente", () => {
+		const text = "Pasaje [doc9].";
+		const { rerender } = renderAnswer([], text);
+		expect(screen.getByRole("button", { name: "Fuente 9 no disponible" })).toBeDisabled();
+		expect(screen.queryByRole("button", { name: /fragmento citado/ })).not.toBeInTheDocument();
+
+		rerender(
+			<AssistantBubble
+				text={text}
+				sources={normativeSources}
+				messageId="answer-1"
+				isRated={false}
+				onRate={vi.fn().mockResolvedValue(undefined)}
+			/>,
+		);
+		expect(screen.getByRole("button", { name: "Ver fuente 9" })).toBeEnabled();
+		expect(screen.getByRole("button", { name: "1 fragmento citado · 1 solo consultado" })).toBeInTheDocument();
 	});
 
 	it("el resumen no reemplaza el cuerpo completo y se conserva el texto Markdown", async () => {
