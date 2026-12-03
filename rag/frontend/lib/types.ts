@@ -41,6 +41,7 @@ export interface Message {
 	text: string;
 	sources?: SourceGroup[];
 	assistantVerified?: boolean;
+	queryRoute?: QueryRoute;
 }
 
 export interface QueryRequest {

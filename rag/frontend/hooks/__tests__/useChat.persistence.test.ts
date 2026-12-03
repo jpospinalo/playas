@@ -31,7 +31,10 @@ async function* failingStream() {
 
 async function* okStream(): ReturnType<typeof queryRagStream> {
 	yield { type: "token", content: "Respuesta completa." } as const;
-	yield { type: "sources", sources: [], assistant_message_id: "assistant-msg-1" };
+	yield {
+		type: "sources", sources: [], assistant_message_id: "assistant-msg-1",
+		query_route: "needs_clarification",
+	};
 }
 
 describe("useChat — submit(): confirmación de persistencia via SSE", () => {
@@ -79,6 +82,7 @@ describe("useChat — submit(): confirmación de persistencia via SSE", () => {
 		expect(fetchMock).toHaveBeenCalledTimes(2);
 		expect(result.current.messages.at(-1)).toMatchObject({
 			id: "assistant-msg-1", text: "Respuesta completa.", assistantVerified: true,
+			queryRoute: "needs_clarification",
 		});
 		expect(result.current.error).toBeNull();
 	});
@@ -89,7 +93,7 @@ describe("useChat — submit(): confirmación de persistencia via SSE", () => {
 			.mockResolvedValueOnce(jsonResponse({ id: "user-msg-1" }));
 		vi.mocked(queryRagStream).mockImplementation(async function* () {
 			yield { type: "token", content: "Respuesta sin confirmar" };
-			yield { type: "sources", sources: [] };
+			yield { type: "sources", sources: [], query_route: "out_of_scope" };
 		});
 		const { result } = renderHook(() => useChat());
 		await act(async () => { await result.current.submit("¿Qué dice la norma?"); });

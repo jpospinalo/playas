@@ -14,6 +14,7 @@ import ReactMarkdown, { type Components } from "react-markdown";
 import remarkGfm from "remark-gfm";
 import type {
 	DocType,
+	QueryRoute,
 	SourceFragment,
 	SourceGroup,
 	SourceMetadata,
@@ -21,6 +22,7 @@ import type {
 import { SourcesAccordion } from "@/components/chat/SourcesAccordion";
 import { MessageRatingPopover } from "@/components/chat/MessageRatingPopover";
 import { normativeAttribution } from "@/lib/sourceAttribution";
+import { queryRouteLabel } from "@/lib/queryRoute";
 
 interface AssistantBubbleProps {
 	text: string;
@@ -28,6 +30,7 @@ interface AssistantBubbleProps {
 	messageId: string;
 	isRated: boolean;
 	assistantVerified?: boolean;
+	queryRoute?: QueryRoute;
 	onRate: (
 		messageId: string,
 		ratings: { pertinence: number; accuracy: number },
@@ -111,10 +114,12 @@ export function AssistantBubble({
 	messageId,
 	isRated,
 	assistantVerified,
+	queryRoute,
 	onRate,
 }: AssistantBubbleProps) {
 	const processedText = useMemo(() => prepareMarkdown(text), [text]);
 	const popoverId = useId();
+	const routeLabel = queryRouteLabel(queryRoute);
 
 	// Mapa global: índice de fragmento ([docN] → N) → fragmento + grupo padre.
 	const fragmentLookup = useMemo(() => {
@@ -395,6 +400,9 @@ export function AssistantBubble({
 			transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
 		>
 			<div className="w-full min-w-0">
+				{routeLabel && (
+					<p className="mb-2 text-xs font-medium text-muted">{routeLabel}</p>
+				)}
 				<div className="rag-prose relative" ref={proseRef}>
 					<ReactMarkdown remarkPlugins={[remarkGfm]} components={components}>
 						{processedText}

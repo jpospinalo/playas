@@ -6,7 +6,7 @@ import { expireAuthSession, getTokenForUser } from "@/lib/auth";
 import { API_URL } from "@/lib/config";
 import { restErrorMessage, withRestTimeout } from "@/lib/httpTimeout";
 import { MAX_QUESTION_CHARS } from "@/lib/contracts";
-import type { AgentStage, Message } from "@/lib/types";
+import type { AgentStage, Message, QueryRoute } from "@/lib/types";
 import { normalizeSources } from "@/lib/types";
 import { useAuth } from "@/components/providers/AuthProvider";
 import type { Conversation } from "@/hooks/useConversations";
@@ -367,6 +367,7 @@ export function useChat({ onConversationChanged }: UseChatOptions = {}): UseChat
 
 		let finalAssistantText = "";
 		let savedAssistantId: string | undefined;
+		let queryRoute: QueryRoute | undefined;
 		const controller = new AbortController();
 		abortControllerRef.current = controller;
 
@@ -412,6 +413,7 @@ export function useChat({ onConversationChanged }: UseChatOptions = {}): UseChat
 				} else if (event.type === "sources") {
 					const groups = normalizeSources(event.sources);
 					savedAssistantId = event.assistant_message_id;
+					queryRoute = event.query_route ?? undefined;
 					setMessages((prev) =>
 						prev.map((m) =>
 							m.id === assistantId ? { ...m, sources: groups } : m,
@@ -436,7 +438,7 @@ export function useChat({ onConversationChanged }: UseChatOptions = {}): UseChat
 			const persistedId = savedAssistantId;
 			setMessages((prev) =>
 				prev.map((message) => message.id === assistantId
-					? { ...message, id: persistedId, assistantVerified: true }
+					? { ...message, id: persistedId, assistantVerified: true, queryRoute }
 					: message),
 			);
 			setGenerationFinished(true);

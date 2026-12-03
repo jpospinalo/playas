@@ -2,6 +2,7 @@ import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ChatInterface } from "@/components/chat/ChatInterface";
+import type { Message } from "@/lib/types";
 
 const STABLE_USER = {
 	user_id: "u1",
@@ -87,7 +88,7 @@ function baseChatReturn(overrides: Partial<ReturnType<typeof makeChatReturn>> = 
 
 function makeChatReturn(overrides: Record<string, unknown> = {}) {
 	return {
-		messages: [],
+		messages: [] as Message[],
 		input: "",
 		loading: false,
 		isStreaming: false,
@@ -347,6 +348,43 @@ describe("ChatInterface — región de progreso: prioridad de generationFinished
 		expect(document.querySelector('[role="status"]')?.textContent).toBe(
 			"Respuesta finalizada.",
 		);
+	});
+
+	it.each([
+		["out_of_scope", "Fuera del alcance de ATLAS"],
+		["needs_clarification", "ATLAS necesita una aclaración"],
+	] as const)("muestra y anuncia la ruta %s y conserva la calificación", (queryRoute, label) => {
+		const response: Message = {
+			id: "answer-route",
+			role: "assistant",
+			text: "Esta es la respuesta de ATLAS.",
+			queryRoute,
+			assistantVerified: true,
+		};
+		useChatMock.mockReturnValue(baseChatReturn({ messages: [response], generationFinished: true }));
+		render(<ChatInterface />);
+
+		expect(screen.getByText(label, { selector: "li p" })).toBeInTheDocument();
+		expect(screen.getByRole("status")).toHaveTextContent(label);
+		expect(screen.getByText(response.text)).toBeInTheDocument();
+		expect(screen.getByRole("button", { name: "Calificar esta respuesta" })).toBeEnabled();
+	});
+
+	it.each([
+		["in_scope", "La documentación disponible no permite acreditar de forma inequívoca la instancia solicitada."],
+		["conversation", "Hola, puedo ayudarte con una consulta sobre playas."],
+		[undefined, "Consulta histórica: la respuesta menciona una aclaración y el alcance de ATLAS."],
+	] as const)("deja sin etiqueta la ruta %s o el historial sin ruta", (queryRoute, text) => {
+		useChatMock.mockReturnValue(baseChatReturn({
+			messages: [{ id: "answer-other", role: "assistant", text, queryRoute }],
+			generationFinished: queryRoute !== undefined,
+		}));
+		render(<ChatInterface />);
+
+		expect(screen.queryByText("ATLAS necesita una aclaración")).not.toBeInTheDocument();
+		expect(screen.queryByText("Fuera del alcance de ATLAS")).not.toBeInTheDocument();
+		expect(screen.getByText(text)).toBeInTheDocument();
+		expect(screen.getByRole("status").textContent).toBe(queryRoute ? "Respuesta finalizada." : "");
 	});
 
 	it("sin carga ni generación finalizada (estado ocioso), la región de progreso queda vacía", () => {

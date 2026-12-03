@@ -15,6 +15,7 @@ import { FeedbackButton } from "@/components/chat/FeedbackButton";
 import { FeedbackModal } from "@/components/chat/FeedbackModal";
 import { LoadingBubble } from "@/components/chat/LoadingBubble";
 import { MessageList } from "@/components/chat/MessageList";
+import { queryRouteLabel } from "@/lib/queryRoute";
 
 const SCROLL_THRESHOLD = 100; // px from bottom to consider "at bottom"
 const SIDEBAR_STORAGE_KEY = "rag-playas:chat-sidebar-expanded";
@@ -264,12 +265,9 @@ function AuthenticatedChat() {
 	// "Generación detenida" ya son regiones vivas propias (`role="alert"` /
 	// `role="status"`), así que no dependen de este texto.
 	//
-	// `generationFinished` tiene prioridad sobre `loading`: el
-	// streaming puede terminar (y `generationFinished` pasar a `true`,
-	// ver `useChat.submit()`) mientras `loading` sigue en `true` durante
-	// el guardado posterior de la respuesta — una persistencia lenta ya
-	// no retiene el anuncio de "Generando respuesta…" después de que el
-	// usuario ya vio la respuesta completa en pantalla. `generationFinished`
+	// `generationFinished` tiene prioridad sobre `loading`: el servidor ya
+	// confirmó la respuesta aunque todavía no se haya limpiado el estado de
+	// carga. En ese momento se puede anunciar su ruta. `generationFinished`
 	// solo pasa a `true` para la operación vigente y solo tras un
 	// streaming que sí completó con éxito (nunca tras un error o una
 	// cancelación, que ya tienen sus propias regiones vivas), y se
@@ -281,7 +279,7 @@ function AuthenticatedChat() {
 	// todavía es `null`: sin una etapa por defecto, la región quedaba
 	// vacía justo cuando el envío recién empieza.
 	const streamingStatus = generationFinished
-		? "Respuesta finalizada."
+		? (queryRouteLabel(messages.at(-1)?.queryRoute) ?? "Respuesta finalizada.")
 		: loading
 			? isStreaming
 				? "Generando respuesta…"

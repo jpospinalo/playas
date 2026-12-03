@@ -55,6 +55,7 @@ export function MessageList({
 								messageId={msg.id}
 								isRated={ratedMessageIds.has(msg.id)}
 								assistantVerified={msg.assistantVerified}
+								queryRoute={msg.queryRoute}
 								onRate={onMessageRate}
 							/>
 						)}
