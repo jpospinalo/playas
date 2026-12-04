@@ -1,7 +1,10 @@
 # Guía de uso y despliegue — ATLAS RAG
 
 Stack: FastAPI + Next.js + PostgreSQL + Nginx, orquestado con Docker Compose.
-Servicios externos requeridos: ChromaDB y Ollama (embeddings) en EC2.
+Servicios externos requeridos: ChromaDB y Ollama (embeddings), normalmente en
+EC2. Para desarrollo sin AWS, el mismo `docker-compose.yml` puede levantar
+ChromaDB y Ollama en local con el perfil `local` — ver
+[§8](#8-desarrollo-local-sin-aws-perfil-local).
 
 Para el despliegue en AWS ECS Fargate (alternativa a este stack de un solo host) ver [`infrastructure/README.md`](../infrastructure/README.md). Para la arquitectura del sistema ver [`ARCHITECTURE.md`](ARCHITECTURE.md).
 
@@ -236,3 +239,64 @@ docker compose down -v       # elimina también el volumen de PostgreSQL
 | `NetworkError` al consultar en la app | `NEXT_PUBLIC_API_URL` apunta a `localhost:8080` | Dejarlo vacío y reconstruir el frontend |
 | `{"detail":"Not Found"}` en consultas | `NEXT_PUBLIC_API_URL=/api` genera rutas duplicadas (`/api/api/...`) | Dejarlo vacío y reconstruir el frontend |
 | Corpus vacío o sin fuentes recuperables | Colección vacía o distinta de la esperada | Comprobar destino y conteo de la entrega; no iniciar una ingesta para diagnosticarlo |
+
+---
+
+## 8. Desarrollo local sin AWS (perfil `local`)
+
+Para probar la app completa en una máquina de desarrollo, sin depender de las
+EC2 de ChromaDB/Ollama de `vector-infraestructura/` ni de ECS. El mismo
+`docker-compose.yml` agrega, detrás del perfil `local`, las imágenes oficiales
+de ChromaDB (`chromadb/chroma:1.3.5`) y Ollama (`ollama/ollama:0.40.13`) —
+las mismas versiones que usa el despliegue AWS, ver
+[`vector-infraestructura/README.md`](../../vector-infraestructura/README.md).
+`postgres`, `backend`, `frontend` y `nginx` no cambian.
+
+Este perfil arranca el modelo de embeddings y una colección Chroma **vacía**:
+sirve para probar que la app levanta, el login/registro, el frontend y
+`/api/health` y `/api/ready`. Las consultas RAG no tendrán fuentes reales
+hasta que el desarrollador ingeste documentos o restaure un paquete
+versionado contra ese Chroma local (ver
+[`data/chroma-releases/README.md`](../../data/chroma-releases/README.md)).
+Sigue haciendo falta una API key de OpenAI, OpenRouter o Gemini: el perfil
+`local` solo reemplaza ChromaDB y Ollama, no el proveedor del LLM.
+
+### Variables en `.env`
+
+```env
+CHROMA_HOST=chroma
+CHROMA_PORT=8000
+CHROMA_COLLECTION=rag_playas        # o el nombre que prefieras para local
+
+OLLAMA_BASE_URL=http://ollama:11434
+OLLAMA_EMBEDDING_MODEL=embeddinggemma:latest
+```
+
+### Levantar el stack
+
+```bash
+docker compose --profile local up -d --build
+```
+
+Además de los cuatro servicios habituales, esto levanta:
+
+| Servicio      | Descripción                                              |
+|---------------|-----------------------------------------------------------|
+| `chroma`      | ChromaDB local, persistente en el volumen `chroma_data`   |
+| `ollama`      | Ollama local, persistente en el volumen `ollama_data`     |
+| `chroma-init` | Job de un solo uso: crea `CHROMA_COLLECTION` vacía         |
+| `ollama-pull` | Job de un solo uso: descarga `embeddinggemma:latest`       |
+
+`backend` no espera explícitamente a `chroma-init` ni a `ollama-pull`: si
+arranca antes de que la colección exista, falla y `restart: unless-stopped`
+lo reintenta hasta que `chroma-init` termina. Es normal verlo reiniciar una
+o dos veces la primera vez; confirmar con `docker compose ps` y
+`docker compose logs -f backend` que queda `Up (healthy)`.
+
+### Apagar y limpiar
+
+```bash
+docker compose --profile local down       # conserva chroma_data y ollama_data
+docker compose --profile local down -v    # también los borra (hay que repetir
+                                           # chroma-init/ollama-pull al volver a subir)
+```

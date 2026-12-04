@@ -32,7 +32,7 @@ services:
         condition: service_healthy
     restart: unless-stopped
     healthcheck:
-      test: ["CMD-SHELL", "curl -sf http://localhost:8080/api/health || exit 1"]
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8080/api/health')"]
       interval: 30s
       timeout: 10s
       retries: 5
@@ -64,5 +64,75 @@ services:
       - backend
     restart: unless-stopped
 
+  # ── Perfil "local": ChromaDB y Ollama sin AWS ───────────────────────────────
+  # Solo se levantan con `docker compose --profile local up`. Reemplazan las
+  # EC2 de vector-infraestructura/ para desarrollo; no se usan en el
+  # despliegue de un solo host descrito en docs/DESPLIEGUE.md. Apuntar
+  # CHROMA_HOST=chroma y OLLAMA_BASE_URL=http://ollama:11434 en .env.
+  chroma:
+    image: chromadb/chroma:1.3.5
+    profiles: ["local"]
+    environment:
+      IS_PERSISTENT: "TRUE"
+    volumes:
+      - chroma_data:/data
+    expose:
+      - "8000"
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c 'exec 3<>/dev/tcp/localhost/8000' || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  ollama:
+    image: ollama/ollama:0.40.13
+    profiles: ["local"]
+    volumes:
+      - ollama_data:/root/.ollama
+    expose:
+      - "11434"
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "ollama list || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  # Crea la colección vacía (CHROMA_COLLECTION de .env) una sola vez; sin eso
+  # el backend no arranca porque el retriever no crea colecciones por sí
+  # mismo. No carga evidencia: las consultas RAG no tendrán fuentes hasta que
+  # el desarrollador ingeste o restaure algo manualmente.
+  chroma-init:
+    image: curlimages/curl:8.11.1
+    profiles: ["local"]
+    env_file: .env
+    depends_on:
+      chroma:
+        condition: service_healthy
+    entrypoint:
+      - sh
+      - -c
+      - >
+        curl -sf -X POST
+        http://chroma:8000/api/v2/tenants/default_tenant/databases/default_database/collections
+        -H "Content-Type: application/json"
+        -d "{\"name\": \"${CHROMA_COLLECTION:-rag_playas}\", \"get_or_create\": true}"
+    restart: "no"
+
+  # Descarga el modelo de embeddings una sola vez; termina tras el pull.
+  ollama-pull:
+    image: ollama/ollama:0.40.13
+    profiles: ["local"]
+    depends_on:
+      ollama:
+        condition: service_healthy
+    environment:
+      OLLAMA_HOST: ollama:11434
+    entrypoint: ["ollama", "pull", "embeddinggemma:latest"]
+    restart: "no"
+
 volumes:
   postgres_data:
+  chroma_data:
+  ollama_data:
