@@ -278,6 +278,73 @@ async def test_message_feedback_requires_an_assistant_message_in_the_same_conver
 
 
 @pytest.mark.anyio
+async def test_conversation_history_restores_only_the_owners_rating(
+    feedback_api: _FeedbackAPI,
+) -> None:
+    api = feedback_api
+    path = "/api/conversations/conv-owner/messages"
+    headers = api.headers("owner")
+    async with api.sessions() as session:
+        session.add(
+            MessageFeedback(
+                user_id="other",
+                conversation_id="conv-owner",
+                message_id="msg-owner",
+                ratings=dict(_MESSAGE_RATINGS),
+            )
+        )
+        await session.commit()
+
+    response = await api.client.get(path, headers=headers)
+    assert response.status_code == 200, response.text
+    assert {row["id"]: row["rated"] for row in response.json()} == {
+        "msg-owner": False,
+        "msg-rated": True,
+        "msg-user": False,
+    }
+    for actor in ("other", "admin"):
+        response = await api.client.get(path, headers=api.headers(actor))
+        assert response.status_code == 404, response.text
+
+    response = await api.client.post(
+        "/api/feedback/message", json=_payload("/api/feedback/message"), headers=headers
+    )
+    assert response.status_code == 201, response.text
+    reloaded = await api.client.get(path, headers=headers)
+    assert reloaded.status_code == 200, reloaded.text
+    assert {row["id"]: row["rated"] for row in reloaded.json()} == {
+        "msg-owner": True,
+        "msg-rated": True,
+        "msg-user": False,
+    }
+
+
+@pytest.mark.anyio
+async def test_history_and_duplicate_check_agree_on_a_legacy_rating(
+    feedback_api: _FeedbackAPI,
+) -> None:
+    api = feedback_api
+    headers = api.headers("owner")
+    async with api.sessions() as session:
+        legacy = await session.get(MessageFeedback, "message-feedback-owner")
+        assert legacy is not None
+        legacy.conversation_id = "conv-sibling"
+        await session.commit()
+
+    duplicate = await api.client.post(
+        "/api/feedback/message",
+        json={**_payload("/api/feedback/message"), "message_id": "msg-rated"},
+        headers=headers,
+    )
+    assert duplicate.status_code == 409, duplicate.text
+
+    response = await api.client.get("/api/conversations/conv-owner/messages", headers=headers)
+    assert response.status_code == 200, response.text
+    [rated] = [row for row in response.json() if row["id"] == "msg-rated"]
+    assert rated["rated"] is True
+
+
+@pytest.mark.anyio
 @pytest.mark.parametrize("same_payload", [True, False])
 async def test_duplicate_message_feedback_is_409_without_replay_or_editing(
     feedback_api: _FeedbackAPI, same_payload: bool

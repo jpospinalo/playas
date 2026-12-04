@@ -586,6 +586,7 @@ export function useChat({ onConversationChanged }: UseChatOptions = {}): UseChat
 				text: string;
 				sources: unknown[] | null;
 				assistant_verified?: boolean | null;
+				rated?: boolean;
 			}>;
 
 			const loaded: Message[] = data.map((m) => ({
@@ -593,6 +594,7 @@ export function useChat({ onConversationChanged }: UseChatOptions = {}): UseChat
 				role: m.role as "user" | "assistant",
 				text: m.text,
 				assistantVerified: m.assistant_verified ?? undefined,
+				rated: m.rated === true,
 				sources: m.sources ? normalizeSources(m.sources as Parameters<typeof normalizeSources>[0]) : undefined,
 			}));
 

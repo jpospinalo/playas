@@ -53,7 +53,7 @@ export function MessageList({
 								text={msg.text}
 								sources={msg.sources ?? []}
 								messageId={msg.id}
-								isRated={ratedMessageIds.has(msg.id)}
+								isRated={msg.rated === true || ratedMessageIds.has(msg.id)}
 								assistantVerified={msg.assistantVerified}
 								queryRoute={msg.queryRoute}
 								onRate={onMessageRate}
