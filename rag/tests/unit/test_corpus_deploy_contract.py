@@ -614,7 +614,8 @@ printf '%s: digest: %s size: 100\n' "${2##*:}" "$digest"
             profile + "academy_lab_account_id = true\n",
             profile.replace("role/LabRole", "role/path/LabRole") + academy,
             profile.replace("LabRole", "AtlasExecution") + academy,
-            profile.replace("123456789012:secret:atlas/jwt", "999999999999:secret:atlas/jwt") + academy,
+            profile.replace("123456789012:secret:atlas/jwt", "999999999999:secret:atlas/jwt")
+            + academy,
         ):
             with self.subTest(profile=invalid):
                 local.write_text(invalid)
