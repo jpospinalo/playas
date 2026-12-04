@@ -155,7 +155,7 @@ class LLMProvider(ABC):
 class OpenAIProvider(LLMProvider):
     """LLM provider backed by ``langchain_openai.ChatOpenAI`` using the OpenAI API.
 
-    Model is read from ``OPENAI_MODEL`` (default ``gpt-5.4-mini``).
+    Model is read from ``rag.config.OPENAI_MODEL``.
     OpenAI models support system roles and function/tool calling natively.
     """
 
@@ -194,7 +194,7 @@ class OpenAIProvider(LLMProvider):
 class GeminiProvider(LLMProvider):
     """LLM provider backed by ``langchain_google_genai.ChatGoogleGenerativeAI``.
 
-    Model is read from ``GEMINI_MODEL`` (default ``gemini-3.1-flash-lite``).
+    Model is read from ``rag.config.GEMINI_MODEL``.
     Capability flags are automatically set based on whether the selected
     model is a Gemma variant, which lacks system-role and tool-calling
     support when accessed via Google's own API.
@@ -238,7 +238,7 @@ class OpenRouterProvider(LLMProvider):
     Uses OpenRouter's OpenAI-compatible endpoint so all models — including
     Gemma variants — support system roles and function calling.
 
-    Model is read from ``OPENROUTER_MODEL`` (default ``gpt-5.4-mini``).
+    Model is read from ``rag.config.OPENROUTER_MODEL``.
     """
 
     _BASE_URL = "https://openrouter.ai/api/v1"
@@ -304,6 +304,22 @@ def get_provider() -> LLMProvider:
 # ---------------------------------------------------------------------------
 
 
+def _create_rag_llm(temperature: float, use_case: str) -> BaseChatModel:
+    provider = get_provider()
+    llm = provider.create_llm(temperature=temperature, use_case=use_case)
+    # LangChain can discard a temperature unsupported by the selected model.
+    logging.getLogger("rag").info(
+        "llm_client_initialized provider=%s model=%s use_case=%s "
+        "requested_temperature=%s client_temperature=%s",
+        type(provider).__name__,
+        provider.model_name,
+        use_case,
+        temperature,
+        getattr(llm, "temperature", None),
+    )
+    return llm
+
+
 @lru_cache(maxsize=1)
 def get_generation_llm() -> BaseChatModel:
     """Return the cached LLM instance used for RAG answer generation.
@@ -311,7 +327,7 @@ def get_generation_llm() -> BaseChatModel:
     The instance is created once and reused for all subsequent calls,
     keeping a ``TokenUsageLogger`` attached for every invocation.
     """
-    return get_provider().create_llm(temperature=0.1, use_case="generation")
+    return _create_rag_llm(temperature=0.1, use_case="generation")
 
 
 @lru_cache(maxsize=1)
@@ -321,7 +337,7 @@ def get_enrichment_llm() -> BaseChatModel:
     Separate from the generation LLM to allow independent temperature and
     caching behaviour.
     """
-    return get_provider().create_llm(temperature=0.0, use_case="enrichment")
+    return _create_rag_llm(temperature=0.0, use_case="enrichment")
 
 
 @lru_cache(maxsize=1)

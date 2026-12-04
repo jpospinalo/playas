@@ -30,6 +30,14 @@ resource "aws_cloudwatch_log_group" "frontend" {
 # Postgres corre como sidecar en la misma tarea; se comunican por localhost.
 
 locals {
+  llm_model_overrides = [
+    for name, model in {
+      OPENAI_MODEL     = var.openai_model
+      OPENROUTER_MODEL = var.openrouter_model
+      GEMINI_MODEL     = var.gemini_model
+    } : { name = name, value = model } if model != null
+  ]
+
   legal_resolution_environment = var.legal_resolution_enabled ? [
     { name = "LEGAL_RESOLUTION_PROVENANCE_PATH", value = "/app/rag/PROCEDENCIA_GOLD_A.json" },
     {
@@ -122,18 +130,15 @@ resource "aws_ecs_task_definition" "app" {
         protocol      = "tcp"
       }]
 
-      environment = concat([
+      environment = concat(local.llm_model_overrides, [
         # Postgres corre en localhost dentro de la misma tarea
         { name = "DATABASE_URL", value = "postgresql+asyncpg://atlas:${var.postgres_password}@localhost:5432/atlas" },
         { name = "JWT_SECRET_KEY", value = var.jwt_secret_key },
         { name = "JWT_ALGORITHM", value = var.jwt_algorithm },
         { name = "JWT_EXPIRE_MINUTES", value = tostring(var.jwt_expire_minutes) },
         { name = "OPENAI_API_KEY", value = var.openai_api_key },
-        { name = "OPENAI_MODEL", value = var.openai_model },
         { name = "OPENROUTER_API_KEY", value = var.openrouter_api_key },
-        { name = "OPENROUTER_MODEL", value = var.openrouter_model },
         { name = "GOOGLE_API_KEY", value = var.google_api_key },
-        { name = "GEMINI_MODEL", value = var.gemini_model },
         { name = "CHROMA_HOST", value = var.chroma_host },
         { name = "CHROMA_PORT", value = tostring(var.chroma_port) },
         { name = "CHROMA_COLLECTION", value = var.chroma_collection },

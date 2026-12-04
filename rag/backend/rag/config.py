@@ -175,7 +175,7 @@ OPENAI_MODEL: str = os.getenv("OPENAI_MODEL", "gpt-5.4-mini")
 
 # ── OpenRouter ──────────────────────────────────────────────────────────────
 OPENROUTER_API_KEY: str | None = os.getenv("OPENROUTER_API_KEY") or None
-OPENROUTER_MODEL: str = os.getenv("OPENROUTER_MODEL", "gpt-5.4-mini")
+OPENROUTER_MODEL: str = os.getenv("OPENROUTER_MODEL", "openai/gpt-5.4-mini")
 
 # ── Query enrichment ────────────────────────────────────────────────────────
 QUERY_ENRICHMENT_ENABLED: bool = os.getenv("QUERY_ENRICHMENT_ENABLED", "true").lower() == "true"

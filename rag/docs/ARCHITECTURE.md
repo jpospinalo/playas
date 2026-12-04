@@ -148,10 +148,12 @@ Dos mecanismos independientes, con propósitos distintos:
   la pregunta nueva al estado existente.
 - **Base de datos SQL** (Postgres en prod, SQLite de respaldo local, vía
   SQLAlchemy async) — persiste cada mensaje de forma independiente al
-  grafo. El frontend hace `POST /api/conversations/{id}/messages` tanto
-  para el mensaje del usuario como para la respuesta del asistente; esta
-  escritura ocurre siempre, tenga o no el servidor un checkpoint en memoria
-  para esa conversación.
+  grafo. El frontend crea mensajes con rol `user` mediante
+  `POST /api/conversations/{id}/messages`. Para un turno con
+  `current_message_id`, el backend guarda la respuesta final de JSON o SSE y
+  la vincula con la pregunta mediante `reply_to_message_id`. Repetir ese
+  turno devuelve la respuesta guardada. Un turno sin `current_message_id`
+  puede recibir respuesta sin persistirla.
 
 El INSERT del mensaje y el incremento SQL atómico del contador comparten
 transacción. Repetir un ID con la misma conversación, rol, texto y fuentes
@@ -168,12 +170,15 @@ al usuario. Si se aporta `current_message_id`, valida además que pertenece
 a esa conversación, tiene rol `user` y coincide con la pregunta. Estas
 validaciones ocurren **también con un checkpoint caliente**.
 
-Sin checkpoint, carga el historial persistido como
-`HumanMessage`/`AIMessage` y añade la pregunta nueva. Con
-`current_message_id`, carga solo el prefijo anterior al mensaje actual,
-ordenado por `(created_at, id)`; sin ese ID, carga **todos** los mensajes de
-la conversación, sin límite. Sin `conversation_id`, comienza con la
-pregunta nueva y no admite `current_message_id`.
+Sin checkpoint, carga las preguntas y las respuestas verificadas de la
+conversación como `HumanMessage` y `AIMessage`. Coloca cada respuesta junto
+a su pregunta y añade al final la consulta nueva. Con `current_message_id`,
+carga solo los turnos anteriores a esa pregunta, con desempate por ID.
+Sin ese ID, carga todo el historial apto para el modelo, sin límite. Sin
+`conversation_id`, comienza con la pregunta nueva y no admite
+`current_message_id`. Las respuestas heredadas sin vínculo se pueden leer
+en el historial de la interfaz. La hidratación en frío solo incorpora
+respuestas vinculadas.
 
 El LLM de generación no recibe directamente `state["messages"]`, sino el
 contexto recuperado y la pregunta, incluida su reformulación contextual si
@@ -276,6 +281,11 @@ configurada; un fallo de ese proveedor no hace que pruebe el siguiente.
 El soporte de salida estructurada y de rol de sistema se
 detecta automáticamente por nombre de modelo (las variantes Gemma carecen
 de ambos vía Google GenAI).
+
+Al crear por primera vez un cliente de generación o enriquecimiento, el
+backend registra proveedor, modelo, temperatura solicitada y temperatura
+retenida por LangChain. `client_temperature=None` indica que el cliente
+quedó sin temperatura explícita.
 
 ## 8. Infraestructura externa (AWS)
 

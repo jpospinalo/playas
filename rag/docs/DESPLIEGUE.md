@@ -106,7 +106,7 @@ OLLAMA_EMBEDDING_MODEL=embeddinggemma:latest
 
 # ── LLM (prioridad: OpenAI → OpenRouter → Gemini) ────────────────────────────
 OPENAI_API_KEY=sk-...
-OPENAI_MODEL=gpt-5-nano
+# OPENAI_MODEL=gpt-5-nano  # Opcional: descomentar para fijar este modelo.
 
 # ── Base de datos ─────────────────────────────────────────────────────────────
 # Docker Compose usa PostgreSQL automáticamente; no cambiar DATABASE_URL.
@@ -128,7 +128,10 @@ responsable. Un túnel limitado a `127.0.0.1` del host no queda accesible
 automáticamente dentro de Compose: acordar la ruta del contenedor sin abrir
 las APIs ni el túnel a Internet. `localhost` en esa configuración apunta al
 propio contenedor. Completar las credenciales del
-proveedor elegido y retirar del archivo local las claves de ejemplo.
+proveedor elegido y retirar del archivo local las claves de ejemplo. Si se
+omite la variable del modelo, se aplica el valor de
+[`backend/rag/config.py`](../backend/rag/config.py). Las asignaciones explícitas
+se conservan al actualizar.
 
 > **Nota:** `NEXT_PUBLIC_API_URL` debe quedar vacío (no `http://localhost:8080` ni `/api`)
 > cuando se despliega con Docker Compose. El frontend construye URLs como

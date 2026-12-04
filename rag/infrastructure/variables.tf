@@ -118,9 +118,9 @@ variable "openai_api_key" {
 }
 
 variable "openai_model" {
-  description = "Modelo de OpenAI"
+  description = "Modelo de OpenAI; null usa el valor por defecto del backend"
   type        = string
-  default     = "gpt-4o-mini"
+  default     = null
 }
 
 variable "openrouter_api_key" {
@@ -131,9 +131,9 @@ variable "openrouter_api_key" {
 }
 
 variable "openrouter_model" {
-  description = "Modelo de OpenRouter"
+  description = "Modelo de OpenRouter; null usa el valor por defecto del backend"
   type        = string
-  default     = "openai/gpt-4o-mini"
+  default     = null
 }
 
 variable "google_api_key" {
@@ -144,9 +144,9 @@ variable "google_api_key" {
 }
 
 variable "gemini_model" {
-  description = "Modelo de Gemini"
+  description = "Modelo de Gemini; null usa el valor por defecto del backend"
   type        = string
-  default     = "gemini-1.5-flash"
+  default     = null
 }
 
 # ── ChromaDB ──────────────────────────────────────────────────────────────────

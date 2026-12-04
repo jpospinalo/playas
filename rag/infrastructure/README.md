@@ -28,6 +28,13 @@ pipeline de datos, provisionado en `../../ingesta/infrastructure/`.
 - Session Manager Plugin para cargar usuarios semilla o exportar PostgreSQL
   mediante ECS Exec. La exportación usa también `uv` y el entorno de `rag/`.
 
+ECS pasa `openai_model`, `openrouter_model` y `gemini_model` al backend
+solo cuando se fijan en Terraform. Al omitirlos, se aplican los valores de
+[`backend/rag/config.py`](../backend/rag/config.py). Antes de actualizar un
+entorno que dependía de los antiguos valores de Terraform, fija su modelo
+actual en `terraform.tfvars` si necesitas conservarlo. La selección de
+proveedor sigue el orden OpenAI, OpenRouter y Gemini según las claves presentes.
+
 En AWS Academy, configurar las credenciales de la sesión de laboratorio y
 usar el rol `LabRole`. El
 [README de infraestructura vectorial](../../vector-infraestructura/README.md#requisitos-previos)

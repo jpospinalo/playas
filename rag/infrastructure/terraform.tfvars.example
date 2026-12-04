@@ -13,6 +13,11 @@ backend_vector_client_sg_id = "sg-00000000000000000"
 # ── LLM (al menos uno debe estar configurado) ─────────────────────────────────
 openai_api_key = ""
 google_api_key = ""
+# openrouter_api_key = ""
+# Fijar un modelo solo si el entorno requiere uno concreto.
+# openai_model     = "gpt-4o-mini"
+# openrouter_model = "openai/gpt-5.4-mini"
+# gemini_model     = "gemini-3.1-flash-lite"
 
 # ── Opcionales ────────────────────────────────────────────────────────────────
 # s3_bucket_name = "rag-playas-data-xxxxxxxxx"
