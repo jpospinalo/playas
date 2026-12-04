@@ -1,5 +1,6 @@
 .PHONY: install lint format format-check typecheck test test-cov test-integration \
-	frontend-lint frontend-typecheck frontend-test frontend-build quality app frontend clean help
+	frontend-lint frontend-typecheck frontend-test frontend-build quality app frontend \
+	create-admin clean help
 
 install:  ## Instalar dependencias de todo el workspace (incluidas las de desarrollo)
 	env -u UV_FROZEN uv lock --check --no-build --no-python-downloads --python 3.12
@@ -53,6 +54,9 @@ app:  ## Lanzar la API FastAPI
 
 frontend:  ## Lanzar el frontend Next.js
 	cd frontend && bun run dev
+
+create-admin:  ## Crear, sustituir o resetear la única cuenta admin (RNF-ADM-05). Uso: make create-admin EMAIL=admin@example.com
+	uv run python -m scripts.create_admin $(EMAIL)
 
 clean:  ## Eliminar artefactos generados
 	find . -type d -name __pycache__ -exec rm -rf {} +

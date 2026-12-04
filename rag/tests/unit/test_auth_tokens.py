@@ -229,7 +229,9 @@ async def test_require_admin_allows_admin_role() -> None:
 
 
 @pytest.mark.anyio
-async def test_require_admin_allows_super_admin_role() -> None:
+async def test_require_admin_rejects_retired_super_admin_role_with_403() -> None:
+    """RNF-ADM-03 (rag/docs/REQUIREMENTS.md §8.3) retira "super-admin": una
+    fila existente con ese valor ya no pasa `require_admin`."""
     session_factory = await _fresh_session_factory()
     async with session_factory() as session:
         session.add(User(id="u1", email="a@example.com", password_hash="x", role="super-admin"))
@@ -239,9 +241,10 @@ async def test_require_admin_allows_super_admin_role() -> None:
         user = await get_current_user(
             {"sub": "u1", "email": "a@example.com", "role": "super-admin"}, session
         )
-        result = await require_admin(user)
+        with pytest.raises(HTTPException) as error:
+            await require_admin(user)
 
-    assert result["role"] == "super-admin"
+    assert error.value.status_code == 403
 
 
 @pytest.mark.anyio

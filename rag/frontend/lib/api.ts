@@ -177,19 +177,42 @@ export interface AdminUserRow {
 	email: string;
 	displayName: string | null;
 	role: string;
+	isActive: boolean;
 	createdAt: string;
 }
 
-export async function listAdminUsers(requestToken?: string | null): Promise<AdminUserRow[]> {
+export interface AdminUsersPage {
+	items: AdminUserRow[];
+	total: number;
+}
+
+export interface ListAdminUsersParams {
+	page?: number;
+	pageSize?: number;
+	q?: string;
+	role?: string;
+	status?: "active" | "inactive";
+}
+
+export async function listAdminUsers(
+	params: ListAdminUsersParams = {},
+	requestToken?: string | null,
+): Promise<AdminUsersPage> {
 	const token = resolveRequestToken(requestToken);
-	const res = await fetch(`${API_URL}/api/admin/users`, {
+	const query = new URLSearchParams();
+	if (params.page) query.set("page", String(params.page));
+	if (params.pageSize) query.set("page_size", String(params.pageSize));
+	if (params.q) query.set("q", params.q);
+	if (params.role) query.set("role", params.role);
+	if (params.status) query.set("status", params.status);
+	const search = query.toString();
+	const res = await fetch(`${API_URL}/api/admin/users${search ? `?${search}` : ""}`, {
 		headers: { ...authHeaders(token) },
 		signal: withRestTimeout(),
 	});
 	await throwIfSessionExpired(res, token);
 	if (!res.ok) throw new Error(await readErrorDetail(res));
-	const data = (await res.json()) as { items: AdminUserRow[]; total: number };
-	return data.items;
+	return (await res.json()) as AdminUsersPage;
 }
 
 export async function createAdminUser(input: {
@@ -227,6 +250,92 @@ export async function updateAdminUserPassword(
 	});
 	await throwIfSessionExpired(res, token);
 	if (!res.ok) throw new Error(await readErrorDetail(res));
+}
+
+export async function setAdminUserStatus(
+	uid: string,
+	isActive: boolean,
+	requestToken?: string | null,
+): Promise<AdminUserRow> {
+	const token = resolveRequestToken(requestToken);
+	const res = await fetch(`${API_URL}/api/admin/users/${uid}/status`, {
+		method: "PATCH",
+		headers: { "Content-Type": "application/json", ...authHeaders(token) },
+		body: JSON.stringify({ isActive }),
+		signal: withRestTimeout(),
+	});
+	await throwIfSessionExpired(res, token);
+	if (!res.ok) throw new Error(await readErrorDetail(res));
+	return res.json() as Promise<AdminUserRow>;
+}
+
+export async function closeAdminUserSessions(
+	uid: string,
+	requestToken?: string | null,
+): Promise<void> {
+	const token = resolveRequestToken(requestToken);
+	const res = await fetch(`${API_URL}/api/admin/users/${uid}/close-sessions`, {
+		method: "POST",
+		headers: { ...authHeaders(token) },
+		signal: withRestTimeout(),
+	});
+	await throwIfSessionExpired(res, token);
+	if (!res.ok) throw new Error(await readErrorDetail(res));
+}
+
+export interface AdminConversationRow {
+	id: string;
+	title: string | null;
+	createdAt: string;
+	updatedAt: string;
+	messageCount: number;
+}
+
+export interface AdminConversationsPage {
+	items: AdminConversationRow[];
+	total: number;
+}
+
+export async function listAdminUserConversations(
+	uid: string,
+	params: { page?: number; pageSize?: number } = {},
+	requestToken?: string | null,
+): Promise<AdminConversationsPage> {
+	const token = resolveRequestToken(requestToken);
+	const query = new URLSearchParams();
+	if (params.page) query.set("page", String(params.page));
+	if (params.pageSize) query.set("page_size", String(params.pageSize));
+	const search = query.toString();
+	const res = await fetch(
+		`${API_URL}/api/admin/users/${uid}/conversations${search ? `?${search}` : ""}`,
+		{ headers: { ...authHeaders(token) }, signal: withRestTimeout() },
+	);
+	await throwIfSessionExpired(res, token);
+	if (!res.ok) throw new Error(await readErrorDetail(res));
+	return (await res.json()) as AdminConversationsPage;
+}
+
+export interface AdminConversationMessageRow {
+	id: string;
+	role: string;
+	text: string;
+	sources: unknown[] | null;
+	createdAt: string;
+}
+
+export async function listAdminConversationMessages(
+	uid: string,
+	conversationId: string,
+	requestToken?: string | null,
+): Promise<AdminConversationMessageRow[]> {
+	const token = resolveRequestToken(requestToken);
+	const res = await fetch(
+		`${API_URL}/api/admin/users/${uid}/conversations/${conversationId}/messages`,
+		{ headers: { ...authHeaders(token) }, signal: withRestTimeout() },
+	);
+	await throwIfSessionExpired(res, token);
+	if (!res.ok) throw new Error(await readErrorDetail(res));
+	return (await res.json()) as AdminConversationMessageRow[];
 }
 
 export async function submitConversationFeedback(

@@ -32,7 +32,8 @@ _USER = "synthetic-rehash-user"
 _EMAIL = "rehash@example.invalid"
 _OLD_PASSWORD = "synthetic-old-password"
 _NEW_PASSWORD = "synthetic-admin-password"
-_ADMIN = {"sub": "synthetic-admin", "role": "admin"}
+_ADMIN = {"sub": "synthetic-admin", "email": "synthetic-admin@example.com", "role": "admin"}
+_FAKE_REQUEST = Request(scope={"type": "http"})
 _WAIT = 3.0
 
 
@@ -134,6 +135,7 @@ async def _reset(database: _Database) -> None:
         await admin_module.update_user_password(
             _USER,
             UpdatePasswordRequest(password=_NEW_PASSWORD),
+            request=_FAKE_REQUEST,
             _admin=_ADMIN,
             session=session,
         )

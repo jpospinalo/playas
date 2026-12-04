@@ -34,7 +34,7 @@ export default function AdminLayout({
 
 	if (!user || loading) return null;
 
-	if (role !== "admin" && role !== "super-admin") {
+	if (role !== "admin") {
 		return (
 			<main
 				id="main-content"

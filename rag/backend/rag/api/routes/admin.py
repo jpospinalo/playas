@@ -1,12 +1,17 @@
 """Endpoints del panel de administración.
 
-Solo accesibles para usuarios con rol 'admin' o 'super-admin'.
+Solo accesibles para usuarios con rol 'admin' (única cuenta; ver
+rag/docs/REQUIREMENTS.md §8 — "super-admin" queda retirado).
 
   GET  /api/admin/feedback          — lista paginada de feedback
   GET  /api/admin/message-feedback  — lista paginada de feedback de mensajes
-  GET  /api/admin/users             — lista de usuarios
-  POST /api/admin/users             — crea usuario
-  PATCH /api/admin/users/{uid}/password — cambia contraseña
+  GET  /api/admin/users             — lista paginada de usuarios, con búsqueda y filtros
+  POST /api/admin/users             — crea usuario (rol 'user')
+  PATCH /api/admin/users/{uid}/password — cambia contraseña (no la de la cuenta admin)
+  PATCH /api/admin/users/{uid}/status — desactiva o reactiva una cuenta 'user'
+  POST  /api/admin/users/{uid}/close-sessions — cierra sesiones de una cuenta 'user'
+  GET  /api/admin/users/{uid}/conversations — lista TODAS las conversaciones de un usuario
+  GET  /api/admin/users/{uid}/conversations/{conversation_id}/messages — lee sus mensajes (se audita)
 """
 
 from __future__ import annotations
@@ -14,7 +19,7 @@ from __future__ import annotations
 import uuid
 from datetime import UTC, datetime
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from sqlalchemy import ColumnElement, case, func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -22,13 +27,16 @@ from sqlalchemy.orm import InstrumentedAttribute
 
 from rag.api.auth import require_admin
 from rag.api.database import get_session
-from rag.api.models import Feedback, MessageFeedback, User
+from rag.api.models import AdminAuditLog, Conversation, Feedback, Message, MessageFeedback, User
 from rag.api.passwords import hash_password_async
 from rag.api.schemas import (
+    AdminConversationItem,
+    AdminConversationsResponse,
     AdminFeedbackItem,
     AdminFeedbackResponse,
     AdminMessageFeedbackItem,
     AdminMessageFeedbackResponse,
+    AdminMessageItem,
     AdminUserItem,
     AdminUsersResponse,
     CreateUserRequest,
@@ -36,9 +44,66 @@ from rag.api.schemas import (
     RatingDimensions,
     RatingDimensionsFloat,
     UpdatePasswordRequest,
+    UpdateUserStatusRequest,
 )
 
 router = APIRouter(prefix="/api/admin", tags=["admin"])
+
+# Pares acento→base usados por _fold() para que la búsqueda de usuarios
+# (RF-ADM-02) no distinga tildes, encadenando REPLACE — portable entre
+# SQLite (tests) y PostgreSQL sin extensiones como unaccent.
+_ACCENT_FOLDS = (("á", "a"), ("é", "e"), ("í", "i"), ("ó", "o"), ("ú", "u"), ("ñ", "n"))
+
+
+def _fold(expr: ColumnElement[str] | InstrumentedAttribute[str]) -> ColumnElement[str]:
+    """Pliega a minúsculas sin tildes, para comparar o buscar sin distinguirlas."""
+    folded = func.lower(expr)
+    for accented, base in _ACCENT_FOLDS:
+        folded = func.replace(folded, accented, base)
+    return folded
+
+
+def _like_needle(q: str) -> str:
+    """Pliega y escapa el término de búsqueda para un LIKE seguro (ver _fold()).
+
+    Escapa ``\\``, ``%`` y ``_`` para que un usuario que busque un email con
+    guion bajo no lo vea tratado como comodín de un solo carácter.
+    """
+    folded = q.lower()
+    for accented, base in _ACCENT_FOLDS:
+        folded = folded.replace(accented, base)
+    escaped = folded.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+    return f"%{escaped}%"
+
+
+def _client_ip(request: Request) -> str | None:
+    """IP de la conexión TCP directa; nunca X-Forwarded-For sin política de proxy."""
+    return request.client.host if request.client else None
+
+
+def _record_audit(
+    session: AsyncSession,
+    *,
+    actor: dict,
+    target: User,
+    action: str,
+    before: dict | None,
+    after: dict | None,
+    request: Request,
+) -> None:
+    """Agrega la fila de auditoría a la sesión; se confirma con el commit del llamador."""
+    session.add(
+        AdminAuditLog(
+            actor_user_id=actor["sub"],
+            actor_email=actor["email"],
+            target_user_id=target.id,
+            target_email=target.email,
+            action=action,
+            before_value=before,
+            after_value=after,
+            ip_address=_client_ip(request),
+        )
+    )
 
 
 def _parse_date_filter_utc(value: str, field_name: str) -> datetime:
@@ -282,29 +347,68 @@ async def list_message_feedback(
 
 @router.get("/users", response_model=AdminUsersResponse)
 async def list_users(
+    page: int = Query(default=1, ge=1, description="Número de página"),
+    page_size: int = Query(default=20, ge=1, le=100, description="Ítems por página"),
+    q: str | None = Query(
+        default=None, description="Busca en email y nombre, sin mayúsculas/tildes"
+    ),
+    role: str | None = Query(default=None, description="Filtra por rol exacto"),
+    status_filter: str | None = Query(
+        default=None, alias="status", description="'active' o 'inactive'"
+    ),
     _admin: dict = Depends(require_admin),
     session: AsyncSession = Depends(get_session),
 ) -> AdminUsersResponse:
-    """Lista todos los usuarios registrados con su rol y fecha de registro."""
-    users = list(
-        (await session.execute(select(User).order_by(User.created_at.desc()))).scalars().all()
+    """Lista usuarios paginados, con búsqueda por email/nombre y filtros de rol y estado.
+
+    RF-ADM-02/RNF-ADM-09 — filtrado, conteo y paginación en SQL, no en el
+    cliente; mismo patrón que ``list_feedback`` (conteo y página comparten
+    las mismas condiciones ``where``, desempate estable por ``id``).
+    """
+    conditions: list[ColumnElement[bool]] = []
+    if q and q.strip():
+        needle = _like_needle(q.strip())
+        conditions.append(
+            _fold(User.email).like(needle, escape="\\")
+            | _fold(func.coalesce(User.display_name, "")).like(needle, escape="\\")
+        )
+    if role:
+        conditions.append(User.role == role)
+    if status_filter == "active":
+        conditions.append(User.is_active.is_(True))
+    elif status_filter == "inactive":
+        conditions.append(User.is_active.is_(False))
+
+    total = (
+        await session.execute(select(func.count()).select_from(User).where(*conditions))
+    ).scalar_one()
+
+    page_stmt = (
+        select(User)
+        .where(*conditions)
+        .order_by(User.created_at.desc(), User.id.desc())
+        .limit(page_size)
+        .offset((page - 1) * page_size)
     )
+    users = (await session.execute(page_stmt)).scalars().all()
     items = [
         AdminUserItem(
             uid=u.id,
             email=u.email,
             displayName=u.display_name,
             role=u.role,
+            isActive=u.is_active,
             createdAt=u.created_at.isoformat() if u.created_at else "",
         )
         for u in users
     ]
-    return AdminUsersResponse(items=items, total=len(items))
+    return AdminUsersResponse(items=items, total=total)
 
 
 @router.post("/users", response_model=AdminUserItem, status_code=status.HTTP_201_CREATED)
 async def create_user(
     payload: CreateUserRequest,
+    request: Request,
     _admin: dict = Depends(require_admin),
     session: AsyncSession = Depends(get_session),
 ) -> AdminUserItem:
@@ -326,6 +430,15 @@ async def create_user(
         created_at=datetime.now(UTC),
     )
     session.add(user)
+    _record_audit(
+        session,
+        actor=_admin,
+        target=user,
+        action="create_user",
+        before=None,
+        after={"email": user.email, "role": user.role},
+        request=request,
+    )
     try:
         await session.commit()
     except IntegrityError:
@@ -348,6 +461,7 @@ async def create_user(
         email=user.email,
         displayName=user.display_name,
         role=user.role,
+        isActive=user.is_active,
         createdAt=user.created_at.isoformat(),
     )
 
@@ -356,15 +470,201 @@ async def create_user(
 async def update_user_password(
     uid: str,
     payload: UpdatePasswordRequest,
+    request: Request,
     _admin: dict = Depends(require_admin),
     session: AsyncSession = Depends(get_session),
 ) -> None:
-    """Cambia la contraseña e invalida las sesiones anteriores del usuario."""
+    """Cambia la contraseña e invalida las sesiones anteriores del usuario.
+
+    RF-ADM-04 — excluye la cuenta admin: el panel solo actúa sobre cuentas
+    `user` (RNF-ADM-02/03 en rag/docs/REQUIREMENTS.md §8.3); restablecer la
+    contraseña de la propia cuenta admin se hace con el comando de consola
+    `create-admin` (RNF-ADM-05), no desde aquí.
+    """
     user = await session.get(User, uid)
     if user is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Usuario no encontrado.")
-    if user.role == "super-admin" and _admin["role"] != "super-admin":
+    if user.role != "user":
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Acceso denegado.")
     user.password_hash = await hash_password_async(payload.password)
     user.session_version = str(uuid.uuid4())
+    _record_audit(
+        session,
+        actor=_admin,
+        target=user,
+        action="reset_password",
+        before=None,
+        after=None,
+        request=request,
+    )
     await session.commit()
+
+
+@router.patch("/users/{uid}/status", response_model=AdminUserItem)
+async def update_user_status(
+    uid: str,
+    payload: UpdateUserStatusRequest,
+    request: Request,
+    _admin: dict = Depends(require_admin),
+    session: AsyncSession = Depends(get_session),
+) -> AdminUserItem:
+    """Desactiva o reactiva una cuenta `user` (RF-ADM-05).
+
+    Al desactivar, además rota `session_version`: así un token emitido
+    ANTES de la desactivación sigue sin servir incluso después de una
+    reactivación posterior (la reactivación no vuelve a rotarla).
+    """
+    user = await session.get(User, uid)
+    if user is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Usuario no encontrado.")
+    if user.role != "user":
+        # Cubre tanto la autodesactivación del admin (RNF-ADM-02) como
+        # cualquier otra cuenta no "user".
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Acceso denegado.")
+    before_active = user.is_active
+    user.is_active = payload.isActive
+    if not payload.isActive:
+        user.session_version = str(uuid.uuid4())
+    _record_audit(
+        session,
+        actor=_admin,
+        target=user,
+        action="deactivate_user" if not payload.isActive else "reactivate_user",
+        before={"isActive": before_active},
+        after={"isActive": user.is_active},
+        request=request,
+    )
+    await session.commit()
+    return AdminUserItem(
+        uid=user.id,
+        email=user.email,
+        displayName=user.display_name,
+        role=user.role,
+        isActive=user.is_active,
+        createdAt=user.created_at.isoformat() if user.created_at else "",
+    )
+
+
+@router.post("/users/{uid}/close-sessions", status_code=status.HTTP_204_NO_CONTENT)
+async def close_user_sessions(
+    uid: str,
+    request: Request,
+    _admin: dict = Depends(require_admin),
+    session: AsyncSession = Depends(get_session),
+) -> None:
+    """Cierra las sesiones de una cuenta `user` sin cambiar su contraseña (RF-ADM-07)."""
+    user = await session.get(User, uid)
+    if user is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Usuario no encontrado.")
+    if user.role != "user":
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Acceso denegado.")
+    user.session_version = str(uuid.uuid4())
+    _record_audit(
+        session,
+        actor=_admin,
+        target=user,
+        action="close_sessions",
+        before=None,
+        after=None,
+        request=request,
+    )
+    await session.commit()
+
+
+@router.get("/users/{uid}/conversations", response_model=AdminConversationsResponse)
+async def list_user_conversations(
+    uid: str,
+    page: int = Query(default=1, ge=1, description="Número de página"),
+    page_size: int = Query(default=20, ge=1, le=100, description="Ítems por página"),
+    _admin: dict = Depends(require_admin),
+    session: AsyncSession = Depends(get_session),
+) -> AdminConversationsResponse:
+    """Lista TODAS las conversaciones de un usuario, no solo las que tienen
+    feedback (RF-ADM-08 en rag/docs/REQUIREMENTS.md §8). Solo metadatos
+    (título, fechas, conteo de mensajes): no se audita, igual que `list_users`.
+    """
+    user = await session.get(User, uid)
+    if user is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Usuario no encontrado.")
+
+    conditions: list[ColumnElement[bool]] = [Conversation.user_id == uid]
+    total = (
+        await session.execute(select(func.count()).select_from(Conversation).where(*conditions))
+    ).scalar_one()
+
+    # Mismo desempate estable por `id` que el resto del archivo (ver C5 en
+    # list_feedback): sin él, el orden entre filas con el mismo `updated_at`
+    # no está garantizado entre páginas consecutivas.
+    page_stmt = (
+        select(Conversation)
+        .where(*conditions)
+        .order_by(Conversation.updated_at.desc(), Conversation.id.desc())
+        .limit(page_size)
+        .offset((page - 1) * page_size)
+    )
+    convs = (await session.execute(page_stmt)).scalars().all()
+    items = [
+        AdminConversationItem(
+            id=c.id,
+            title=c.title,
+            createdAt=c.created_at.isoformat() if c.created_at else "",
+            updatedAt=c.updated_at.isoformat() if c.updated_at else "",
+            messageCount=c.message_count,
+        )
+        for c in convs
+    ]
+    return AdminConversationsResponse(items=items, total=total)
+
+
+@router.get(
+    "/users/{uid}/conversations/{conversation_id}/messages",
+    response_model=list[AdminMessageItem],
+)
+async def view_user_conversation_messages(
+    uid: str,
+    conversation_id: str,
+    request: Request,
+    _admin: dict = Depends(require_admin),
+    session: AsyncSession = Depends(get_session),
+) -> list[AdminMessageItem]:
+    """Lee los mensajes de una conversación ajena, en modo solo lectura
+    (RF-ADM-08). A diferencia de listar conversaciones, esto expone
+    contenido privado de otra persona: cada lectura exitosa se audita
+    (RNF-ADM-04), sin deduplicar — leer la misma conversación dos veces
+    agrega dos filas.
+    """
+    user = await session.get(User, uid)
+    if user is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Usuario no encontrado.")
+    conv = await session.get(Conversation, conversation_id)
+    if conv is None or conv.user_id != uid:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Conversación no encontrada."
+        )
+
+    result = await session.execute(
+        select(Message)
+        .where(Message.conversation_id == conversation_id)
+        .order_by(Message.created_at, Message.id)
+    )
+    messages = result.scalars().all()
+    _record_audit(
+        session,
+        actor=_admin,
+        target=user,
+        action="view_conversation",
+        before=None,
+        after={"conversationId": conversation_id},
+        request=request,
+    )
+    await session.commit()
+    return [
+        AdminMessageItem(
+            id=m.id,
+            role=m.role,
+            text=m.text,
+            sources=m.sources,
+            createdAt=m.created_at.isoformat() if m.created_at else "",
+        )
+        for m in messages
+    ]

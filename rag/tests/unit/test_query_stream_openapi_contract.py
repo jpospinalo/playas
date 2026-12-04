@@ -27,6 +27,10 @@ _EXPECTED_ROUTES: dict[str, set[str]] = {
     "/api/admin/message-feedback": {"get"},
     "/api/admin/users": {"get", "post"},
     "/api/admin/users/{uid}/password": {"patch"},
+    "/api/admin/users/{uid}/status": {"patch"},
+    "/api/admin/users/{uid}/close-sessions": {"post"},
+    "/api/admin/users/{uid}/conversations": {"get"},
+    "/api/admin/users/{uid}/conversations/{conversation_id}/messages": {"get"},
     "/api/auth/login": {"post"},
     "/api/auth/me": {"get"},
     "/api/auth/register": {"post"},
@@ -55,7 +59,7 @@ def test_route_and_operation_count_matches_expected_contract() -> None:
     assert actual_routes == _EXPECTED_ROUTES
 
     operation_count = sum(len(methods) for methods in paths.values())
-    assert operation_count == 21
+    assert operation_count == 25
 
 
 def test_query_stream_declares_text_event_stream_and_not_json() -> None:

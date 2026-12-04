@@ -28,6 +28,9 @@ _ROLES = {
     "owner": "user",
     "other": "user",
     "admin": "admin",
+    # "super-admin" queda retirado (RNF-ADM-03, rag/docs/REQUIREMENTS.md
+    # §8.3): se conserva esta fila para comprobar que una cuenta así en la
+    # base ya no pasa `require_admin`, no para que tenga acceso.
     "super": "super-admin",
     "demoted": "user",
 }
@@ -457,14 +460,27 @@ async def test_regular_and_demoted_users_cannot_read_global_feedback(
 
 @pytest.mark.anyio
 @pytest.mark.parametrize("path", _GETS)
-@pytest.mark.parametrize("actor", ["admin", "super"])
-async def test_current_administrative_roles_can_read_global_feedback(
-    feedback_api: _FeedbackAPI, path: str, actor: str
+async def test_current_administrative_role_can_read_global_feedback(
+    feedback_api: _FeedbackAPI, path: str
 ) -> None:
     api = feedback_api
-    before = await _snapshot(api)
-    response = await api.client.get(path, headers=api.headers(actor))
+    response = await api.client.get(path, headers=api.headers("admin"))
     assert response.status_code == 200, response.text
     assert {item["userId"] for item in response.json()["items"]} == {"owner", "other"}
     assert response.json()["total"] == 2
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize("path", _GETS)
+async def test_retired_super_admin_role_cannot_read_global_feedback(
+    feedback_api: _FeedbackAPI, path: str
+) -> None:
+    """RNF-ADM-03 — "super-admin" queda retirado: una fila existente con ese
+    rol ya no pasa `require_admin`, aunque siga en la base."""
+    api = feedback_api
+    before = await _snapshot(api)
+    response = await api.client.get(path, headers=api.headers("super"))
+    assert response.status_code == 403, response.text
+    assert response.json()["detail"] == "Acceso denegado."
+    assert await _snapshot(api) == before
     assert await _snapshot(api) == before

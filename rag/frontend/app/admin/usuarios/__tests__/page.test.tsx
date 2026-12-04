@@ -2,7 +2,13 @@ import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import UsuariosPage from "@/app/admin/usuarios/page";
-import { createAdminUser, listAdminUsers, updateAdminUserPassword } from "@/lib/api";
+import {
+	closeAdminUserSessions,
+	createAdminUser,
+	listAdminUsers,
+	setAdminUserStatus,
+	updateAdminUserPassword,
+} from "@/lib/api";
 
 vi.mock("@/components/providers/AuthProvider", () => ({
 	useAuth: () => ({ user: { user_id: "test-user", email: "test@example.test", display_name: null, role: "admin" } }),
@@ -14,6 +20,8 @@ vi.mock("@/lib/api", () => ({
 	listAdminUsers: vi.fn(),
 	createAdminUser: vi.fn(),
 	updateAdminUserPassword: vi.fn(),
+	setAdminUserStatus: vi.fn(),
+	closeAdminUserSessions: vi.fn(),
 }));
 
 const listAdminUsersMock = listAdminUsers as unknown as ReturnType<typeof vi.fn>;
@@ -21,6 +29,12 @@ const createAdminUserMock = createAdminUser as unknown as ReturnType<typeof vi.f
 const updateAdminUserPasswordMock = updateAdminUserPassword as unknown as ReturnType<
 	typeof vi.fn
 >;
+const setAdminUserStatusMock = setAdminUserStatus as unknown as ReturnType<typeof vi.fn>;
+const closeAdminUserSessionsMock = closeAdminUserSessions as unknown as ReturnType<typeof vi.fn>;
+
+function page(items: unknown[], total?: number) {
+	return { items, total: total ?? items.length };
+}
 
 // jsdom implementa `DOMException` en un realm cuyo `Error` no coincide con
 // el `Error` global que usa el resto del módulo bajo prueba: una instancia
@@ -41,7 +55,7 @@ class TimeoutDOMException extends Error {
 describe("app/admin/usuarios — ModalShell, reflow vertical", () => {
 	beforeEach(() => {
 		listAdminUsersMock.mockReset();
-		listAdminUsersMock.mockResolvedValue([]);
+		listAdminUsersMock.mockResolvedValue(page([]));
 	});
 
 	it("el panel de ModalShell tiene un límite de altura relativo al viewport con scroll local", async () => {
@@ -98,7 +112,7 @@ describe("app/admin/usuarios — timeout REST en listar, crear y cambiar contras
 	});
 
 	it("un timeout al crear un usuario muestra el mensaje controlado sin cerrar el modal ni perder los datos del formulario", async () => {
-		listAdminUsersMock.mockResolvedValue([]);
+		listAdminUsersMock.mockResolvedValue(page([]));
 		createAdminUserMock.mockRejectedValue(
 			new DOMException("The operation was aborted due to timeout", "TimeoutError"),
 		);
@@ -128,15 +142,18 @@ describe("app/admin/usuarios — timeout REST en listar, crear y cambiar contras
 	});
 
 	it("un timeout al cambiar la contraseña muestra el mensaje controlado sin cerrar el modal", async () => {
-		listAdminUsersMock.mockResolvedValue([
-			{
-				uid: "u1",
-				email: "usuario@example.com",
-				displayName: null,
-				role: "user",
-				createdAt: "2026-01-01T00:00:00Z",
-			},
-		]);
+		listAdminUsersMock.mockResolvedValue(
+			page([
+				{
+					uid: "u1",
+					email: "usuario@example.com",
+					displayName: null,
+					role: "user",
+					isActive: true,
+					createdAt: "2026-01-01T00:00:00Z",
+				},
+			]),
+		);
 		updateAdminUserPasswordMock.mockRejectedValue(
 			new DOMException("The operation was aborted due to timeout", "TimeoutError"),
 		);
@@ -167,6 +184,7 @@ describe("app/admin/usuarios — nombres accesibles y anuncios locales", () => {
 		email: "usuario@example.com",
 		displayName: null,
 		role: "user",
+		isActive: true,
 		createdAt: "2026-01-01T00:00:00Z",
 	};
 
@@ -174,7 +192,7 @@ describe("app/admin/usuarios — nombres accesibles y anuncios locales", () => {
 		listAdminUsersMock.mockReset();
 		createAdminUserMock.mockReset();
 		updateAdminUserPasswordMock.mockReset();
-		listAdminUsersMock.mockResolvedValue([account]);
+		listAdminUsersMock.mockResolvedValue(page([account]));
 		createAdminUserMock.mockResolvedValue({ ...account, uid: "u2", email: "nueva@example.com" });
 		updateAdminUserPasswordMock.mockResolvedValue(undefined);
 	});
@@ -269,11 +287,195 @@ describe("app/admin/usuarios — nombres accesibles y anuncios locales", () => {
 	});
 
 	it("anuncia el error de carga una vez y conserva disponible Crear usuario", async () => {
+		listAdminUsersMock.mockReset();
 		listAdminUsersMock.mockRejectedValue(new Error("No fue posible cargar los usuarios."));
 		render(<UsuariosPage />);
 		expect(await screen.findByText("Error: No fue posible cargar los usuarios.")).toBeInTheDocument();
 		expect(screen.getAllByRole("alert")).toHaveLength(1);
 		expect(screen.getByRole("alert")).toHaveTextContent("Error: No fue posible cargar los usuarios.");
 		expect(screen.getByRole("button", { name: "Crear usuario" })).toBeEnabled();
+	});
+});
+
+describe("app/admin/usuarios — estado de cuenta y cierre de sesiones (RF-ADM-05/07)", () => {
+	const activeUser = {
+		uid: "u1",
+		email: "activa@example.com",
+		displayName: null,
+		role: "user",
+		isActive: true,
+		createdAt: "2026-01-01T00:00:00Z",
+	};
+	const inactiveUser = {
+		uid: "u2",
+		email: "inactiva@example.com",
+		displayName: null,
+		role: "user",
+		isActive: false,
+		createdAt: "2026-01-02T00:00:00Z",
+	};
+	const adminRow = {
+		uid: "admin-1",
+		email: "admin@example.com",
+		displayName: null,
+		role: "admin",
+		isActive: true,
+		createdAt: "2026-01-03T00:00:00Z",
+	};
+
+	beforeEach(() => {
+		listAdminUsersMock.mockReset();
+		setAdminUserStatusMock.mockReset();
+		closeAdminUserSessionsMock.mockReset();
+		listAdminUsersMock.mockResolvedValue(page([activeUser, inactiveUser, adminRow]));
+	});
+
+	it("cada fila expone un enlace 'Ver conversaciones' hacia RF-ADM-08", async () => {
+		render(<UsuariosPage />);
+		const row = (await screen.findByText(activeUser.email)).closest("tr") as HTMLElement;
+		const link = within(row).getByRole("link", { name: "Ver conversaciones" });
+		expect(link).toHaveAttribute(
+			"href",
+			`/admin/usuarios/${activeUser.uid}/conversaciones?email=${encodeURIComponent(activeUser.email)}`,
+		);
+	});
+
+	it("muestra el estado de cada cuenta y oculta las acciones de estado para la cuenta admin", async () => {
+		render(<UsuariosPage />);
+		const rows = await screen.findAllByRole("row");
+		expect(screen.getAllByText("Activo").length).toBeGreaterThan(0);
+		expect(screen.getByText("Desactivado")).toBeInTheDocument();
+
+		const adminRowEl = rows.find((r) => within(r).queryByText("admin@example.com"));
+		expect(adminRowEl).toBeDefined();
+		expect(within(adminRowEl as HTMLElement).queryByRole("button", { name: "Desactivar" })).toBeNull();
+		expect(within(adminRowEl as HTMLElement).queryByRole("button", { name: "Cerrar sesiones" })).toBeNull();
+	});
+
+	it("desactivar una cuenta pide confirmación, llama a la API y actualiza la fila", async () => {
+		setAdminUserStatusMock.mockResolvedValue({ ...activeUser, isActive: false });
+		const user = userEvent.setup();
+		render(<UsuariosPage />);
+		await screen.findByText(activeUser.email);
+
+		await user.click(screen.getByRole("button", { name: "Desactivar" }));
+		const dialog = screen.getByRole("dialog");
+		expect(dialog).toHaveTextContent(activeUser.email);
+		await user.click(within(dialog).getByRole("button", { name: "Desactivar" }));
+
+		expect(setAdminUserStatusMock).toHaveBeenCalledWith("u1", false, "test-token");
+		expect(await screen.findByText("Cuenta activa@example.com desactivada.")).toBeInTheDocument();
+	});
+
+	it("reactivar una cuenta llama a la API con isActive=true", async () => {
+		setAdminUserStatusMock.mockResolvedValue({ ...inactiveUser, isActive: true });
+		const user = userEvent.setup();
+		render(<UsuariosPage />);
+		await screen.findByText(inactiveUser.email);
+
+		await user.click(screen.getByRole("button", { name: "Reactivar" }));
+		await user.click(screen.getAllByRole("button", { name: "Reactivar" }).at(-1) as HTMLElement);
+
+		expect(setAdminUserStatusMock).toHaveBeenCalledWith("u2", true, "test-token");
+		expect(await screen.findByText("Cuenta inactiva@example.com reactivada.")).toBeInTheDocument();
+	});
+
+	it("cerrar sesiones pide confirmación, llama a la API y no toca la contraseña", async () => {
+		closeAdminUserSessionsMock.mockResolvedValue(undefined);
+		const user = userEvent.setup();
+		render(<UsuariosPage />);
+		await screen.findByText(activeUser.email);
+
+		await user.click(screen.getAllByRole("button", { name: "Cerrar sesiones" })[0]);
+		const dialog = screen.getByRole("dialog");
+		expect(dialog).toHaveTextContent(activeUser.email);
+		await user.click(within(dialog).getByRole("button", { name: "Cerrar sesiones" }));
+
+		expect(closeAdminUserSessionsMock).toHaveBeenCalledWith("u1", "test-token");
+		expect(await screen.findByText(`Sesiones de ${activeUser.email} cerradas.`)).toBeInTheDocument();
+	});
+});
+
+describe("app/admin/usuarios — búsqueda, filtros y paginación (RF-ADM-02)", () => {
+	beforeEach(() => {
+		listAdminUsersMock.mockReset();
+		listAdminUsersMock.mockResolvedValue(page([]));
+	});
+
+	it("pide la lista con page y pageSize por defecto", async () => {
+		render(<UsuariosPage />);
+		await screen.findByText("No hay usuarios registrados.");
+		expect(listAdminUsersMock).toHaveBeenCalledWith(
+			{ page: 1, pageSize: 20, q: undefined, role: undefined, status: undefined },
+			"test-token",
+		);
+	});
+
+	it("la búsqueda se envía con debounce y reinicia la página", async () => {
+		const user = userEvent.setup();
+		render(<UsuariosPage />);
+		await screen.findByText("No hay usuarios registrados.");
+		listAdminUsersMock.mockClear();
+
+		await user.type(screen.getByLabelText("Buscar usuarios"), "maria");
+
+		expect(listAdminUsersMock).not.toHaveBeenCalled();
+		expect(
+			await screen.findByText("Ningún usuario coincide con los filtros."),
+		).toBeInTheDocument();
+		expect(listAdminUsersMock).toHaveBeenCalledWith(
+			{ page: 1, pageSize: 20, q: "maria", role: undefined, status: undefined },
+			"test-token",
+		);
+	});
+
+	it("los filtros de rol y estado se envían al backend", async () => {
+		const user = userEvent.setup();
+		render(<UsuariosPage />);
+		await screen.findByText("No hay usuarios registrados.");
+
+		await user.selectOptions(screen.getByLabelText("Filtrar por rol"), "admin");
+		expect(await screen.findByText("Ningún usuario coincide con los filtros.")).toBeInTheDocument();
+		expect(listAdminUsersMock).toHaveBeenLastCalledWith(
+			{ page: 1, pageSize: 20, q: undefined, role: "admin", status: undefined },
+			"test-token",
+		);
+
+		await user.selectOptions(screen.getByLabelText("Filtrar por estado"), "inactive");
+		expect(listAdminUsersMock).toHaveBeenLastCalledWith(
+			{ page: 1, pageSize: 20, q: undefined, role: "admin", status: "inactive" },
+			"test-token",
+		);
+	});
+
+	it("muestra controles de paginación solo cuando hay más de una página", async () => {
+		listAdminUsersMock.mockResolvedValue(
+			page(
+				[
+					{
+						uid: "u1",
+						email: "u1@example.com",
+						displayName: null,
+						role: "user",
+						isActive: true,
+						createdAt: "2026-01-01T00:00:00Z",
+					},
+				],
+				45,
+			),
+		);
+		const user = userEvent.setup();
+		render(<UsuariosPage />);
+		await screen.findByText("u1@example.com");
+
+		expect(screen.getByText("Página 1 de 3")).toBeInTheDocument();
+		const anterior = screen.getByRole("button", { name: "Anterior" });
+		expect(anterior).toBeDisabled();
+
+		await user.click(screen.getByRole("button", { name: "Siguiente" }));
+		expect(listAdminUsersMock).toHaveBeenLastCalledWith(
+			{ page: 2, pageSize: 20, q: undefined, role: undefined, status: undefined },
+			"test-token",
+		);
 	});
 });

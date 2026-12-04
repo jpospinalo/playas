@@ -59,7 +59,8 @@ from rag.api.routes.admin import create_user, update_user_password
 from rag.api.routes.auth import LoginRequest, RegisterRequest, login, register
 from rag.api.schemas import CreateUserRequest, UpdatePasswordRequest
 
-_ADMIN = {"sub": "admin-1", "role": "admin"}
+_ADMIN = {"sub": "admin-1", "email": "admin-1@example.com", "role": "admin"}
+_FAKE_REQUEST = Request(scope={"type": "http"})
 
 # Engines creados por _fresh_session() en esta ejecución de pytest, pendientes
 # de dispose() — mismo patrón que test_readiness_endpoint.py (A1.4): sin esto,
@@ -323,6 +324,7 @@ async def test_admin_create_user_stores_a_hash_the_user_can_log_in_with() -> Non
                 password="contraseña-sintética-admin-alta",
                 displayName="Creada por admin",
             ),
+            request=_FAKE_REQUEST,
             _admin=_ADMIN,
             session=session,
         )
@@ -354,6 +356,7 @@ async def test_admin_update_password_replaces_the_hash() -> None:
         await update_user_password(
             "user-3",
             UpdatePasswordRequest(password="contraseña-sintética-nueva"),
+            request=_FAKE_REQUEST,
             _admin=_ADMIN,
             session=session,
         )
@@ -372,6 +375,7 @@ async def test_admin_update_password_404s_for_unknown_user() -> None:
             await update_user_password(
                 "no-existe",
                 UpdatePasswordRequest(password="contraseña-sintética-cualquiera"),
+                request=_FAKE_REQUEST,
                 _admin=_ADMIN,
                 session=session,
             )

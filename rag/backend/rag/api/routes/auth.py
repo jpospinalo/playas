@@ -21,6 +21,7 @@ from rag.api.passwords import (
     verify_password_async,
 )
 from rag.api.rate_limit import login_rate_limiter
+from rag.config import JWT_ADMIN_EXPIRE_MINUTES as _ADMIN_EXPIRE_MINUTES
 from rag.config import REGISTER_ENABLED as _REGISTER_ENABLED
 
 logger = logging.getLogger(__name__)
@@ -152,7 +153,12 @@ async def login(
     # registra en el camino de error.
     password_hash_to_check = user.password_hash if user is not None else _DUMMY_PASSWORD_HASH
     password_is_valid = await verify_password_async(payload.password, password_hash_to_check)
-    if user is None or not password_is_valid:
+    # RF-ADM-05 — una cuenta desactivada recibe el mismo 401 genérico que una
+    # contraseña incorrecta; la comprobación de `is_active` va en la MISMA
+    # condición que ya decide el 401 (después de verify_password_async, nunca
+    # antes) para no abrir una vía de temporización que distinga "contraseña
+    # correcta pero cuenta desactivada" de "contraseña incorrecta".
+    if user is None or not password_is_valid or not user.is_active:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Correo o contraseña incorrectos.",
@@ -172,7 +178,8 @@ async def login(
     if needs_rehash(password_hash_to_check):
         await _opportunistically_rehash(user_id, password_hash_to_check, payload.password, session)
 
-    token = create_access_token(user_id, user_email, user_role, session_version)
+    expire_minutes = _ADMIN_EXPIRE_MINUTES if user_role == "admin" else None
+    token = create_access_token(user_id, user_email, user_role, session_version, expire_minutes)
     return TokenResponse(
         access_token=token,
         user_id=user_id,

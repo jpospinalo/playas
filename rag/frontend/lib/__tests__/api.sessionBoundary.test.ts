@@ -12,7 +12,7 @@ async function query(token: string | null) {
 	for await (const event of queryRagStream({ question: "A" }, undefined, token)) void event;
 }
 const operations: Array<[string, (token: string | null) => Promise<unknown>]> = [
-	["list", (token) => listAdminUsers(token)],
+	["list", (token) => listAdminUsers({}, token)],
 	["create", (token) => createAdminUser({ email: "a@example.test", password: "synthetic" }, token)],
 	["password", (token) => updateAdminUserPassword("uid-A", "synthetic", token)],
 	["conversation-feedback", (token) => submitConversationFeedback(conversationFeedback, token)],

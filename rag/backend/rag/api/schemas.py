@@ -250,6 +250,7 @@ class AdminUserItem(BaseModel):
     email: str
     displayName: str | None
     role: str
+    isActive: bool
     createdAt: str = Field(..., description="ISO 8601 timestamp")
 
 
@@ -259,6 +260,11 @@ class AdminUsersResponse(BaseModel):
 
 
 class CreateUserRequest(BaseModel):
+    # extra="forbid": un campo adicional como "role" en el payload (intento
+    # de crear con un rol distinto de "user") responde 422 en vez de
+    # ignorarse en silencio — RF-ADM-03 en rag/docs/REQUIREMENTS.md §8.2.
+    model_config = ConfigDict(extra="forbid")
+
     email: str = Field(..., min_length=3, max_length=320, description="Email del nuevo usuario")
     password: str = Field(
         ..., min_length=8, max_length=1024, description="Contraseña (mínimo 8 caracteres)"
@@ -269,9 +275,38 @@ class CreateUserRequest(BaseModel):
 
 
 class UpdatePasswordRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
     password: str = Field(
         ..., min_length=8, max_length=1024, description="Nueva contraseña (mínimo 8 caracteres)"
     )
+
+
+class UpdateUserStatusRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    isActive: bool = Field(..., description="true reactiva, false desactiva la cuenta")
+
+
+class AdminConversationItem(BaseModel):
+    id: str
+    title: str | None
+    createdAt: str = Field(..., description="ISO 8601 timestamp")
+    updatedAt: str = Field(..., description="ISO 8601 timestamp")
+    messageCount: int
+
+
+class AdminConversationsResponse(BaseModel):
+    items: list[AdminConversationItem]
+    total: int
+
+
+class AdminMessageItem(BaseModel):
+    id: str
+    role: str
+    text: str
+    sources: list | None
+    createdAt: str = Field(..., description="ISO 8601 timestamp")
 
 
 class QueryResponse(BaseModel):

@@ -35,15 +35,23 @@ def _secret() -> str:
 
 
 def create_access_token(
-    user_id: str, email: str, role: str, session_version: str | None = None
+    user_id: str,
+    email: str,
+    role: str,
+    session_version: str | None = None,
+    expire_minutes: int | None = None,
 ) -> str:
-    """Genera un JWT firmado con los datos del usuario."""
+    """Genera un JWT firmado con los datos del usuario.
+
+    ``expire_minutes`` permite una vigencia distinta de la general (p. ej.
+    la cuenta admin usa ``JWT_ADMIN_EXPIRE_MINUTES``, más corta).
+    """
     payload = {
         "sub": user_id,
         "email": email,
         "role": role,
         "iat": datetime.now(UTC),
-        "exp": datetime.now(UTC) + timedelta(minutes=_EXPIRE_MINUTES),
+        "exp": datetime.now(UTC) + timedelta(minutes=expire_minutes or _EXPIRE_MINUTES),
     }
     if session_version is not None:
         payload["sv"] = session_version
@@ -114,6 +122,11 @@ async def get_current_user(
     # Un token anterior a esta función solo es válido mientras la cuenta no haya rotado su versión.
     if user.get("sv") != db_user.session_version:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Sesión expirada.")
+    # Cuenta desactivada por un admin (RF-ADM-05): un token vigente deja de
+    # servir de inmediato, mismo mensaje que la invalidación por versión de
+    # sesión — no se distingue el motivo al cliente.
+    if not db_user.is_active:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Sesión expirada.")
     return {
         **user,
         "email": db_user.email,
@@ -126,9 +139,15 @@ async def get_current_user(
 async def require_admin(
     user: dict = Depends(get_current_user),
 ) -> dict:
-    """Requiere un rol administrativo vigente en la base de datos."""
+    """Requiere el rol admin vigente en la base de datos.
+
+    Una sola cuenta con rol ``admin`` (decidido en
+    ``rag/docs/REQUIREMENTS.md`` §8): ``super-admin`` queda retirado, aunque
+    una fila existente con ese valor todavía pueda estar en la base — ya no
+    pasa este control.
+    """
     role = user["role"]
-    if role not in ("admin", "super-admin"):
+    if role != "admin":
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Acceso denegado.",

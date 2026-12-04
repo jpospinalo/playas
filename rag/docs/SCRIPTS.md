@@ -64,6 +64,37 @@ Las cotas locales son 5 s de espera por bloqueo SQLite/locks PostgreSQL y, para 
 10 s de conexión y 30 s por comando. No son un SLA físico de limpieza. Las
 pruebas temporales SQLite no certifican una migración PostgreSQL desplegada.
 
+## Administración de cuentas
+
+### `scripts/create_admin.py`
+
+Crea, sustituye o restablece la única cuenta con rol `admin`
+(RNF-ADM-05, [`REQUIREMENTS.md`](REQUIREMENTS.md) §8.3). Sin esto no hay forma de dar de alta
+al primer admin: no existe endpoint HTTP ni semilla por variable de entorno
+a propósito. A diferencia de `migrate_message_feedback_unique.py`, reutiliza
+la resolución de `.env`/`DATABASE_URL` de la propia aplicación
+(`rag.api.database`), no una ruta aislada.
+
+Desde `rag/`, con el entorno instalado (`make install`):
+
+```bash
+uv run python -m scripts.create_admin admin@example.com
+```
+
+Pide la nueva contraseña (y su confirmación) por entrada estándar —
+nunca como argumento ni variable de entorno. Según el email:
+
+- Coincide con el admin vigente → solo cambia su contraseña.
+- Coincide con otro usuario existente → lo asciende a `admin`.
+- No existe → lo crea con rol `admin`.
+
+En los dos últimos casos, si había un admin distinto, se degrada a `user` y
+pierde sus sesiones vigentes, en la **misma transacción**: nunca queda cero
+ni dos cuentas admin activas. No repara una base que ya tuviera más de una
+cuenta `admin` por otra vía (p. ej. filas `super-admin` de una instalación
+anterior a este cambio): ese caso se diagnostica por SQL antes de ejecutar
+el comando.
+
 ## SageMaker
 
 ### `scripts/sagemaker-on_start_lifecycle.sh`

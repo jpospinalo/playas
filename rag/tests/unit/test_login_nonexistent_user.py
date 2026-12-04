@@ -230,6 +230,92 @@ async def test_nonexistent_user_and_wrong_password_produce_identical_401(
 
 
 # ---------------------------------------------------------------------------
+# RF-ADM-05 (rag/docs/REQUIREMENTS.md §8.2) — una cuenta desactivada recibe
+# el mismo 401 genérico que una contraseña incorrecta, sin vía de
+# temporización que la distinga.
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.anyio
+async def test_deactivated_user_login_produces_the_same_401_as_wrong_password(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("JWT_SECRET_KEY", "test-secret-with-enough-entropy-for-unit-tests")
+    session_factory = await _fresh_session_factory()
+    async with session_factory() as session:
+        session.add(
+            User(
+                id="user-deactivated",
+                email="desactivado@example.com",
+                password_hash=hash_password("contraseña-correcta-real"),
+                display_name=None,
+                role="user",
+                is_active=False,
+            )
+        )
+        await session.commit()
+
+    async with session_factory() as session:
+        with pytest.raises(HTTPException) as error:
+            await login(
+                LoginRequest(email="desactivado@example.com", password="contraseña-correcta-real"),
+                _fake_request(),
+                session=session,
+            )
+
+    assert error.value.status_code == 401
+    assert error.value.detail == "Correo o contraseña incorrectos."
+
+
+@pytest.mark.anyio
+async def test_deactivated_user_login_still_executes_bcrypt_verification(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """La comprobación de ``is_active`` va DESPUÉS de ``verify_password_async``
+    en la misma condición que decide el 401 (ver ``routes/auth.py::login``):
+    nunca antes, para no abrir una vía de temporización que distinga una
+    cuenta desactivada de una contraseña incorrecta."""
+    monkeypatch.setenv("JWT_SECRET_KEY", "test-secret-with-enough-entropy-for-unit-tests")
+    session_factory = await _fresh_session_factory()
+    async with session_factory() as session:
+        session.add(
+            User(
+                id="user-deactivated-2",
+                email="desactivado-2@example.com",
+                password_hash=hash_password("contraseña-correcta-real"),
+                display_name=None,
+                role="user",
+                is_active=False,
+            )
+        )
+        await session.commit()
+
+    calls: list[tuple[str, str]] = []
+    original_verify_password = passwords_module.verify_password
+
+    def _spy(password: str, hashed: str) -> bool:
+        calls.append((password, hashed))
+        return original_verify_password(password, hashed)
+
+    monkeypatch.setattr(passwords_module, "verify_password", _spy)
+
+    async with session_factory() as session:
+        with pytest.raises(HTTPException):
+            await login(
+                LoginRequest(
+                    email="desactivado-2@example.com", password="contraseña-correcta-real"
+                ),
+                _fake_request(),
+                session=session,
+            )
+
+    assert len(calls) == 1
+    # Contra el hash REAL del usuario (no el sintético): la cuenta existe y
+    # la contraseña es correcta, solo is_active=False decide el 401.
+    assert calls[0][1] != auth_module._DUMMY_PASSWORD_HASH
+
+
+# ---------------------------------------------------------------------------
 # v1.2/C4 — importar routes/auth.py no invoca hash_password().
 # ---------------------------------------------------------------------------
 

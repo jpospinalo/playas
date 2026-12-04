@@ -36,13 +36,15 @@ import uuid as uuid_module
 from unittest.mock import AsyncMock, MagicMock
 
 import pytest
-from fastapi import HTTPException
+from fastapi import HTTPException, Request
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
 from rag.api.models import Base, User
 from rag.api.routes.admin import CreateUserRequest, create_user
 from rag.api.routes.auth import RegisterRequest, register
+
+_FAKE_REQUEST = Request(scope={"type": "http"})
 
 
 @pytest.fixture
@@ -227,7 +229,12 @@ async def test_admin_create_user_masks_concurrent_duplicate_email_as_conflict() 
         email="admin-race@example.com", password="supersecret1", displayName=None
     )
     with pytest.raises(HTTPException) as error:
-        await create_user(payload, {"sub": "admin-1", "role": "admin"}, session)
+        await create_user(
+            payload,
+            request=_FAKE_REQUEST,
+            _admin={"sub": "admin-1", "email": "admin-1@example.com", "role": "admin"},
+            session=session,
+        )
 
     assert error.value.status_code == 409
     assert error.value.detail == "Ese email ya está registrado."
@@ -255,7 +262,12 @@ async def test_admin_create_user_reraises_integrity_error_unrelated_to_email_rac
         displayName=None,
     )
     with pytest.raises(IntegrityError) as error:
-        await create_user(payload, {"sub": "admin-1", "role": "admin"}, session)
+        await create_user(
+            payload,
+            request=_FAKE_REQUEST,
+            _admin={"sub": "admin-1", "email": "admin-1@example.com", "role": "admin"},
+            session=session,
+        )
 
     assert error.value is integrity_error
     session.commit.assert_awaited_once()
@@ -293,6 +305,11 @@ async def test_admin_create_user_reraises_integrity_error_unrelated_to_email_rac
             displayName=None,
         )
         with pytest.raises(IntegrityError):
-            await create_user(payload, {"sub": "admin-1", "role": "admin"}, session)
+            await create_user(
+                payload,
+                request=_FAKE_REQUEST,
+                _admin={"sub": "admin-1", "email": "admin-1@example.com", "role": "admin"},
+                session=session,
+            )
 
     await engine.dispose()

@@ -290,6 +290,9 @@ DATABASE_URL: str = os.getenv("DATABASE_URL", "sqlite+aiosqlite:///./data/atlas.
 # necesidad.
 JWT_ALGORITHM: str = os.getenv("JWT_ALGORITHM", "HS256")
 JWT_EXPIRE_MINUTES: int = int(os.getenv("JWT_EXPIRE_MINUTES", "10080"))  # 7 días
+# Vigencia del token de la cuenta admin: más corta que la de un usuario
+# porque viaja por HTTP sin TLS (RNF-ADM-06 en rag/docs/REQUIREMENTS.md §8.3).
+JWT_ADMIN_EXPIRE_MINUTES: int = int(os.getenv("JWT_ADMIN_EXPIRE_MINUTES", "480"))  # 8 horas
 
 # ── Registro de nuevas cuentas ─────────────────────────────────────────────
 # api/routes/auth.py se importa en main.py después de que algo más ya

@@ -18,12 +18,15 @@ from rag.api.routes.auth import router as auth_router
 
 _CURRENT = "credencial-sintetica-anterior"
 _REPLACEMENT = "credencial-sintetica-nueva"
+# "super-admin" queda retirado (rag/docs/REQUIREMENTS.md §8, RNF-ADM-03): una
+# sola cuenta "admin"; el panel solo actúa sobre cuentas "user".
+# "admin_target" es una segunda fila con rol "admin" (p. ej. un residuo de
+# una instalación anterior), para comprobar que el endpoint rechaza CUALQUIER
+# objetivo no "user", no solo la cuenta del propio actor.
 _ROLES = {
     "user": "user",
     "admin": "admin",
-    "super": "super-admin",
     "admin_target": "admin",
-    "super_target": "super-admin",
 }
 
 
@@ -110,47 +113,53 @@ async def password_api(
 
 
 @pytest.mark.anyio
-async def test_admin_cannot_reset_super_admin_password(
+async def test_admin_cannot_reset_another_admin_password(
     password_api: _PasswordAPI, password_hashes: tuple[str, str]
 ) -> None:
-    response = await password_api.reset("admin", "super_target")
+    """RF-ADM-04 — el panel solo actúa sobre cuentas 'user'; una cuenta admin
+    (la propia u otra) se excluye, aunque no sea el mismo actor."""
+    response = await password_api.reset("admin", "admin_target")
 
     assert response.status_code == 403
     password_api.hash_replacement.assert_not_awaited()
     password_api.commit.assert_not_awaited()
-    assert await password_api.stored_hash("super_target") == password_hashes[0]
-    assert (await password_api.login("super_target", _CURRENT)).status_code == 200
+    assert await password_api.stored_hash("admin_target") == password_hashes[0]
+    assert (await password_api.login("admin_target", _CURRENT)).status_code == 200
 
 
 @pytest.mark.anyio
-@pytest.mark.parametrize(
-    ("actor", "target"),
-    [
-        ("admin", "user"),
-        ("admin", "admin_target"),
-        ("super", "user"),
-        ("super", "admin_target"),
-        ("super", "super_target"),
-    ],
-)
-async def test_allowed_resets_preserve_the_password_and_login_contract(
-    password_api: _PasswordAPI, password_hashes: tuple[str, str], actor: str, target: str
+async def test_admin_cannot_reset_own_password_from_panel(
+    password_api: _PasswordAPI, password_hashes: tuple[str, str]
 ) -> None:
-    response = await password_api.reset(actor, target)
+    """Restablecer la contraseña de la propia cuenta admin se hace con el
+    comando de consola `create-admin` (RNF-ADM-05), no desde el panel."""
+    response = await password_api.reset("admin", "admin")
+
+    assert response.status_code == 403
+    password_api.hash_replacement.assert_not_awaited()
+    password_api.commit.assert_not_awaited()
+    assert await password_api.stored_hash("admin") == password_hashes[0]
+
+
+@pytest.mark.anyio
+async def test_allowed_reset_preserves_the_password_and_login_contract(
+    password_api: _PasswordAPI, password_hashes: tuple[str, str]
+) -> None:
+    response = await password_api.reset("admin", "user")
 
     assert response.status_code == 204
     assert response.content == b""
     password_api.hash_replacement.assert_awaited_once_with(_REPLACEMENT)
     password_api.commit.assert_awaited_once()
-    assert await password_api.stored_hash(target) == password_hashes[1]
-    assert (await password_api.login(target, _REPLACEMENT)).status_code == 200
-    assert (await password_api.login(target, _CURRENT)).status_code == 401
+    assert await password_api.stored_hash("user") == password_hashes[1]
+    assert (await password_api.login("user", _REPLACEMENT)).status_code == 200
+    assert (await password_api.login("user", _CURRENT)).status_code == 401
 
 
 @pytest.mark.anyio
 @pytest.mark.parametrize(
     ("actor", "target", "code"),
-    [(None, "super_target", 401), ("user", "super_target", 403), ("admin", "missing", 404)],
+    [(None, "user", 401), ("user", "user", 403), ("admin", "missing", 404)],
 )
 async def test_reset_preserves_other_rejections(
     password_api: _PasswordAPI, actor: str | None, target: str, code: int

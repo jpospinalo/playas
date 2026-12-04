@@ -21,7 +21,7 @@ Persona con cuenta activa en ATLAS (rol `user` en la tabla `users`) que formula 
 
 - **Precondición:** tiene un JWT válido. Sin sesión, la interfaz solo muestra el modal de autenticación y no permite consultar. **\[V\]** `ChatInterface.tsx`, `get_query_user`.
 - **Cómo obtiene la cuenta:** el registro público está **deshabilitado por defecto** (`REGISTER_ENABLED=false`); en ese caso la cuenta la crea un administrador desde `/api/admin/users`. **\[V\]** `config.py`, `routes/auth.py`.
-- **Fuera del actor:** los roles `admin` y `super-admin` (gestión de usuarios y lectura de feedback) existen en el código pero no se documentan aquí salvo como dependencia.
+- **Fuera del actor:** los roles `admin` y `super-admin` (gestión de usuarios, lectura de feedback y, desde RF-ADM-08, de conversaciones) existen en el código pero no se documentan aquí salvo como dependencia.
 
 Objetivo del actor: obtener una respuesta en español, trazable a fragmentos del corpus, o una abstención explícita cuando no hay evidencia o la pregunta está fuera de alcance.
 
@@ -196,7 +196,7 @@ Las brechas más urgentes son de seguridad de la cuenta: el usuario no puede cam
 
 ## 6. Fuera de alcance
 
-- Funciones de administrador (`/api/admin/*`): la lectura de feedback. La gestión de cuentas ya se especifica en la sección 8.
+- Funciones de administrador (`/api/admin/*`): la lectura de feedback y, desde RF-ADM-08, de conversaciones. La gestión de cuentas ya se especifica en la sección 8.
 - Ingesta del corpus (`ingesta/`), indexación en ChromaDB e infraestructura de vectores.
 - Evaluación offline del RAG (`rag/evaluation/`).
 - Usuarios anónimos: hoy no pueden consultar y este documento no propone habilitarlos.
@@ -220,7 +220,7 @@ El administrador es la persona dueña de la única cuenta con rol `admin`, y ges
 
 **Una sola cuenta de administrador (decidido el 4 de diciembre de 2026).** Por ahora existe una única cuenta con rol `admin`, sin `super-admin`. Se crea y se mantiene solo con un comando de consola (RNF-ADM-05); el panel no crea admins ni asigna roles. El código actual sí distingue `super-admin` \[V\]; ese valor se retira. Tener varios admins queda como pregunta futura en 8.5.
 
-**Alcance.** Solo gestión de cuentas. Quedan fuera la gestión del corpus, la calidad de respuestas, las métricas y la configuración. La lectura de feedback que hoy ya hace el panel se mantiene, pero no se especifica aquí.
+**Alcance.** Gestión de cuentas y, desde esta revisión, lectura de las conversaciones de cualquier usuario (RF-ADM-08): no solo las que tienen feedback, sino todas, en modo solo lectura. Quedan fuera la gestión del corpus, la calidad de respuestas, las métricas y la configuración. La lectura de feedback que hoy ya hace el panel se mantiene, pero no se especifica aquí.
 
 | Aspecto | Estado hoy | Evidencia |
 | --- | --- | --- |
@@ -236,10 +236,11 @@ El administrador es la persona dueña de la única cuenta con rol `admin`, y ges
 | Primer admin | No hay script, comando ni semilla en el repositorio. | \[V\] búsqueda en el repo; \[I\] se hizo a mano en SQL |
 | Auditoría | Ninguna acción de admin se registra (ni tabla ni log). | \[V\] `routes/admin.py` |
 | Correo saliente | No hay SMTP ni SES configurado. | \[V\] búsqueda en `rag/` |
+| Ver conversaciones de un usuario | No existe un listado general: el panel solo lee feedback (mensajes o conversaciones calificados), no las conversaciones completas de alguien sin calificar nada. | \[V\] `routes/admin.py` (solo feedback), `routes/conversations.py` (sin ruta para que un admin vea las de otro usuario) |
 
 ### 8.1 Requerimientos funcionales
 
-Seis requerimientos activos y uno diferido cubren la gestión de cuentas: tres ya existen, uno existe a medias, dos son nuevos y RF-ADM-06 se difiere mientras haya una sola cuenta admin. Estado: **Existe** (se documenta tal cual o con un ajuste menor), **Parcial** (existe y se amplía), **Nuevo**, **Diferido**.
+Siete requerimientos activos y uno diferido cubren la gestión de cuentas y, desde esta revisión, la lectura de conversaciones: tres ya existen, uno existe a medias, tres son nuevos y RF-ADM-06 se difiere mientras haya una sola cuenta admin. Estado: **Existe** (se documenta tal cual o con un ajuste menor), **Parcial** (existe y se amplía), **Nuevo**, **Diferido**.
 
 | ID | Requerimiento | Estado | Prioridad | Relación |
 | --- | --- | --- | --- | --- |
@@ -250,8 +251,9 @@ Seis requerimientos activos y uno diferido cubren la gestión de cuentas: tres y
 | RF-ADM-05 | Desactivar y reactivar una cuenta `user` sin borrar sus datos. Una cuenta desactivada no puede iniciar sesión y sus tokens vigentes dejan de servir de inmediato. | Nuevo \[V\] (no hay campo de estado) | Alta | RP-02, RP-05 |
 | RF-ADM-06 | Asignar o quitar el rol `admin` desde el panel. | Diferido: no aplica con una sola cuenta admin (ver 8.5) | — | — |
 | RF-ADM-07 | Cerrar todas las sesiones de una cuenta `user` sin cambiar su contraseña, por ejemplo ante un equipo perdido. | Nuevo | Media | RP-02 |
+| RF-ADM-08 | Ver todas las conversaciones de cualquier usuario, con sus mensajes, no solo las que tienen feedback; listarlas paginadas y filtrarlas por usuario. Solo lectura: no permite editar, calificar ni eliminar. | Nuevo | Media | RF-10, RP-05 |
 
-Desactivar es distinto de eliminar: la eliminación de cuentas y datos sigue en RP-05 y queda fuera de este alcance. RF-ADM-05 y RF-ADM-07 reutilizan `session_version`, el mismo mecanismo que necesita RP-02 para el logout.
+Desactivar es distinto de eliminar: la eliminación de cuentas y datos sigue en RP-05 y queda fuera de este alcance. RF-ADM-05 y RF-ADM-07 reutilizan `session_version`, el mismo mecanismo que necesita RP-02 para el logout. RF-ADM-08 es el único de los siete que da acceso a contenido de otra persona (no solo a metadatos de su cuenta); por eso su auditoría se trata distinto en RNF-ADM-04.
 
 ### 8.2 Criterios de aceptación
 
@@ -293,6 +295,13 @@ Desactivar es distinto de eliminar: la eliminación de cuentas y datos sigue en 
 
 - Dado un usuario con sesiones abiertas en dos equipos, cuando el admin cierra sus sesiones, entonces ambos tokens reciben 401 y la contraseña no cambia.
 
+**RF-ADM-08 Ver conversaciones**
+
+- Dado un admin que abre el detalle de un usuario, entonces ve todas sus conversaciones ordenadas por fecha más reciente, tengan o no feedback, paginadas igual que RF-ADM-02.
+- Dado que abre una conversación, entonces ve sus mensajes (pregunta y respuesta) en el mismo orden en que los ve el propio usuario, en modo solo lectura: no hay botón para editarla, calificarla ni eliminarla desde el panel.
+- Dado un usuario sin ninguna calificación, entonces sus conversaciones aparecen igual que las de cualquier otro; RF-ADM-08 no depende de que exista feedback.
+- Dado que el admin abre una conversación ajena, entonces la acción queda en la auditoría (RNF-ADM-04) con el id de la conversación y de su dueño, aunque sea una lectura.
+
 ### 8.3 Requerimientos no funcionales
 
 | ID | Requerimiento | Por qué | Prioridad |
@@ -300,7 +309,7 @@ Desactivar es distinto de eliminar: la eliminación de cuentas y datos sigue en 
 | RNF-ADM-01 Autorización en el servidor | Todo endpoint de `/api/admin/*` usa `require_admin`. Ocultar botones en el frontend no cuenta como control. | Con la app compartida, los endpoints admin son alcanzables desde internet; el rol en SQL es la única barrera. \[V\] hoy se cumple. | Alta |
 | RNF-ADM-02 Cuenta admin protegida | Desde el panel no se puede desactivar ni degradar la cuenta admin, ni cerrar sus sesiones, aunque lo intente ella misma; la API responde 409. Cuando el comando de consola la sustituye, crea o promueve la nueva y degrada la anterior en una sola transacción, para que nunca haya cero ni dos admins activos. | Sin admin activo, recuperar el sistema exige entrar a la base de datos. | Alta |
 | RNF-ADM-03 Una sola cuenta admin | Existe como máximo una cuenta con rol `admin`, y el panel solo actúa sobre cuentas `user`. Crear, sustituir o cambiar la contraseña de la cuenta admin se hace solo con el comando de RNF-ADM-05. `super-admin` se retira. | Elimina el riesgo de que un admin tome la cuenta de otro, hoy posible \[V\] `routes/admin.py`. A cambio, si esa persona no está disponible, solo un operador con acceso a la base recupera el acceso. | Alta |
-| RNF-ADM-04 Auditoría | Cada acción admin (crear, desactivar, reactivar, restablecer contraseña, cambiar rol, cerrar sesiones) se guarda en una tabla de solo inserción: quién, a quién, qué acción, valor anterior y nuevo, fecha UTC e IP. Nunca contraseñas ni hashes. Un intento rechazado por permisos también se registra. | Hoy no queda rastro de ninguna acción. \[V\]. | Alta |
+| RNF-ADM-04 Auditoría | Cada acción admin (crear, desactivar, reactivar, restablecer contraseña, cambiar rol, cerrar sesiones) y cada lectura de una conversación ajena (RF-ADM-08) se guarda en una tabla de solo inserción: quién, a quién (o de quién es la conversación), qué acción, valor anterior y nuevo, fecha UTC e IP. Nunca contraseñas, hashes ni el contenido de la conversación. Un intento rechazado por permisos también se registra. | Hoy no queda rastro de ninguna acción. \[V\]. Leer una conversación ajena es distinto de listar cuentas: expone contenido de otra persona, no solo sus metadatos. | Alta |
 | RNF-ADM-05 Creación del primer admin | Un comando de consola (por ejemplo `make create-admin` en `rag/`) que el operador ejecuta con acceso a la base. Crea la cuenta admin, restablece su contraseña o la sustituye por la de otra persona (la anterior pasa a `user`). Pide la contraseña por entrada estándar (no como argumento) y nunca deja dos admins activos. No hay endpoint HTTP ni semilla automática por variable de entorno. | Hoy no hay mecanismo en el repo \[V\]; un endpoint de arranque abierto sería la vía de ataque más fácil. | Alta |
 | RNF-ADM-06 Sesiones de admin | Vigencia del token de admin más corta que la de usuario (propuesta: 8 h frente a 7 días), y desactivar o cambiar rol rota `session_version`. | Un token admin robado vale 7 días y viaja por HTTP (RP-04). | Media |
 | RNF-ADM-07 Contraseñas | Mismo hashing de `api/passwords.py` y misma política mínima (8 caracteres) que el resto. El panel nunca muestra ni registra la contraseña después de enviarla. | Coherencia con RF-01 y RF-02. \[V\] hoy usa el mismo servicio. | Alta |
@@ -316,7 +325,7 @@ La misma aplicación es la opción adecuada para ATLAS: ya está construida en b
 | Aspecto | Misma aplicación (decidido) | Consola aparte |
 | --- | --- | --- |
 | Qué existe hoy | Panel `/admin`, endpoints `/api/admin/*` y `require_admin` ya en producción. \[V\] | Nada; habría que construirla desde cero. |
-| Esfuerzo | Agregar 2 requerimientos nuevos, ampliar 1 y escribir el comando de consola. | Nueva app, nueva autenticación o integración con la existente, nuevas pruebas. |
+| Esfuerzo | Agregar 3 requerimientos nuevos, ampliar 1 y escribir el comando de consola. | Nueva app, nueva autenticación o integración con la existente, nuevas pruebas. |
 | Infraestructura y costo | Ninguna pieza nueva en AWS. | Otro servicio en ECS (o ejecución desde el bastión), su Terraform y su despliegue. |
 | Superficie de ataque | Los endpoints admin quedan en el mismo ALB público que la app; los protege solo el JWT y el rol. | Puede quedar en red privada, accesible solo por VPN o bastión (ya existe `ADMIN_SSH_CIDR` \[V\]). |
 | Robo de credenciales | Un token o contraseña de admin robado da acceso total desde cualquier lugar, y hoy viaja por HTTP. | El atacante necesita además acceso a la red privada. |
@@ -341,6 +350,8 @@ Mitigaciones que convierten el riesgo de la opción decidida en aceptable, de ma
 - [ ] A futuro, ¿harán falta varios admins? Entonces vuelve RF-ADM-06 (asignar el rol desde el panel), RNF-ADM-02 pasa a impedir que queden cero admins activos y RNF-ADM-03 a impedir que un admin cambie la contraseña de otro.
 - [ ] ¿Cómo se creó el admin que existe hoy en producción, y con qué rol? Si alguna cuenta tiene `super-admin`, hay que pasarla a `admin` al retirar ese rol.
 - [ ] ¿Se necesita eliminar cuentas además de desactivarlas? Depende de RP-05 y de la Ley 1581 de 2012.
+- [ ] RF-ADM-08: ¿el admin necesita un motivo documentado (ticket de soporte, solicitud del propio usuario) para abrir una conversación ajena, o basta con tener el rol? Es contenido privado de otra persona, no solo metadatos de su cuenta; afecta la Ley 1581 de 2012 y la confianza de quien usa ATLAS.
+- [ ] RF-ADM-08: ¿se avisa al usuario (en la interfaz o por correo, si llega a existir) cuando un admin abre una de sus conversaciones, o la auditoría (RNF-ADM-04) queda solo para revisión interna?
 - [ ] ¿La contraseña inicial y la restablecida la define el admin y la comunica por fuera (como hoy), o se exige cambiarla al primer inicio? Lo segundo depende de RP-01.
 - [ ] ¿Se enviarán correos (bienvenida, aviso de restablecimiento)? Hoy no hay servicio de correo.
 - [ ] ¿Quién puede consultar la auditoría, desde dónde (pantalla o solo SQL) y cuánto tiempo se conserva?

@@ -70,6 +70,12 @@ def _ensure_user_columns(connection: Connection) -> None:
             if postgresql
             else "ALTER TABLE users ADD COLUMN user_type VARCHAR"
         )
+    if "is_active" not in columns:
+        connection.exec_driver_sql(
+            "ALTER TABLE users ADD COLUMN IF NOT EXISTS is_active BOOLEAN NOT NULL DEFAULT TRUE"
+            if postgresql
+            else "ALTER TABLE users ADD COLUMN is_active BOOLEAN NOT NULL DEFAULT 1"
+        )
 
 
 def _ensure_assistant_reply_index(connection: Connection) -> None:

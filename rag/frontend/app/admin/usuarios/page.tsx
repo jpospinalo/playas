@@ -2,15 +2,37 @@
 
 import { useAuth } from "@/components/providers/AuthProvider";
 import { getTokenForUser } from "@/lib/auth";
+import Link from "next/link";
 import { useCallback, useEffect, useId, useState } from "react";
 import {
   type AdminUserRow,
+  closeAdminUserSessions,
   createAdminUser,
   listAdminUsers,
+  setAdminUserStatus,
   updateAdminUserPassword,
 } from "@/lib/api";
 import { useDialog } from "@/components/common/useDialog";
 import { restErrorMessage } from "@/lib/httpTimeout";
+
+const PAGE_SIZE = 20;
+const SEARCH_DEBOUNCE_MS = 300;
+
+const STATUS_STYLES: Record<string, string> = {
+  active: "bg-accent-soft text-accent border-accent/20",
+  inactive: "bg-surface text-subtle border-border",
+};
+
+function StatusBadge({ isActive }: { isActive: boolean }) {
+  const style = STATUS_STYLES[isActive ? "active" : "inactive"];
+  return (
+    <span
+      className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-medium ${style}`}
+    >
+      {isActive ? "Activo" : "Desactivado"}
+    </span>
+  );
+}
 
 const ROLE_STYLES: Record<string, string> = {
   "super-admin": "bg-foreground/8 text-foreground border-foreground/15",
@@ -53,26 +75,53 @@ export default function UsuariosPage() {
   const { user } = useAuth();
   const userId = user?.user_id ?? "";
   const [users, setUsers] = useState<AdminUserRow[]>([]);
+  const [total, setTotal] = useState(0);
+  const [page, setPage] = useState(1);
+  const [searchInput, setSearchInput] = useState("");
+  const [q, setQ] = useState("");
+  const [roleFilter, setRoleFilter] = useState("");
+  const [statusFilter, setStatusFilter] = useState<"" | "active" | "inactive">("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [banner, setBanner] = useState<string | null>(null);
   const [createOpen, setCreateOpen] = useState(false);
   const [pwdTarget, setPwdTarget] = useState<AdminUserRow | null>(null);
+  const [statusTarget, setStatusTarget] = useState<AdminUserRow | null>(null);
+  const [sessionsTarget, setSessionsTarget] = useState<AdminUserRow | null>(null);
+
+  // Debounce de la búsqueda: reinicia a la página 1 al cambiar cualquier filtro.
+  useEffect(() => {
+    const id = setTimeout(() => {
+      setQ(searchInput.trim());
+      setPage(1);
+    }, SEARCH_DEBOUNCE_MS);
+    return () => clearTimeout(id);
+  }, [searchInput]);
 
   const refresh = useCallback(async () => {
     try {
-      const items = await listAdminUsers(getTokenForUser(userId));
-      setUsers(items);
+      const data = await listAdminUsers(
+        {
+          page,
+          pageSize: PAGE_SIZE,
+          q: q || undefined,
+          role: roleFilter || undefined,
+          status: statusFilter || undefined,
+        },
+        getTokenForUser(userId),
+      );
+      setUsers(data.items);
+      setTotal(data.total);
       setError(null);
     } catch (e) {
       setError(restErrorMessage(e, "Error desconocido"));
     } finally {
       setLoading(false);
     }
-  }, [userId]);
+  }, [userId, page, q, roleFilter, statusFilter]);
 
   useEffect(() => {
-    // Sincroniza la lista con la API al entrar o cambiar de usuario, conservando el estado de error y carga.
+    // Sincroniza la lista con la API al entrar, cambiar de usuario o de filtros, conservando el estado de error y carga.
     // eslint-disable-next-line react-hooks/set-state-in-effect
     refresh();
   }, [refresh]);
@@ -81,6 +130,8 @@ export default function UsuariosPage() {
     setBanner(msg);
     setTimeout(() => setBanner(null), 4000);
   }
+
+  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
 
   return (
     <div className="max-w-4xl space-y-6">
@@ -92,7 +143,7 @@ export default function UsuariosPage() {
           <p className="mt-1.5 text-sm text-muted">
             {loading
               ? "Cargando…"
-              : `${users.length} usuario${users.length !== 1 ? "s" : ""} registrado${users.length !== 1 ? "s" : ""}`}
+              : `${total} usuario${total !== 1 ? "s" : ""} registrado${total !== 1 ? "s" : ""}`}
           </p>
           <p className="mt-1 text-xs text-subtle">
             Los roles se asignan manualmente desde la consola de administración.
@@ -121,6 +172,43 @@ export default function UsuariosPage() {
         </button>
       </div>
 
+      <div className="flex flex-wrap items-center gap-2">
+        <input
+          type="search"
+          value={searchInput}
+          onChange={(e) => setSearchInput(e.target.value)}
+          placeholder="Buscar por email o nombre…"
+          aria-label="Buscar usuarios"
+          className="min-w-[14rem] flex-1 rounded-full border border-border bg-surface px-4 py-2 text-sm text-foreground transition-[border-color,box-shadow] duration-150 focus:border-accent focus:outline-none focus:shadow-[0_0_0_3px_var(--accent-soft)]"
+        />
+        <select
+          value={roleFilter}
+          onChange={(e) => {
+            setRoleFilter(e.target.value);
+            setPage(1);
+          }}
+          aria-label="Filtrar por rol"
+          className="rounded-full border border-border bg-surface px-3.5 py-2 text-xs text-foreground focus:border-accent focus:outline-none focus:shadow-[0_0_0_3px_var(--accent-soft)]"
+        >
+          <option value="">Todos los roles</option>
+          <option value="user">Usuario</option>
+          <option value="admin">Administrador</option>
+        </select>
+        <select
+          value={statusFilter}
+          onChange={(e) => {
+            setStatusFilter(e.target.value as "" | "active" | "inactive");
+            setPage(1);
+          }}
+          aria-label="Filtrar por estado"
+          className="rounded-full border border-border bg-surface px-3.5 py-2 text-xs text-foreground focus:border-accent focus:outline-none focus:shadow-[0_0_0_3px_var(--accent-soft)]"
+        >
+          <option value="">Todos los estados</option>
+          <option value="active">Activas</option>
+          <option value="inactive">Desactivadas</option>
+        </select>
+      </div>
+
       {banner ? (
         <div role="status" className="rounded-full border border-accent/30 bg-accent-soft px-4 py-2 text-sm text-accent">
           {banner}
@@ -137,7 +225,9 @@ export default function UsuariosPage() {
         </div>
       ) : users.length === 0 ? (
         <div className="rounded-2xl border border-border bg-elevated/40 p-8 text-center text-sm text-muted">
-          No hay usuarios registrados.
+          {q || roleFilter || statusFilter
+            ? "Ningún usuario coincide con los filtros."
+            : "No hay usuarios registrados."}
         </div>
       ) : (
         <div className="overflow-hidden rounded-2xl border border-border bg-elevated/40 backdrop-blur-sm">
@@ -149,6 +239,7 @@ export default function UsuariosPage() {
                   <th scope="col" className="px-4 py-3 text-left text-[11px] font-medium text-subtle">Email</th>
                   <th scope="col" className="px-4 py-3 text-left text-[11px] font-medium text-subtle">Nombre</th>
                   <th scope="col" className="px-4 py-3 text-left text-[11px] font-medium text-subtle">Rol</th>
+                  <th scope="col" className="px-4 py-3 text-left text-[11px] font-medium text-subtle">Estado</th>
                   <th scope="col" className="px-4 py-3 text-left text-[11px] font-medium text-subtle">Registro</th>
                   <th scope="col" className="px-4 py-3 text-right text-[11px] font-medium text-subtle">Acciones</th>
                 </tr>
@@ -165,17 +256,50 @@ export default function UsuariosPage() {
                     <td className="px-4 py-3">
                       <RoleBadge role={u.role} />
                     </td>
+                    <td className="px-4 py-3">
+                      <StatusBadge isActive={u.isActive} />
+                    </td>
                     <td className="whitespace-nowrap px-4 py-3 text-xs text-muted tabular-nums">
                       {formatDate(u.createdAt)}
                     </td>
                     <td className="whitespace-nowrap px-4 py-3 text-right">
-                      <button
-                        type="button"
-                        onClick={() => setPwdTarget(u)}
-                        className="rounded-full border border-border px-3 py-1 text-xs text-muted transition-colors hover:bg-elevated hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-                      >
-                        Cambiar contraseña
-                      </button>
+                      <div className="flex justify-end gap-1.5">
+                        <Link
+                          href={`/admin/usuarios/${u.uid}/conversaciones?email=${encodeURIComponent(u.email)}`}
+                          className="rounded-full border border-border px-3 py-1 text-xs text-muted transition-colors hover:bg-elevated hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                        >
+                          Ver conversaciones
+                        </Link>
+                        <button
+                          type="button"
+                          onClick={() => setPwdTarget(u)}
+                          className="rounded-full border border-border px-3 py-1 text-xs text-muted transition-colors hover:bg-elevated hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                        >
+                          Cambiar contraseña
+                        </button>
+                        {u.role === "user" ? (
+                          <>
+                            <button
+                              type="button"
+                              onClick={() => setSessionsTarget(u)}
+                              className="rounded-full border border-border px-3 py-1 text-xs text-muted transition-colors hover:bg-elevated hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                            >
+                              Cerrar sesiones
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setStatusTarget(u)}
+                              className={`rounded-full border px-3 py-1 text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
+                                u.isActive
+                                  ? "border-danger/30 text-danger hover:bg-danger-bg"
+                                  : "border-border text-muted hover:bg-elevated hover:text-foreground"
+                              }`}
+                            >
+                              {u.isActive ? "Desactivar" : "Reactivar"}
+                            </button>
+                          </>
+                        ) : null}
+                      </div>
                     </td>
                   </tr>
                 ))}
@@ -185,13 +309,66 @@ export default function UsuariosPage() {
         </div>
       )}
 
+      {!loading && !error && total > PAGE_SIZE ? (
+        <div className="flex items-center justify-between text-xs text-muted">
+          <span>
+            Página {page} de {totalPages}
+          </span>
+          <div className="flex gap-2">
+            <button
+              type="button"
+              onClick={() => setPage((p) => Math.max(1, p - 1))}
+              disabled={page <= 1}
+              className="rounded-full border border-border px-3 py-1.5 text-xs text-muted transition-colors hover:bg-elevated hover:text-foreground disabled:cursor-not-allowed disabled:opacity-45 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+            >
+              Anterior
+            </button>
+            <button
+              type="button"
+              onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+              disabled={page >= totalPages}
+              className="rounded-full border border-border px-3 py-1.5 text-xs text-muted transition-colors hover:bg-elevated hover:text-foreground disabled:cursor-not-allowed disabled:opacity-45 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+            >
+              Siguiente
+            </button>
+          </div>
+        </div>
+      ) : null}
+
       {createOpen ? (
         <CreateUserModal
           onClose={() => setCreateOpen(false)}
           onCreated={(u) => {
-            setUsers((prev) => [u, ...prev]);
             setCreateOpen(false);
             showBanner(`Usuario ${u.email} creado.`);
+            refresh();
+          }}
+        />
+      ) : null}
+
+      {statusTarget ? (
+        <StatusConfirmModal
+          target={statusTarget}
+          onClose={() => setStatusTarget(null)}
+          onUpdated={(updated) => {
+            const wasActive = statusTarget.isActive;
+            setStatusTarget(null);
+            setUsers((prev) => prev.map((u) => (u.uid === updated.uid ? updated : u)));
+            showBanner(
+              wasActive ? `Cuenta ${updated.email} desactivada.` : `Cuenta ${updated.email} reactivada.`,
+            );
+          }}
+        />
+      ) : null}
+
+      {sessionsTarget ? (
+        <CloseSessionsModal
+          target={sessionsTarget}
+          onClose={() => setSessionsTarget(null)}
+          onClosed={() => {
+            const email = sessionsTarget.email;
+            setSessionsTarget(null);
+            showBanner(`Sesiones de ${email} cerradas.`);
           }}
         />
       ) : null}
@@ -500,6 +677,152 @@ function ChangePasswordModal({
           </button>
         </div>
       </form>
+    </ModalShell>
+  );
+}
+
+function StatusConfirmModal({
+  target,
+  onClose,
+  onUpdated,
+}: {
+  target: AdminUserRow;
+  onClose: () => void;
+  onUpdated: (u: AdminUserRow) => void;
+}) {
+  const { user } = useAuth();
+  const [submitting, setSubmitting] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const { panelRef, titleId } = useDialog({ open: true, onClose, closeBlocked: submitting });
+  const willDeactivate = target.isActive;
+
+  async function handleConfirm() {
+    setErr(null);
+    setSubmitting(true);
+    try {
+      const updated = await setAdminUserStatus(
+        target.uid,
+        !willDeactivate,
+        getTokenForUser(user?.user_id ?? ""),
+      );
+      onUpdated(updated);
+    } catch (ex) {
+      setErr(restErrorMessage(ex, "Error desconocido"));
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  return (
+    <ModalShell onClose={onClose} panelRef={panelRef} titleId={titleId} closeBlocked={submitting}>
+      <h2 id={titleId} className="text-lg font-medium text-foreground">
+        {willDeactivate ? "Desactivar cuenta" : "Reactivar cuenta"}
+      </h2>
+      <p className="mt-1.5 text-xs text-muted">
+        {willDeactivate ? (
+          <>
+            La cuenta <span className="font-mono text-foreground">{target.email}</span> no podrá
+            iniciar sesión y sus sesiones vigentes dejarán de servir de inmediato.
+          </>
+        ) : (
+          <>
+            La cuenta <span className="font-mono text-foreground">{target.email}</span> podrá
+            volver a iniciar sesión con su contraseña actual.
+          </>
+        )}
+      </p>
+
+      {err ? (
+        <div role="alert" className="mt-3.5 rounded-2xl border border-danger/30 bg-danger-bg px-3.5 py-2.5 text-xs text-danger">
+          {err}
+        </div>
+      ) : null}
+
+      <div className="mt-5 flex justify-end gap-2">
+        <button
+          type="button"
+          onClick={onClose}
+          disabled={submitting}
+          className="rounded-full px-4 py-2 text-xs font-medium text-muted transition-colors hover:bg-surface hover:text-foreground disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-elevated"
+        >
+          Cancelar
+        </button>
+        <button
+          type="button"
+          onClick={handleConfirm}
+          disabled={submitting}
+          className={`rounded-full px-4 py-2 text-xs font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-45 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-elevated ${
+            willDeactivate
+              ? "bg-danger text-surface hover:opacity-90"
+              : "bg-accent text-accent-fg hover:bg-accent-hover"
+          }`}
+        >
+          {submitting ? "Aplicando…" : willDeactivate ? "Desactivar" : "Reactivar"}
+        </button>
+      </div>
+    </ModalShell>
+  );
+}
+
+function CloseSessionsModal({
+  target,
+  onClose,
+  onClosed,
+}: {
+  target: AdminUserRow;
+  onClose: () => void;
+  onClosed: () => void;
+}) {
+  const { user } = useAuth();
+  const [submitting, setSubmitting] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const { panelRef, titleId } = useDialog({ open: true, onClose, closeBlocked: submitting });
+
+  async function handleConfirm() {
+    setErr(null);
+    setSubmitting(true);
+    try {
+      await closeAdminUserSessions(target.uid, getTokenForUser(user?.user_id ?? ""));
+      onClosed();
+    } catch (ex) {
+      setErr(restErrorMessage(ex, "Error desconocido"));
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  return (
+    <ModalShell onClose={onClose} panelRef={panelRef} titleId={titleId} closeBlocked={submitting}>
+      <h2 id={titleId} className="text-lg font-medium text-foreground">Cerrar sesiones</h2>
+      <p className="mt-1.5 text-xs text-muted">
+        Todas las sesiones vigentes de <span className="font-mono text-foreground">{target.email}</span>{" "}
+        dejarán de servir de inmediato. Su contraseña no cambia.
+      </p>
+
+      {err ? (
+        <div role="alert" className="mt-3.5 rounded-2xl border border-danger/30 bg-danger-bg px-3.5 py-2.5 text-xs text-danger">
+          {err}
+        </div>
+      ) : null}
+
+      <div className="mt-5 flex justify-end gap-2">
+        <button
+          type="button"
+          onClick={onClose}
+          disabled={submitting}
+          className="rounded-full px-4 py-2 text-xs font-medium text-muted transition-colors hover:bg-surface hover:text-foreground disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-elevated"
+        >
+          Cancelar
+        </button>
+        <button
+          type="button"
+          onClick={handleConfirm}
+          disabled={submitting}
+          className="rounded-full bg-accent px-4 py-2 text-xs font-medium text-accent-fg transition-colors hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-45 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-elevated"
+        >
+          {submitting ? "Cerrando…" : "Cerrar sesiones"}
+        </button>
+      </div>
     </ModalShell>
   );
 }
