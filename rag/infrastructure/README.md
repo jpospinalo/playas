@@ -35,7 +35,8 @@ proveedor sigue el orden OpenAI, OpenRouter y Gemini según las claves presentes
 
 En AWS Academy, configurar las credenciales de la sesión de laboratorio y
 usar el rol `LabRole` para los flujos que lo requieran. La ejecución de la
-tarea backend usa el rol dedicado configurado en `backend_execution_role_arn`.
+tarea backend usa el rol dedicado configurado en `backend_execution_role_arn`
+salvo la opción explícita para la [cuenta Academy](#referencias-de-secretos-de-ecs).
 El [README de infraestructura vectorial](../../vector-infraestructura/README.md#requisitos-previos)
 describe cómo cargar las credenciales y preparar el par de claves.
 
@@ -207,7 +208,14 @@ asignaciones escalares literales.
 | `postgres_secret_arn`, `postgres_secret_version_id` | Un secreto JSON y su versión exacta con `POSTGRES_PASSWORD` y `DATABASE_URL`. La URL usa `postgresql+asyncpg`, usuario y base `atlas`, y `localhost:5432`. Escapar caracteres reservados de la contraseña en la URL. |
 | `jwt_secret_arn` | Un secreto de texto con la clave de firma vigente. |
 | `openai_api_key_secret_arn`, `openrouter_api_key_secret_arn`, `google_api_key_secret_arn` | Un secreto de texto por proveedor configurado. Se requiere al menos uno. |
-| `backend_execution_role_arn` | Rol de ejecución del backend, diferente de `LabRole`. Debe conservar acceso a ECR y a logs y poder leer solo los ARN base necesarios. Para una clave KMS administrada por el equipo, autorizar también el descifrado acotado. |
+| `backend_execution_role_arn` | ARN del rol de ejecución del backend. Debe acceder a ECR y logs, y leer las referencias necesarias. Para una clave KMS administrada por el equipo, autorizar el descifrado acotado. Por defecto se exige un rol dedicado. |
+| `academy_lab_account_id` | ID de la cuenta AWS Academy acreditada. Al declararlo, el lanzador y Terraform exigen `arn:aws:iam::<esa-cuenta>:role/LabRole` como rol de ejecución. La cuenta debe coincidir con la sesión que despliega. Por defecto la excepción queda desactivada. |
+
+En Academy, fijar ambas variables en `terraform.tfvars` con el ID del
+laboratorio vigente. El backend conserva `LabRole` como rol de tarea para
+EFS con IAM. Si comparte el rol de ejecución, las cargas que usan ese rol
+comparten sus permisos sobre las referencias. Usar secretos sintéticos para
+el ensayo aislado de arranque.
 
 Confirmar `iam:PassRole` para el ejecutor, la plataforma Fargate compatible con
 campos JSON y la conectividad con Secrets Manager. El rol de aplicación conserva
@@ -229,7 +237,7 @@ referencias, el rol, los modelos explícitos y el digest de PostgreSQL si
 está fijado en el `terraform.tfvars` local.
 El bastion instala solo esa proyección en su `terraform.tfvars` y el paso
 vectorial añade los endpoints del entorno. Los lanzadores administrados
-rechazan `TF_VAR_*` para referencias o roles. Para los modelos y el digest
+rechazan `TF_VAR_*` para referencias, roles o la cuenta Academy. Para los modelos y el digest
 de PostgreSQL, una asignación en el archivo tiene prioridad sobre `TF_VAR_*`,
 incluso cuando fija `null`. En ausencia de la asignación, el bastion transporta
 el valor literal de `TF_VAR_*`. Para una entrega nueva, el lanzador rechaza

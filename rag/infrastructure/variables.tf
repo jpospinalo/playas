@@ -83,9 +83,20 @@ variable "frontend_image_digest" {
 # ── Referencias de secretos ECS ─────────────────────────────────────────────────────────────
 
 variable "backend_execution_role_arn" {
-  description = "ARN del rol de ejecución del backend, distinto de LabRole"
+  description = "ARN del rol de ejecución del backend. LabRole requiere declarar la cuenta Academy."
   type        = string
   default     = null
+}
+
+variable "academy_lab_account_id" {
+  description = "ID de la cuenta Academy acreditada para usar LabRole como rol de ejecución del backend"
+  type        = string
+  default     = null
+
+  validation {
+    condition     = var.academy_lab_account_id == null || can(regex("^[0-9]{12}$", var.academy_lab_account_id))
+    error_message = "academy_lab_account_id debe ser null o un ID de cuenta de 12 dígitos."
+  }
 }
 
 variable "postgres_secret_arn" {

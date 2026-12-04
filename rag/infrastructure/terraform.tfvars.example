@@ -3,6 +3,8 @@
 
 # ── Referencias preaprovisionadas para la tarea backend ────────────────────────
 # backend_execution_role_arn  = "arn:aws:iam::000000000000:role/AtlasBackendExecution"
+# Solo en AWS Academy, declara el ID confirmado y usa el ARN explícito de LabRole arriba.
+# academy_lab_account_id      = "000000000000"
 # postgres_secret_arn         = "arn:aws:secretsmanager:us-east-1:000000000000:secret:atlas/postgres-XXXXXX"
 # postgres_secret_version_id  = "00000000-0000-0000-0000-000000000000"
 # jwt_secret_arn              = "arn:aws:secretsmanager:us-east-1:000000000000:secret:atlas/jwt-XXXXXX"

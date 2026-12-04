@@ -87,10 +87,20 @@ resource "aws_ecs_task_definition" "app" {
     precondition {
       condition = (
         can(regex("^arn:aws:iam::[0-9]{12}:role/[A-Za-z0-9/+=,.@_-]+$", var.backend_execution_role_arn)) &&
-        var.backend_execution_role_arn != data.aws_iam_role.lab.arn &&
-        try(split(":", var.backend_execution_role_arn)[4] == data.aws_caller_identity.current.account_id, false)
+        try(split(":", var.backend_execution_role_arn)[4] == data.aws_caller_identity.current.account_id, false) &&
+        (
+          var.academy_lab_account_id == null
+          ? (
+            try(!endswith(var.backend_execution_role_arn, "/LabRole"), false) &&
+            var.backend_execution_role_arn != data.aws_iam_role.lab.arn
+          )
+          : (
+            var.backend_execution_role_arn == "arn:aws:iam::${var.academy_lab_account_id}:role/LabRole" &&
+            var.backend_execution_role_arn == data.aws_iam_role.lab.arn
+          )
+        )
       )
-      error_message = "La tarea backend requiere un rol de ejecución específico distinto de LabRole."
+      error_message = "El backend requiere un rol de ejecución dedicado de la cuenta activa, o el LabRole exacto de la cuenta Academy declarada."
     }
 
     precondition {

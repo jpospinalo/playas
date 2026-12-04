@@ -592,6 +592,43 @@ printf '%s: digest: %s size: 100\n' "${2##*:}" "$digest"
                 self.assertEqual(packed.stdout, "")
         self.assertEqual(self.calls(), [])
 
+    def test_academy_lab_role_requires_the_declared_account_through_transport(self):
+        local = self.work / "terraform.tfvars"
+        remote = self.work / "remote.tfvars"
+        profile = ECS_REFERENCE_FIXTURE.replace("AtlasExecution", "LabRole")
+        academy = 'academy_lab_account_id = "123456789012"\n'
+        local.write_text(profile + academy)
+
+        packed = self.ecs_secret_refs("pack", local)
+        self.assertEqual(packed.returncode, 0, packed.stderr)
+        account, payload = packed.stdout.split()
+        self.assertEqual(account, "123456789012")
+        installed = self.ecs_secret_refs("install", remote, ECS_REFERENCES_B64=payload)
+        self.assertEqual(installed.returncode, 0, installed.stderr)
+        self.assertIn(academy, remote.read_text())
+        self.assertEqual(self.ecs_secret_refs("check", remote).stdout.strip(), account)
+
+        for invalid in (
+            profile,
+            profile + academy.replace("123456789012", "999999999999"),
+            profile + "academy_lab_account_id = true\n",
+            profile.replace("role/LabRole", "role/path/LabRole") + academy,
+            profile.replace("LabRole", "AtlasExecution") + academy,
+            profile.replace("123456789012:secret:atlas/jwt", "999999999999:secret:atlas/jwt") + academy,
+        ):
+            with self.subTest(profile=invalid):
+                local.write_text(invalid)
+                self.assertNotEqual(self.ecs_secret_refs("pack", local).returncode, 0)
+
+        local.write_text(profile)
+        override = self.ecs_secret_refs("pack", local, TF_VAR_academy_lab_account_id="123456789012")
+        self.assertNotEqual(override.returncode, 0)
+        unscoped_payload = base64.b64encode(profile.encode()).decode()
+        unscoped = self.work / "unscoped.tfvars"
+        result = self.ecs_secret_refs("install", unscoped, ECS_REFERENCES_B64=unscoped_payload)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertFalse(unscoped.exists())
+
     def test_ecs_reference_profile_rejects_invalid_inputs_without_disclosure(self):
         path = self.work / "terraform.tfvars"
         profile = ECS_REFERENCE_FIXTURE
