@@ -13,7 +13,7 @@
 #   - AWS CLI configurado (usa las credenciales de sesión del Learner Lab)
 #   - Git y Python >= 3.11; corpus limpio y HEAD publicado antes de modificar AWS
 #   - Key pair "vockey" ya creado en EC2 y el archivo vockey.pem disponible localmente
-#   - rag/.env con OPENAI_API_KEY configurada (se usa para el paso 2 del README)
+#   - Referencias de ECS en rag/infrastructure/terraform.tfvars salvo BOOTSTRAP_ONLY=1
 #
 # Uso:
 #   ./scripts/deploy_bastion_ec2.sh
@@ -83,13 +83,19 @@ ok "Código corpus fijado: ${DEPLOY_COMMIT}; respaldo ${CORPUS_RELEASE_PACKAGE}"
 [[ -f "${KEY_FILE}" ]] || fail "No se encontró el key pair local en ${KEY_FILE} (usa KEY_FILE=/ruta/vockey.pem)."
 chmod 400 "${KEY_FILE}"
 
-RAG_ENV="${REPO_DIR}/rag/.env"
-[[ -f "${RAG_ENV}" ]] || fail "No se encontró ${RAG_ENV}."
-
-OPENAI_API_KEY="$(corpus_release_read_openai_key "${RAG_ENV}")" \
-  || fail "OPENAI_API_KEY debe tener una única asignación simple y válida en rag/.env."
-
-ok "Prerrequisitos OK (key pair, OPENAI_API_KEY presentes)"
+ECS_REFERENCES_B64=""
+if [[ "${BOOTSTRAP_ONLY}" == "0" ]]; then
+  ECS_TFVARS="${REPO_DIR}/rag/infrastructure/terraform.tfvars"
+  private_vector_tf_profile "${ECS_TFVARS}" "${REGION}" || fail "Perfil de ECS inválido."
+  ECS_CONFIG="$(python3 -I -S -B "${SCRIPT_DIR}/ecs_secret_refs.py" pack "${ECS_TFVARS}" --region "${REGION}")" \
+    || fail "Completa las referencias de ECS en el terraform.tfvars concreto."
+  IFS=' ' read -r ECS_REFERENCE_ACCOUNT ECS_REFERENCES_B64 <<< "${ECS_CONFIG}"
+  [[ "${ECS_REFERENCE_ACCOUNT}" =~ ^[0-9]{12}$ && "${ECS_REFERENCES_B64}" =~ ^[A-Za-z0-9+/=]+$ ]] \
+    || fail "La proyección de referencias ECS no es válida."
+  ACCOUNT_ID="$(aws sts get-caller-identity --region "${REGION}" --query Account --output text)"
+  [[ "${ACCOUNT_ID}" == "${ECS_REFERENCE_ACCOUNT}" ]] || fail "La cuenta AWS no coincide con las referencias ECS."
+fi
+ok "Prerrequisitos verificados"
 
 # ── 2. Security group SSH ──────────────────────────────────────────────────
 step "Buscando/creando security group para SSH"
@@ -256,7 +262,7 @@ done <<< "${OLD_SSH_RULE_IDS}"
 ssh "${SSH_OPTS[@]}" "${SSH_USER}@${PUBLIC_IP}" true \
   || fail "El acceso administrativo restringido no responde; no se continúa."
 
-# Preserve any prior checkout/state before transferring credentials or seeds.
+# Preserve any prior checkout/state before sending the reference profile.
 ssh "${SSH_OPTS[@]}" "${SSH_USER}@${PUBLIC_IP}" 'bash -s' <<'FRESH_BASTION_CHECK'
 set -euo pipefail
 if [[ -e "${HOME}/playas" || -L "${HOME}/playas" ]]; then
@@ -265,19 +271,14 @@ if [[ -e "${HOME}/playas" || -L "${HOME}/playas" ]]; then
 fi
 FRESH_BASTION_CHECK
 
-# ── 6. Copiar API key de OpenAI al bastion ──────────────────────────────
-step "Copiando OPENAI_API_KEY al bastion sin exponerla en logs"
-
-printf '%s' "${OPENAI_API_KEY}" | ssh "${SSH_OPTS[@]}" "${SSH_USER}@${PUBLIC_IP}" \
-  'umask 077; cat > ~/.openai_api_key'
-ok "OPENAI_API_KEY transferida"
-
+# ── 6. Cerrar la comprobación de acceso administrativo ─────────────────
+step "Bastion acreditado y checkout remoto disponible"
 ok "Gold y la semilla se obtienen del commit fijado."
 
 # ── 7. Bootstrap remoto: instalar dependencias y desplegar ────────────────
 step "Ejecutando bootstrap y despliegue remoto en la EC2 (esto tarda varios minutos)"
 
-ssh "${SSH_OPTS[@]}" "${SSH_USER}@${PUBLIC_IP}" "REPO_URL='${REPO_URL}' DEPLOY_COMMIT='${DEPLOY_COMMIT}' BOOTSTRAP_ONLY='${BOOTSTRAP_ONLY}' SEED_NEW_DATABASE='${SEED_NEW_DATABASE}' TF_VAR_bastion_security_group_id='${SG_ID}' AWS_REGION='${REGION}' bash -s" <<'REMOTE_SCRIPT'
+ssh "${SSH_OPTS[@]}" "${SSH_USER}@${PUBLIC_IP}" "REPO_URL='${REPO_URL}' DEPLOY_COMMIT='${DEPLOY_COMMIT}' BOOTSTRAP_ONLY='${BOOTSTRAP_ONLY}' SEED_NEW_DATABASE='${SEED_NEW_DATABASE}' ECS_REFERENCES_B64='${ECS_REFERENCES_B64}' TF_VAR_bastion_security_group_id='${SG_ID}' AWS_REGION='${REGION}' bash -s" <<'REMOTE_SCRIPT'
 set -euo pipefail
 export TF_VAR_bastion_security_group_id AWS_REGION
 export SEED_NEW_DATABASE="${SEED_NEW_DATABASE:-0}"
@@ -357,20 +358,19 @@ if [[ "${BOOTSTRAP_ONLY:-0}" == "1" ]]; then
   exit 0
 fi
 
-step "Desplegando infraestructura vectorial - README paso 1 (ChromaDB + Ollama)"
-cd ~/playas
-./vector-infraestructura/scripts/deploy.sh --auto-approve
-
-step "Configurando OPENAI_API_KEY - README paso 2"
+step "Instalando el perfil de referencias de ECS"
 TFVARS="${HOME}/playas/rag/infrastructure/terraform.tfvars"
-KEY_VALUE="$(cat "${HOME}/.openai_api_key")"
-if grep -q '^openai_api_key' "${TFVARS}" 2>/dev/null; then
-  sed -i "s|^openai_api_key.*|openai_api_key = \"${KEY_VALUE}\"|" "${TFVARS}"
-else
-  echo "openai_api_key = \"${KEY_VALUE}\"" >> "${TFVARS}"
-fi
-shred -u "${HOME}/.openai_api_key" 2>/dev/null || rm -f "${HOME}/.openai_api_key"
-ok "openai_api_key configurada en terraform.tfvars"
+python3 -I -S -B ./scripts/ecs_secret_refs.py install "${TFVARS}" --region "${AWS_REGION}"
+unset ECS_REFERENCES_B64
+ECS_REFERENCE_ACCOUNT="$(python3 -I -S -B ./scripts/ecs_secret_refs.py check "${TFVARS}" --region "${AWS_REGION}")"
+ACCOUNT_ID="$(aws sts get-caller-identity --region "${AWS_REGION}" --query Account --output text)"
+[[ "${ACCOUNT_ID}" == "${ECS_REFERENCE_ACCOUNT}" ]] || {
+  echo "La cuenta del bastion no coincide con las referencias ECS." >&2
+  exit 1
+}
+
+step "Desplegando infraestructura vectorial - README paso 1 (ChromaDB + Ollama)"
+./vector-infraestructura/scripts/deploy.sh --auto-approve
 
 step "Desplegando aplicación RAG en ECS Fargate - README paso 2"
 cd ~/playas

@@ -20,11 +20,9 @@ pipeline de datos, provisionado en `../../ingesta/infrastructure/`.
 - Ejecutar despliegue y encendido desde el bastion acreditado, ya encendido,
   en la misma VPC. Sus APIs usan IP privadas y no son accesibles directamente
   desde el portátil. Desde el Mac se accede a esa sesión; no se reabren puertos.
-- `terraform.tfvars` (copiar de `terraform.tfvars.example`) con, como mínimo,
-  `postgres_password`, `jwt_secret_key`, `chroma_host`, `ollama_base_url`,
-  `backend_vector_client_sg_id`, y
-  una credencial de proveedor LLM (`openai_api_key`, `openrouter_api_key` o
-  `google_api_key`).
+- `terraform.tfvars` (copiar de `terraform.tfvars.example`) con los endpoints
+  vectoriales, `backend_vector_client_sg_id` y las
+  [referencias de secretos de ECS](#referencias-de-secretos-de-ecs).
 - Session Manager Plugin para cargar usuarios semilla o exportar PostgreSQL
   mediante ECS Exec. La exportación usa también `uv` y el entorno de `rag/`.
 
@@ -36,8 +34,9 @@ actual en `terraform.tfvars` si necesitas conservarlo. La selección de
 proveedor sigue el orden OpenAI, OpenRouter y Gemini según las claves presentes.
 
 En AWS Academy, configurar las credenciales de la sesión de laboratorio y
-usar el rol `LabRole`. El
-[README de infraestructura vectorial](../../vector-infraestructura/README.md#requisitos-previos)
+usar el rol `LabRole` para los flujos que lo requieran. La ejecución de la
+tarea backend usa el rol dedicado configurado en `backend_execution_role_arn`.
+El [README de infraestructura vectorial](../../vector-infraestructura/README.md#requisitos-previos)
 describe cómo cargar las credenciales y preparar el par de claves.
 
 En `corpus`, `scripts/deploy.sh` verifica Gold A y el modelo antes de aplicar
@@ -196,20 +195,50 @@ solos** — son responsabilidad de quien los ejecuta:
 
 ## Despliegue en AWS
 
+### Referencias de secretos de ECS
+
+En `terraform.tfvars`, declarar ARN base de Secrets Manager de la misma cuenta
+y región que el despliegue. Los valores se aprovisionan por un canal autorizado
+fuera de Terraform. Mantener el archivo con permisos restrictivos y usar solo
+asignaciones escalares literales.
+
+| Variable | Referencia esperada |
+| --- | --- |
+| `postgres_secret_arn`, `postgres_secret_version_id` | Un secreto JSON y su versión exacta con `POSTGRES_PASSWORD` y `DATABASE_URL`. La URL usa `postgresql+asyncpg`, usuario y base `atlas`, y `localhost:5432`. Escapar caracteres reservados de la contraseña en la URL. |
+| `jwt_secret_arn` | Un secreto de texto con la clave de firma vigente. |
+| `openai_api_key_secret_arn`, `openrouter_api_key_secret_arn`, `google_api_key_secret_arn` | Un secreto de texto por proveedor configurado. Se requiere al menos uno. |
+| `backend_execution_role_arn` | Rol de ejecución del backend, diferente de `LabRole`. Debe conservar acceso a ECR y a logs y poder leer solo los ARN base necesarios. Para una clave KMS administrada por el equipo, autorizar también el descifrado acotado. |
+
+Confirmar `iam:PassRole` para el ejecutor, la plataforma Fargate compatible con
+campos JSON y la conectividad con Secrets Manager. El rol de aplicación conserva
+los permisos necesarios para EFS y ECS Exec. Para migrar una base existente,
+provisionar la misma contraseña y conservar la clave JWT y los modelos vigentes.
+Cambiar `POSTGRES_PASSWORD` no cambia la contraseña SQL de un volumen ya
+inicializado. Asegurar custodia del estado y de las revisiones anteriores antes
+de la transición. La rotación y la retirada de los valores históricos se
+gestionan por separado.
+
 ### Desplegar desde un bastion
 
 El [script de bastion](../../scripts/deploy_bastion_ec2.sh) instala las
 herramientas en una EC2 y coordina el aprovisionamiento vectorial y ECS.
 Requiere AWS CLI, Git y Python 3.11 o posterior en el equipo local, un par de
 claves EC2 y el archivo `.pem` correspondiente. Ejecutarlo desde una copia
-limpia y publicada de `corpus` con una sola asignación `OPENAI_API_KEY` en
-`rag/.env`. La clave se transfiere por stdin.
+limpia y publicada de `corpus`. Para el despliegue completo, preparar las
+referencias, el rol, los modelos explícitos y el digest de PostgreSQL si
+está fijado en el `terraform.tfvars` local.
+El bastion instala solo esa proyección en su `terraform.tfvars` y el paso
+vectorial añade los endpoints del entorno. Los lanzadores administrados
+rechazan `TF_VAR_*` para referencias o roles. Para los modelos y el digest
+de PostgreSQL, una asignación en el archivo tiene prioridad sobre `TF_VAR_*`,
+incluso cuando fija `null`. En ausencia de la asignación, el bastion transporta
+el valor literal de `TF_VAR_*`. Para una entrega nueva, el lanzador rechaza
+los digests manuales de backend y frontend en el archivo y en el entorno.
 
 El lanzador requiere también `ADMIN_SSH_CIDR`, la IPv4 administrativa
 confirmada con sufijo `/32`, y `KNOWN_HOSTS_FILE`, un archivo de claves
 **públicas** de host verificadas por un canal independiente. No es el `.pem`.
-No acepta una clave desconocida automáticamente ni transfiere la credencial
-del proveedor antes de comprobar la identidad SSH.
+La identidad SSH acreditada es obligatoria antes de transmitir las referencias.
 
 Desde la raíz del repositorio:
 
@@ -220,7 +249,7 @@ ADMIN_SSH_CIDR='IP_ADMIN/32' KNOWN_HOSTS_FILE=/ruta/a/known_hosts \
 
 Sustituir `IP_ADMIN` por el origen confirmado. En un laboratorio nuevo, si
 todavía falta la identidad del host, el lanzador puede crear/identificar el
-bastion y detenerse antes del primer SSH y del envío de secretos. Obtener la
+bastion y detenerse antes del primer SSH y del envío de referencias. Obtener la
 huella desde una consola autenticada, preparar el archivo público y reejecutar
 para reutilizar la instancia. `BOOTSTRAP_ONLY` no sustituye esa comprobación.
 Para llegar después a servidores vectoriales privados, acreditar la misma
@@ -231,18 +260,18 @@ El script confirma que el backend (`/api/ready`) y el frontend (`/`)
 responden por el balanceador antes de mostrar la URL de Atlas.
 
 La opción `BOOTSTRAP_ONLY=1` instala las herramientas en el bastion y
-termina antes de los despliegues de Terraform. Para reutilizar una instancia,
-resguardar sus estados y configuraciones y preparar un directorio de trabajo
-nuevo. El script exige que la ruta `~/playas` esté libre antes de copiar
-credenciales o semillas.
+termina antes de instalar las referencias o desplegar con Terraform. Este modo
+no requiere un perfil de referencias. Para reutilizar una instancia, resguardar
+sus estados y configuraciones y preparar un directorio de trabajo nuevo. El
+script exige que la ruta `~/playas` esté libre.
 
 ### Desplegar desde un equipo preparado
 
 Primero seguir el
 [despliegue vectorial](../../vector-infraestructura/README.md#despliegue-con-el-script).
 Ese paso verifica Gold A y prepara `rag/infrastructure/terraform.tfvars` con
-los endpoints y los secretos de PostgreSQL y JWT. Completar en ese archivo
-la credencial del proveedor LLM y ejecutar desde la raíz en el bastion:
+los endpoints. Completar las referencias y el rol de ejecución en ese mismo
+archivo y ejecutar desde la raíz en el bastion:
 
 ```bash
 ./rag/infrastructure/scripts/deploy.sh

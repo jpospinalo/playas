@@ -1,19 +1,23 @@
 # Copiar a terraform.tfvars y completar con los valores reales
-# terraform.tfvars está en .gitignore (contiene secretos)
+# Guardar terraform.tfvars con permisos restrictivos. Solo contiene referencias a secretos.
 
-# ── Obligatorios ──────────────────────────────────────────────────────────────
-postgres_password = "cambia-esta-contrasena"
-jwt_secret_key    = "cambia-esta-clave-secreta-de-32-bytes"
+# ── Referencias preaprovisionadas para la tarea backend ────────────────────────
+# backend_execution_role_arn  = "arn:aws:iam::000000000000:role/AtlasBackendExecution"
+# postgres_secret_arn         = "arn:aws:secretsmanager:us-east-1:000000000000:secret:atlas/postgres-XXXXXX"
+# postgres_secret_version_id  = "00000000-0000-0000-0000-000000000000"
+# jwt_secret_arn              = "arn:aws:secretsmanager:us-east-1:000000000000:secret:atlas/jwt-XXXXXX"
+
+# ── Destinos obligatorios ─────────────────────────────────────────────────────
 
 # Valores privados y grupo producidos por el despliegue vectorial en el bastion.
 chroma_host                 = "172.31.0.10"
 ollama_base_url             = "http://172.31.0.11:11434"
 backend_vector_client_sg_id = "sg-00000000000000000"
 
-# ── LLM (al menos uno debe estar configurado) ─────────────────────────────────
-openai_api_key = ""
-google_api_key = ""
-# openrouter_api_key = ""
+# ── LLM (al menos una referencia debe estar configurada) ──────────────────────
+# openai_api_key_secret_arn     = "arn:aws:secretsmanager:us-east-1:000000000000:secret:atlas/openai-XXXXXX"
+# openrouter_api_key_secret_arn = "arn:aws:secretsmanager:us-east-1:000000000000:secret:atlas/openrouter-XXXXXX"
+# google_api_key_secret_arn     = "arn:aws:secretsmanager:us-east-1:000000000000:secret:atlas/google-XXXXXX"
 # Fijar un modelo solo si el entorno requiere uno concreto.
 # openai_model     = "gpt-4o-mini"
 # openrouter_model = "openai/gpt-5.4-mini"

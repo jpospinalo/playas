@@ -26,44 +26,11 @@ corpus_release_check_local() {
   "${python}" -I -S -B "${repo}/data/restore_gold_release.py" --check
 }
 
-# Only the selected value is returned to the caller; unsupported dotenv syntax
-# is rejected locally before AWS rather than interpolated into remote HCL.
-corpus_release_read_openai_key() {
-  local path="$1"
-  python3 -I -S -B - "${path}" <<'PY'
-from pathlib import Path
-import re
-import sys
-
-try:
-    with Path(sys.argv[1]).open(encoding="utf-8") as stream:
-        text = stream.read(65537)
-except (OSError, UnicodeError):
-    raise SystemExit("Unable to read the selected OpenAI credential") from None
-if len(text) > 65536:
-    raise SystemExit("Unsupported credential file size")
-values = []
-for line in text.splitlines():
-    match = re.fullmatch(r"\s*(?:export\s+)?OPENAI_API_KEY\s*=(.*)", line)
-    if match:
-        values.append(match.group(1).strip())
-if len(values) != 1:
-    raise SystemExit("Exactly one OpenAI credential assignment is required")
-value = values[0]
-if value[:1] in ("'", '"'):
-    if len(value) < 2 or value[-1] != value[0]:
-        raise SystemExit("Unsupported OpenAI credential quoting")
-    value = value[1:-1].strip()
-if not re.fullmatch(r"[A-Za-z0-9_-]+", value):
-    raise SystemExit("Empty or unsupported OpenAI credential format")
-print(value)
-PY
-}
-
 corpus_release_published_head() {
   local repo="$1" remote="$2" branch commit published
   local selected=(scripts/corpus_release.sh data/restore_gold_release.py
     scripts/deploy_bastion_ec2.sh scripts/private_vector_access.sh scripts/private_vector_access.py
+    scripts/ecs_secret_refs.py rag/infrastructure/ecs.tf
     vector-infraestructura/access.tf
     vector-infraestructura/scripts/deploy.sh
     vector-infraestructura/scripts/ec2_chroma_db.sh vector-infraestructura/scripts/ec2_ollama_embeddings.sh

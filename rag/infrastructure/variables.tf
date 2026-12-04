@@ -80,21 +80,51 @@ variable "frontend_image_digest" {
   }
 }
 
-# ── Base de datos ─────────────────────────────────────────────────────────────
+# ── Referencias de secretos ECS ─────────────────────────────────────────────────────────────
 
-variable "postgres_password" {
-  description = "Contraseña de PostgreSQL"
+variable "backend_execution_role_arn" {
+  description = "ARN del rol de ejecución del backend, distinto de LabRole"
   type        = string
-  sensitive   = true
+  default     = null
+}
+
+variable "postgres_secret_arn" {
+  description = "ARN base del secreto JSON de PostgreSQL"
+  type        = string
+  default     = null
+}
+
+variable "postgres_secret_version_id" {
+  description = "Versión exacta del secreto que comparten los dos contenedores"
+  type        = string
+  default     = null
+}
+
+variable "jwt_secret_arn" {
+  description = "ARN base del secreto JWT"
+  type        = string
+  default     = null
+}
+
+variable "openai_api_key_secret_arn" {
+  description = "ARN base de la clave de OpenAI, opcional"
+  type        = string
+  default     = null
+}
+
+variable "openrouter_api_key_secret_arn" {
+  description = "ARN base de la clave de OpenRouter, opcional"
+  type        = string
+  default     = null
+}
+
+variable "google_api_key_secret_arn" {
+  description = "ARN base de la clave de Google, opcional"
+  type        = string
+  default     = null
 }
 
 # ── Autenticación JWT ─────────────────────────────────────────────────────────
-
-variable "jwt_secret_key" {
-  description = "Clave secreta para firmar JWT"
-  type        = string
-  sensitive   = true
-}
 
 variable "jwt_algorithm" {
   description = "Algoritmo JWT"
@@ -110,37 +140,16 @@ variable "jwt_expire_minutes" {
 
 # ── LLM ──────────────────────────────────────────────────────────────────────
 
-variable "openai_api_key" {
-  description = "API key de OpenAI"
-  type        = string
-  sensitive   = true
-  default     = ""
-}
-
 variable "openai_model" {
   description = "Modelo de OpenAI; null usa el valor por defecto del backend"
   type        = string
   default     = null
 }
 
-variable "openrouter_api_key" {
-  description = "API key de OpenRouter"
-  type        = string
-  sensitive   = true
-  default     = ""
-}
-
 variable "openrouter_model" {
   description = "Modelo de OpenRouter; null usa el valor por defecto del backend"
   type        = string
   default     = null
-}
-
-variable "google_api_key" {
-  description = "API key de Google (Gemini)"
-  type        = string
-  sensitive   = true
-  default     = ""
 }
 
 variable "gemini_model" {

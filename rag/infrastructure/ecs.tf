@@ -38,6 +38,28 @@ locals {
     } : { name = name, value = model } if model != null
   ]
 
+  llm_secret_refs = {
+    for name, arn in {
+      OPENAI_API_KEY     = var.openai_api_key_secret_arn
+      OPENROUTER_API_KEY = var.openrouter_api_key_secret_arn
+      GOOGLE_API_KEY     = var.google_api_key_secret_arn
+    } : name => arn if arn != null
+  }
+
+  task_secret_arns = [for arn in concat([var.postgres_secret_arn, var.jwt_secret_arn], values(local.llm_secret_refs)) : arn if arn != null]
+
+  # Ambos contenedores reciben campos distintos de la misma versión de PostgreSQL.
+  postgres_secret_fields = var.postgres_secret_arn == null || var.postgres_secret_version_id == null ? {} : {
+    POSTGRES_PASSWORD = "${var.postgres_secret_arn}:POSTGRES_PASSWORD::${var.postgres_secret_version_id}"
+    DATABASE_URL      = "${var.postgres_secret_arn}:DATABASE_URL::${var.postgres_secret_version_id}"
+  }
+
+  backend_secret_refs = merge(
+    { for name, reference in local.postgres_secret_fields : name => reference if name == "DATABASE_URL" },
+    var.jwt_secret_arn == null ? {} : { JWT_SECRET_KEY = var.jwt_secret_arn },
+    local.llm_secret_refs,
+  )
+
   legal_resolution_environment = var.legal_resolution_enabled ? [
     { name = "LEGAL_RESOLUTION_PROVENANCE_PATH", value = "/app/rag/PROCEDENCIA_GOLD_A.json" },
     {
@@ -53,13 +75,37 @@ resource "aws_ecs_task_definition" "app" {
   network_mode             = "awsvpc"
   cpu                      = 1024
   memory                   = 2048
-  execution_role_arn       = data.aws_iam_role.lab.arn
+  execution_role_arn       = var.backend_execution_role_arn
   task_role_arn            = data.aws_iam_role.lab.arn
 
   lifecycle {
     precondition {
       condition     = var.backend_image_digest != null
       error_message = "La tarea de backend requiere backend_image_digest."
+    }
+
+    precondition {
+      condition = (
+        can(regex("^arn:aws:iam::[0-9]{12}:role/[A-Za-z0-9/+=,.@_-]+$", var.backend_execution_role_arn)) &&
+        var.backend_execution_role_arn != data.aws_iam_role.lab.arn &&
+        try(split(":", var.backend_execution_role_arn)[4] == data.aws_caller_identity.current.account_id, false)
+      )
+      error_message = "La tarea backend requiere un rol de ejecución específico distinto de LabRole."
+    }
+
+    precondition {
+      condition = (
+        var.postgres_secret_arn != null && var.jwt_secret_arn != null &&
+        can(regex("^[A-Za-z0-9-]{32,64}$", var.postgres_secret_version_id)) &&
+        length(local.llm_secret_refs) > 0 &&
+        length(distinct(local.task_secret_arns)) == length(local.task_secret_arns) &&
+        alltrue([
+          for arn in local.task_secret_arns :
+          can(regex("^arn:aws:secretsmanager:${var.aws_region}:[0-9]{12}:secret:[A-Za-z0-9/_+=.@-]+-[A-Za-z0-9]{6}$", arn)) &&
+          try(split(":", arn)[4] == split(":", var.backend_execution_role_arn)[4], false)
+        ])
+      )
+      error_message = "Se requieren las referencias de PostgreSQL (con versión fija), JWT y al menos un proveedor LLM en la cuenta y región del rol de ejecución."
     }
   }
 
@@ -99,8 +145,12 @@ resource "aws_ecs_task_definition" "app" {
 
       environment = [
         { name = "POSTGRES_DB", value = "atlas" },
-        { name = "POSTGRES_USER", value = "atlas" },
-        { name = "POSTGRES_PASSWORD", value = var.postgres_password }
+        { name = "POSTGRES_USER", value = "atlas" }
+      ]
+
+      secrets = [
+        for name, reference in local.postgres_secret_fields :
+        { name = name, valueFrom = reference } if name == "POSTGRES_PASSWORD"
       ]
 
       mountPoints = [{
@@ -131,14 +181,8 @@ resource "aws_ecs_task_definition" "app" {
       }]
 
       environment = concat(local.llm_model_overrides, [
-        # Postgres corre en localhost dentro de la misma tarea
-        { name = "DATABASE_URL", value = "postgresql+asyncpg://atlas:${var.postgres_password}@localhost:5432/atlas" },
-        { name = "JWT_SECRET_KEY", value = var.jwt_secret_key },
         { name = "JWT_ALGORITHM", value = var.jwt_algorithm },
         { name = "JWT_EXPIRE_MINUTES", value = tostring(var.jwt_expire_minutes) },
-        { name = "OPENAI_API_KEY", value = var.openai_api_key },
-        { name = "OPENROUTER_API_KEY", value = var.openrouter_api_key },
-        { name = "GOOGLE_API_KEY", value = var.google_api_key },
         { name = "CHROMA_HOST", value = var.chroma_host },
         { name = "CHROMA_PORT", value = tostring(var.chroma_port) },
         { name = "CHROMA_COLLECTION", value = var.chroma_collection },
@@ -149,6 +193,10 @@ resource "aws_ecs_task_definition" "app" {
         { name = "S3_BUCKET_NAME", value = var.s3_bucket_name },
         { name = "REGISTER_ENABLED", value = tostring(var.register_enabled) }
       ], local.legal_resolution_environment)
+
+      secrets = [
+        for name, reference in local.backend_secret_refs : { name = name, valueFrom = reference }
+      ]
 
       dependsOn = [{
         containerName = "postgres"

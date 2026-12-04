@@ -40,6 +40,9 @@ warn() { echo -e "${yellow}⚠ $*${reset}"; }
 corpus_release_check_local "${REPO_DIR}"
 private_vector_require_region "${REGION}"
 private_vector_tf_profile "${VECTOR_INFRA_DIR}/terraform.tfvars" "${REGION}"
+if [[ -e "${ECS_TFVARS}" || -L "${ECS_TFVARS}" ]]; then
+  python3 -I -S -B "${REPO_DIR}/scripts/ecs_secret_refs.py" no-legacy "${ECS_TFVARS}" --region "${REGION}"
+fi
 # A localhost development environment is not an AWS deployment context.
 PROFILE_ARGS=()
 if [[ -n "${TF_VAR_bastion_security_group_id:-}" ]]; then
@@ -112,30 +115,6 @@ update_tfvars() {
   fi
 }
 
-# get_tfvars_value <archivo> <clave>  → valor sin comillas, vacío si no existe
-get_tfvars_value() {
-  local file="$1" key="$2"
-  grep -E "^[[:space:]]*${key}[[:space:]]*=" "${file}" 2>/dev/null \
-    | sed -E 's/^[^=]+=[[:space:]]*"?([^"#]*)"?.*/\1/' \
-    | tr -d ' ' \
-    | head -1
-}
-
-# auto_generate_secret <archivo> <clave> <valor_generado>
-# Escribe el secreto solo si el valor actual está vacío o es un placeholder
-# (empieza con "cambia-"). Devuelve el valor efectivo.
-auto_generate_secret() {
-  local file="$1" key="$2" generated="$3"
-  local current
-  current=$(get_tfvars_value "${file}" "${key}")
-  if [[ -z "${current}" || "${current}" == cambia-* ]]; then
-    update_tfvars "${file}" "${key}" "${generated}"
-    echo "${generated}"
-  else
-    echo "${current}"
-  fi
-}
-
 # ── 4. Esperar disponibilidad, sin inferencias ────────────────────────────────
 log "Esperando a que ChromaDB esté disponible en ${CHROMA_HOST_VAL}:8000..."
 echo "   (la EC2 necesita instalar Docker y arrancar el contenedor — puede tardar varios minutos)"
@@ -183,14 +162,11 @@ fi
 ECS_TFVARS_EXAMPLE="${RAG_DIR}/infrastructure/terraform.tfvars.example"
 if [[ ! -f "${ECS_TFVARS}" ]]; then
   if [[ -f "${ECS_TFVARS_EXAMPLE}" ]]; then
-    cp "${ECS_TFVARS_EXAMPLE}" "${ECS_TFVARS}"
+    install -m 600 "${ECS_TFVARS_EXAMPLE}" "${ECS_TFVARS}"
   else
-    touch "${ECS_TFVARS}"
+    (umask 077; touch "${ECS_TFVARS}")
   fi
 fi
-log "Generando secretos automáticamente (solo si son placeholders)..."
-PG_PASSWORD=$(auto_generate_secret "${ECS_TFVARS}" "postgres_password" "$(openssl rand -hex 16)")
-JWT_SECRET=$(auto_generate_secret "${ECS_TFVARS}" "jwt_secret_key" "$(openssl rand -hex 32)")
 update_tfvars "${ECS_TFVARS}" "chroma_host" "${CHROMA_HOST_VAL}"
 update_tfvars "${ECS_TFVARS}" "chroma_port" "8000"
 update_tfvars "${ECS_TFVARS}" "chroma_collection" "${CORPUS_RELEASE_COLLECTION}"
@@ -213,11 +189,8 @@ echo -e "  Archivos actualizados:"
 [[ -f "${RAG_ENV}"     ]] && echo -e "    • rag/.env"
 [[ -f "${ECS_TFVARS}" ]] && echo -e "    • rag/infrastructure/terraform.tfvars"
 echo ""
-echo -e "  Antes de desplegar ECS, agrega al menos una API key de LLM en:"
-echo -e "    rag/infrastructure/terraform.tfvars"
-echo -e "      openai_api_key     = \"...\"   # prioridad 1"
-echo -e "      openrouter_api_key = \"...\"   # prioridad 2"
-echo -e "      google_api_key     = \"...\"   # prioridad 3"
+echo -e "  Antes de desplegar ECS, completa el rol de ejecución y las referencias"
+echo -e "  de Secrets Manager en rag/infrastructure/terraform.tfvars."
 echo ""
 echo -e "  Luego ejecuta:"
 echo -e "    ./rag/infrastructure/scripts/deploy.sh --auto-approve"

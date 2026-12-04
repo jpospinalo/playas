@@ -109,7 +109,9 @@ actualiza `rag/.env` cuando existe y prepara
 5. Contrasta IDs, textos, metadata y vectores. Si la colección ya existe,
    solo comprueba que coincida completamente; no la sobrescribe ni completa.
 6. Solo después actualiza `rag/.env` y `rag/infrastructure/terraform.tfvars`
-   con el destino, colección y modelo comprobados.
+   con el destino, colección y modelo comprobados. Conserva las referencias
+   ECS suministradas en ese archivo. El equipo de infraestructura prepara
+   esas referencias en [el paso de ECS](../rag/infrastructure/README.md#referencias-de-secretos-de-ecs).
 
 Un fallo detiene el proceso. No se seleccionan exports por fecha ni se utiliza
 el respaldo de julio como alternativa. `rag_playas` y las entregas anteriores
