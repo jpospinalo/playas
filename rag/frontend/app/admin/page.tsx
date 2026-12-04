@@ -10,6 +10,7 @@ import { throwIfSessionExpired } from "@/lib/api";
 
 interface ConversationFeedbackStats {
 	total: number;
+	ratedTotal: number;
 	avg_ratings: {
 		tone: number;
 		length: number;
@@ -21,6 +22,7 @@ interface ConversationFeedbackStats {
 
 interface MessageFeedbackStats {
 	total: number;
+	ratedTotal: number;
 	avg_ratings: { pertinence: number; accuracy: number };
 	distributions: {
 		pertinence: Record<string, number>;
@@ -121,6 +123,7 @@ async function fetchConversationStats(
 	const data = await res.json();
 	return {
 		total: data.total,
+		ratedTotal: data.ratedTotal,
 		avg_ratings: data.avg_ratings ?? {
 			tone: 0,
 			length: 0,
@@ -144,6 +147,7 @@ async function fetchMessageStats(token: string): Promise<MessageFeedbackStats> {
 	if (res.status === 404) {
 		return {
 			total: 0,
+			ratedTotal: 0,
 			avg_ratings: { pertinence: 0, accuracy: 0 },
 			distributions: {
 				pertinence: { "1": 0, "2": 0, "3": 0, "4": 0, "5": 0 },
@@ -156,6 +160,7 @@ async function fetchMessageStats(token: string): Promise<MessageFeedbackStats> {
 	const data = await res.json();
 	return {
 		total: data.total,
+		ratedTotal: data.ratedTotal,
 		avg_ratings: data.avg_ratings ?? { pertinence: 0, accuracy: 0 },
 		distributions: data.distributions ?? {
 			pertinence: { "1": 0, "2": 0, "3": 0, "4": 0, "5": 0 },
@@ -233,9 +238,12 @@ export default function AdminPage() {
 					</h2>
 
 					<div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-						<StatCard label="Total de calificaciones">
+						<StatCard label="Calificadas">
 							<p className="text-4xl font-medium text-foreground tabular-nums">
-								{convStats.total}
+								{convStats.ratedTotal}
+							</p>
+							<p className="mt-1 text-xs text-subtle">
+								de {convStats.total} conversaciones
 							</p>
 						</StatCard>
 						<StatCard label="Promedio general">
@@ -289,9 +297,12 @@ export default function AdminPage() {
 					</h2>
 
 					<div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-						<StatCard label="Total de calificaciones">
+						<StatCard label="Calificados">
 							<p className="text-4xl font-medium text-foreground tabular-nums">
-								{msgStats.total}
+								{msgStats.ratedTotal}
+							</p>
+							<p className="mt-1 text-xs text-subtle">
+								de {msgStats.total} mensajes
 							</p>
 						</StatCard>
 						<StatCard label="Promedio pertinencia">

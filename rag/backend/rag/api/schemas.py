@@ -196,12 +196,20 @@ class MessageFeedbackResponse(BaseModel):
 
 
 class AdminFeedbackItem(BaseModel):
+    """RF-ADM-09 — una fila por conversación (o, si el feedback no estaba
+    ligado a ninguna, por ese registro de feedback suelto): ``id`` ya no es
+    el id de un registro de `Feedback`, sino el de la conversación que
+    representa (salvo las filas sin conversación, donde sigue siendo el id
+    del propio feedback). ``rated=False`` implica ``ratings``/``comment``
+    en `None` — no una calificación de 0.
+    """
+
     id: str
     userId: str
     userEmail: str
-    ratings: RatingDimensions
+    rated: bool
+    ratings: RatingDimensions | None
     comment: str | None
-    conversationId: str | None
     conversationTitle: str | None
     createdAt: str = Field(..., description="ISO 8601 timestamp")
 
@@ -209,25 +217,31 @@ class AdminFeedbackItem(BaseModel):
 class AdminFeedbackResponse(BaseModel):
     items: list[AdminFeedbackItem]
     total: int
+    ratedTotal: int = Field(..., description="Cuántas de las `total` filas tienen calificación")
     avg_ratings: RatingDimensionsFloat = Field(
-        ..., description="Promedio de calificaciones por dimensión"
+        ..., description="Promedio de calificaciones por dimensión, solo entre las calificadas"
     )
     distributions: dict[str, dict[str, int]] = Field(
         ...,
         description=(
-            "Distribución de calificaciones por dimensión: "
+            "Distribución de calificaciones por dimensión, solo entre las calificadas: "
             "{'tone': {'1': n, ...}, 'length': {...}, 'usability': {...}, 'overall': {...}}"
         ),
     )
 
 
 class AdminMessageFeedbackItem(BaseModel):
+    """RF-ADM-09 — una fila por mensaje de asistente (no por registro de
+    `MessageFeedback`): ``id`` es el id del mensaje. ``rated=False`` implica
+    ``ratings``/``expectedAnswer`` en `None`, no una calificación de 0.
+    """
+
     id: str
     userId: str
     userEmail: str
     conversationId: str
-    messageId: str
-    ratings: MessageFeedbackRatings
+    rated: bool
+    ratings: MessageFeedbackRatings | None
     expectedAnswer: str | None
     createdAt: str = Field(..., description="ISO 8601 timestamp")
 
@@ -235,11 +249,14 @@ class AdminMessageFeedbackItem(BaseModel):
 class AdminMessageFeedbackResponse(BaseModel):
     items: list[AdminMessageFeedbackItem]
     total: int
-    avg_ratings: dict[str, float] = Field(..., description="Promedio de pertinencia y precisión")
+    ratedTotal: int = Field(..., description="Cuántas de las `total` filas tienen calificación")
+    avg_ratings: dict[str, float] = Field(
+        ..., description="Promedio de pertinencia y precisión, solo entre las calificadas"
+    )
     distributions: dict[str, dict[str, int]] = Field(
         ...,
         description=(
-            "Distribución de calificaciones por dimensión: "
+            "Distribución de calificaciones por dimensión, solo entre las calificadas: "
             "{'pertinence': {'1': n, ...}, 'accuracy': {...}}"
         ),
     )

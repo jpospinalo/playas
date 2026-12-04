@@ -3,8 +3,11 @@
 Solo accesibles para usuarios con rol 'admin' (única cuenta; ver
 rag/docs/REQUIREMENTS.md §8 — "super-admin" queda retirado).
 
-  GET  /api/admin/feedback          — lista paginada de feedback
-  GET  /api/admin/message-feedback  — lista paginada de feedback de mensajes
+  GET  /api/admin/feedback          — lista paginada de TODAS las conversaciones
+                                       (calificadas o no), con filtro por usuario
+  GET  /api/admin/message-feedback  — lista paginada de TODOS los mensajes de
+                                       asistente (calificados o no), con filtro
+                                       por usuario
   GET  /api/admin/users             — lista paginada de usuarios, con búsqueda y filtros
   POST /api/admin/users             — crea usuario (rol 'user')
   PATCH /api/admin/users/{uid}/password — cambia contraseña (no la de la cuenta admin)
@@ -18,9 +21,10 @@ from __future__ import annotations
 
 import uuid
 from datetime import UTC, datetime
+from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
-from sqlalchemy import ColumnElement, case, func, select
+from sqlalchemy import ColumnElement, Select, case, func, literal, select, union_all
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import InstrumentedAttribute
@@ -124,35 +128,11 @@ def _parse_date_filter_utc(value: str, field_name: str) -> datetime:
     return dt.astimezone(UTC)
 
 
-def _rating_dim(ratings_column: InstrumentedAttribute, key: str) -> ColumnElement[int]:
-    """A4.1 — extrae una dimensión de una columna JSON `ratings` de forma
-    portable entre SQLite y PostgreSQL, con el mismo default que usaba el
-    filtrado en Python (``(doc.ratings or {}).get(key, 0)``).
-
-    ``Column[key]`` es la indexación JSON genérica de SQLAlchemy — en
-    SQLite compila a ``JSON_EXTRACT(...)``, en PostgreSQL a ``ratings ->>
-    'key'`` seguido del cast que pide ``.as_integer()`` — ambas rutas están
-    documentadas como parte del tipo `JSON` genérico, precisamente para no
-    tener que escribir SQL específico por dialecto aquí. ``coalesce(..., 0)``
-    reproduce el ``.get(key, 0)`` de antes: una fila cuyo `ratings` no tiene
-    esa clave cuenta como 0, igual que antes — sin este coalesce, extraer
-    una clave ausente da NULL y una comparación contra NULL se evalúa como
-    "no cumple" en SQL, lo que habría excluido de max_overall/max_* filas
-    que antes sí calificaban.
-
-    Asume que todo valor presente ya es un entero pequeño (1-5): el único
-    productor de `ratings` (`routes/feedback.py`) siempre lo construye desde
-    `RatingDimensions`/`MessageFeedbackRatings`, ambos `int` validados
-    `ge=1, le=5` — no hay una ruta de escritura que persista un valor no
-    numérico, así que no hace falta manejar ese caso aquí.
-    """
-    return func.coalesce(ratings_column[key].as_integer(), 0)
-
-
 @router.get("/feedback", response_model=AdminFeedbackResponse)
 async def list_feedback(
     page: int = Query(default=1, ge=1, description="Número de página"),
     page_size: int = Query(default=20, ge=1, le=100, description="Ítems por página"),
+    q: str | None = Query(default=None, description="Busca por email del usuario"),
     min_overall: int | None = Query(default=None, ge=1, le=5),
     max_overall: int | None = Query(default=None, ge=1, le=5),
     start_date: str | None = Query(default=None, description="ISO 8601 — fecha mínima"),
@@ -160,48 +140,108 @@ async def list_feedback(
     _admin: dict = Depends(require_admin),
     session: AsyncSession = Depends(get_session),
 ) -> AdminFeedbackResponse:
-    """Lista el feedback de conversación ordenado por fecha descendente."""
-    # A4.1 — filtros, conteo, orden, LIMIT/OFFSET y la agregación
-    # (promedio/distribución) se ejecutan en SQL sobre el conjunto filtrado
-    # COMPLETO, no solo sobre la página: antes se cargaba toda la tabla
-    # filtrada por fecha a Python y se hacía ahí el resto (filtro de rating,
-    # conteo, promedio, distribución, paginado) — con miles de filas eso
-    # recorre toda la tabla en cada solicitud independientemente de
-    # `page_size`. Las tres consultas de abajo comparten exactamente las
-    # mismas condiciones `where` (`overall_expr = _rating_dim(...)` incluida)
-    # para que conteo/agregación y la página paginada describan el mismo
-    # conjunto filtrado. Comentario fuera del docstring a propósito: FastAPI
-    # usa el docstring como `description` en OpenAPI, y este punto no debe
-    # alterar el schema publicado (ver el checkpoint de A3: los únicos
-    # cambios de OpenAPI autorizados hasta ahora fueron el tipado de
-    # `sources` y los `min_length` de A3.5).
-    overall_expr = _rating_dim(Feedback.ratings, "overall")
+    """Lista TODAS las conversaciones (RF-ADM-09), calificadas o no, ordenadas
+    por fecha descendente.
+
+    No se maneja únicamente desde `Conversation`: `Feedback.conversation_id`
+    es opcional (feedback general enviado sin conversación activa — ver
+    `FeedbackRequest` en `schemas.py`), así que la consulta es una UNION de
+    dos partes con las mismas columnas:
+
+    - Lado A: cada `Conversation`, con la ÚLTIMA `Feedback` que la referencia
+      (si alguna) — `Feedback.conversation_id` no es único, nada impide dos
+      envíos para la misma conversación, de ahí la subconsulta correlacionada
+      que elige solo la más reciente.
+    - Lado B: cada `Feedback` sin conversación (`conversation_id IS NULL`),
+      que de otro modo no tendría ninguna fila de `Conversation` de la que
+      colgar y desaparecería de esta vista.
+
+    Filtros, conteo, agregación y paginación se aplican todos sobre la UNION
+    ya construida (`combined`), no sobre las tablas base — mismo patrón A4.1
+    de "mismas condiciones `where` en las tres consultas" que el resto del
+    archivo, extendido a la subconsulta. Las dimensiones de calificación NO
+    usan `coalesce(..., 0)`: una fila sin feedback debe dar NULL (y por tanto
+    `rated=False`), no una calificación de 0 — así `min_overall`/`max_overall`
+    no confunden "sin calificar" con "calificación 0" (de ahí el
+    `combined.c.rated.is_(True)` agregado a las condiciones cuando cualquiera
+    de los dos se usa).
+    """
+    latest_feedback_id = (
+        select(Feedback.id)
+        .where(Feedback.conversation_id == Conversation.id)
+        .order_by(Feedback.created_at.desc(), Feedback.id.desc())
+        .limit(1)
+        .correlate(Conversation)
+        .scalar_subquery()
+    )
+    dims = ["tone", "length", "usability", "overall"]
+    stmt_a = (
+        select(
+            Conversation.id.label("id"),
+            Conversation.user_id.label("user_id"),
+            User.email.label("user_email"),
+            Conversation.title.label("conversation_title"),
+            case((Feedback.id.isnot(None), True), else_=False).label("rated"),
+            Feedback.comment.label("comment"),
+            Conversation.created_at.label("created_at"),
+            *(Feedback.ratings[d].as_integer().label(d) for d in dims),
+        )
+        .join(User, User.id == Conversation.user_id)
+        .outerjoin(Feedback, Feedback.id == latest_feedback_id)
+    )
+    stmt_b = select(
+        Feedback.id.label("id"),
+        Feedback.user_id.label("user_id"),
+        Feedback.user_email.label("user_email"),
+        Feedback.conversation_title.label("conversation_title"),
+        literal(True).label("rated"),
+        Feedback.comment.label("comment"),
+        Feedback.created_at.label("created_at"),
+        *(Feedback.ratings[d].as_integer().label(d) for d in dims),
+    ).where(Feedback.conversation_id.is_(None))
+    combined = union_all(stmt_a, stmt_b).subquery("combined_conversations")
+
     conditions: list[ColumnElement[bool]] = []
+    if q and q.strip():
+        needle = _like_needle(q.strip())
+        conditions.append(_fold(combined.c.user_email).like(needle, escape="\\"))
     if start_date:
         dt = _parse_date_filter_utc(start_date, "start_date")
-        conditions.append(Feedback.created_at >= dt)
+        conditions.append(combined.c.created_at >= dt)
     if end_date:
         dt = _parse_date_filter_utc(end_date, "end_date")
-        conditions.append(Feedback.created_at <= dt)
+        conditions.append(combined.c.created_at <= dt)
+    if min_overall is not None or max_overall is not None:
+        conditions.append(combined.c.rated.is_(True))
     if min_overall is not None:
-        conditions.append(overall_expr >= min_overall)
+        conditions.append(combined.c.overall >= min_overall)
     if max_overall is not None:
-        conditions.append(overall_expr <= max_overall)
+        conditions.append(combined.c.overall <= max_overall)
 
     total = (
-        await session.execute(select(func.count()).select_from(Feedback).where(*conditions))
+        await session.execute(select(func.count()).select_from(combined).where(*conditions))
+    ).scalar_one()
+    rated_total = (
+        await session.execute(
+            select(func.count())
+            .select_from(combined)
+            .where(*conditions, combined.c.rated.is_(True))
+        )
     ).scalar_one()
 
-    dims = ["tone", "length", "usability", "overall"]
     agg_columns = []
     for d in dims:
-        dim_expr = _rating_dim(Feedback.ratings, d)
-        valid_expr = case((dim_expr.between(1, 5), dim_expr), else_=0)
+        col = combined.c[d]
+        valid_expr = case((col.between(1, 5), col), else_=0)
         agg_columns.append(func.sum(valid_expr).label(f"sum_{d}"))
         for v in range(1, 6):
-            agg_columns.append(func.count().filter(dim_expr == v).label(f"{d}_{v}"))
+            agg_columns.append(func.count().filter(col == v).label(f"{d}_{v}"))
     agg_row = (
-        await session.execute(select(*agg_columns).select_from(Feedback).where(*conditions))
+        await session.execute(
+            select(*agg_columns)
+            .select_from(combined)
+            .where(*conditions, combined.c.rated.is_(True))
+        )
     ).one()
 
     sums = {d: (getattr(agg_row, f"sum_{d}") or 0) for d in dims}
@@ -209,45 +249,42 @@ async def list_feedback(
         d: {str(v): (getattr(agg_row, f"{d}_{v}") or 0) for v in range(1, 6)} for d in dims
     }
     avg_ratings = RatingDimensionsFloat(
-        **{d: round(sums[d] / total, 2) if total > 0 else 0.0 for d in dims}
+        **{d: round(sums[d] / rated_total, 2) if rated_total > 0 else 0.0 for d in dims}
     )
 
-    # C5 — desempate estable por `id` cuando varias filas comparten el mismo
-    # `created_at`: sin él, el orden entre esas filas queda a discreción del
-    # motor (no garantizado estable entre solicitudes con el mismo LIMIT/
-    # OFFSET), lo que puede repetir o saltar registros entre páginas
-    # consecutivas. `id` es la clave primaria (string UUID) — desempate
-    # arbitrario pero determinista, no un criterio de negocio.
+    # C5 — mismo desempate estable por `id` que el resto del archivo.
     page_stmt = (
-        select(Feedback)
+        select(combined)
         .where(*conditions)
-        .order_by(Feedback.created_at.desc(), Feedback.id.desc())
+        .order_by(combined.c.created_at.desc(), combined.c.id.desc())
         .limit(page_size)
         .offset((page - 1) * page_size)
     )
-    docs = (await session.execute(page_stmt)).scalars().all()
+    rows = (await session.execute(page_stmt)).all()
     items = [
         AdminFeedbackItem(
-            id=doc.id,
-            userId=doc.user_id,
-            userEmail=doc.user_email,
-            ratings=RatingDimensions(
-                tone=(doc.ratings or {}).get("tone", 0),
-                length=(doc.ratings or {}).get("length", 0),
-                usability=(doc.ratings or {}).get("usability", 0),
-                overall=(doc.ratings or {}).get("overall", 0),
+            id=row.id,
+            userId=row.user_id,
+            userEmail=row.user_email,
+            rated=bool(row.rated),
+            ratings=(
+                RatingDimensions(
+                    tone=row.tone, length=row.length, usability=row.usability, overall=row.overall
+                )
+                if row.rated
+                else None
             ),
-            comment=doc.comment,
-            conversationId=doc.conversation_id,
-            conversationTitle=doc.conversation_title,
-            createdAt=doc.created_at.isoformat() if doc.created_at else "",
+            comment=row.comment if row.rated else None,
+            conversationTitle=row.conversation_title,
+            createdAt=row.created_at.isoformat() if row.created_at else "",
         )
-        for doc in docs
+        for row in rows
     ]
 
     return AdminFeedbackResponse(
         items=items,
         total=total,
+        ratedTotal=rated_total,
         avg_ratings=avg_ratings,
         distributions=distributions,
     )
@@ -257,6 +294,7 @@ async def list_feedback(
 async def list_message_feedback(
     page: int = Query(default=1, ge=1),
     page_size: int = Query(default=20, ge=1, le=100),
+    q: str | None = Query(default=None, description="Busca por email del usuario"),
     min_pertinence: int | None = Query(default=None, ge=1, le=5),
     max_pertinence: int | None = Query(default=None, ge=1, le=5),
     min_accuracy: int | None = Query(default=None, ge=1, le=5),
@@ -266,20 +304,38 @@ async def list_message_feedback(
     _admin: dict = Depends(require_admin),
     session: AsyncSession = Depends(get_session),
 ) -> AdminMessageFeedbackResponse:
-    """Lista el feedback de mensajes ordenado por fecha descendente."""
-    # A4.1 — mismo tratamiento que `list_feedback`: filtros, conteo, orden,
-    # LIMIT/OFFSET y agregación en SQL sobre el conjunto filtrado completo,
-    # con las mismas condiciones `where` reutilizadas en las tres consultas.
-    # Fuera del docstring por la misma razón que en `list_feedback`.
-    pertinence_expr = _rating_dim(MessageFeedback.ratings, "pertinence")
-    accuracy_expr = _rating_dim(MessageFeedback.ratings, "accuracy")
-    conditions: list[ColumnElement[bool]] = []
+    """Lista TODOS los mensajes de asistente (RF-ADM-09), calificados o no,
+    ordenados por fecha descendente.
+
+    A diferencia de `list_feedback`, no hace falta una UNION:
+    `MessageFeedbackRequest.conversation_id`/`.message_id` son obligatorios y
+    se validan contra un `Message` real antes de guardar
+    (`_validate_message_feedback_target` en `routes/feedback.py`, exige
+    además `role == "assistant"`) — todo `MessageFeedback` real cuelga de un
+    `Message` real, así que `Message` (filtrado a `role == "assistant"`) basta
+    como tabla base, con `MessageFeedback` en `LEFT JOIN` por `message_id`
+    (relación 0-o-1 garantizada por el índice único
+    `uq_message_feedback_user_message`).
+    """
+    conditions: list[ColumnElement[bool]] = [Message.role == "assistant"]
+    if q and q.strip():
+        needle = _like_needle(q.strip())
+        conditions.append(_fold(User.email).like(needle, escape="\\"))
     if start_date:
         dt = _parse_date_filter_utc(start_date, "start_date")
-        conditions.append(MessageFeedback.created_at >= dt)
+        conditions.append(Message.created_at >= dt)
     if end_date:
         dt = _parse_date_filter_utc(end_date, "end_date")
-        conditions.append(MessageFeedback.created_at <= dt)
+        conditions.append(Message.created_at <= dt)
+    if (
+        min_pertinence is not None
+        or max_pertinence is not None
+        or min_accuracy is not None
+        or max_accuracy is not None
+    ):
+        conditions.append(MessageFeedback.id.isnot(None))
+    pertinence_expr = MessageFeedback.ratings["pertinence"].as_integer()
+    accuracy_expr = MessageFeedback.ratings["accuracy"].as_integer()
     if min_pertinence is not None:
         conditions.append(pertinence_expr >= min_pertinence)
     if max_pertinence is not None:
@@ -289,57 +345,74 @@ async def list_message_feedback(
     if max_accuracy is not None:
         conditions.append(accuracy_expr <= max_accuracy)
 
-    total = (
-        await session.execute(select(func.count()).select_from(MessageFeedback).where(*conditions))
+    def _base_select(*columns: Any) -> Select:
+        return (
+            select(*columns)
+            .select_from(Message)
+            .join(Conversation, Conversation.id == Message.conversation_id)
+            .join(User, User.id == Conversation.user_id)
+            .outerjoin(MessageFeedback, MessageFeedback.message_id == Message.id)
+            .where(*conditions)
+        )
+
+    total = (await session.execute(_base_select(func.count(Message.id)))).scalar_one()
+    rated_total = (
+        await session.execute(
+            _base_select(func.count(Message.id)).where(MessageFeedback.id.isnot(None))
+        )
     ).scalar_one()
 
     msg_dims = ["pertinence", "accuracy"]
     agg_columns = []
     for d in msg_dims:
-        dim_expr = _rating_dim(MessageFeedback.ratings, d)
+        dim_expr = MessageFeedback.ratings[d].as_integer()
         valid_expr = case((dim_expr.between(1, 5), dim_expr), else_=0)
         agg_columns.append(func.sum(valid_expr).label(f"sum_{d}"))
         for v in range(1, 6):
             agg_columns.append(func.count().filter(dim_expr == v).label(f"{d}_{v}"))
     agg_row = (
-        await session.execute(select(*agg_columns).select_from(MessageFeedback).where(*conditions))
+        await session.execute(_base_select(*agg_columns).where(MessageFeedback.id.isnot(None)))
     ).one()
 
     sums = {d: (getattr(agg_row, f"sum_{d}") or 0) for d in msg_dims}
     distributions: dict[str, dict[str, int]] = {
         d: {str(v): (getattr(agg_row, f"{d}_{v}") or 0) for v in range(1, 6)} for d in msg_dims
     }
-    avg_ratings = {d: round(sums[d] / total, 2) if total > 0 else 0.0 for d in msg_dims}
+    avg_ratings = {d: round(sums[d] / rated_total, 2) if rated_total > 0 else 0.0 for d in msg_dims}
 
     # C5 — mismo desempate estable que en list_feedback (ver comentario ahí).
     page_stmt = (
-        select(MessageFeedback)
-        .where(*conditions)
-        .order_by(MessageFeedback.created_at.desc(), MessageFeedback.id.desc())
+        _base_select(Message, Conversation.user_id, User.email, MessageFeedback)
+        .order_by(Message.created_at.desc(), Message.id.desc())
         .limit(page_size)
         .offset((page - 1) * page_size)
     )
-    docs = (await session.execute(page_stmt)).scalars().all()
+    rows = (await session.execute(page_stmt)).all()
     items = [
         AdminMessageFeedbackItem(
-            id=doc.id,
-            userId=doc.user_id,
-            userEmail=doc.user_email,
-            conversationId=doc.conversation_id,
-            messageId=doc.message_id,
-            ratings=MessageFeedbackRatings(
-                pertinence=(doc.ratings or {}).get("pertinence", 0),
-                accuracy=(doc.ratings or {}).get("accuracy", 0),
+            id=msg.id,
+            userId=conv_user_id,
+            userEmail=email,
+            conversationId=msg.conversation_id,
+            rated=mf is not None,
+            ratings=(
+                MessageFeedbackRatings(
+                    pertinence=(mf.ratings or {}).get("pertinence", 0),
+                    accuracy=(mf.ratings or {}).get("accuracy", 0),
+                )
+                if mf is not None
+                else None
             ),
-            expectedAnswer=doc.expected_answer,
-            createdAt=doc.created_at.isoformat() if doc.created_at else "",
+            expectedAnswer=mf.expected_answer if mf is not None else None,
+            createdAt=msg.created_at.isoformat() if msg.created_at else "",
         )
-        for doc in docs
+        for msg, conv_user_id, email, mf in rows
     ]
 
     return AdminMessageFeedbackResponse(
         items=items,
         total=total,
+        ratedTotal=rated_total,
         avg_ratings=avg_ratings,
         distributions=distributions,
     )

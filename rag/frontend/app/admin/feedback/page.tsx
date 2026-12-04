@@ -26,9 +26,9 @@ interface FeedbackItem {
 	id: string;
 	userId: string;
 	userEmail: string;
-	ratings: RatingDimensions;
+	rated: boolean;
+	ratings: RatingDimensions | null;
 	comment: string | null;
-	conversationId: string | null;
 	conversationTitle: string | null;
 	createdAt: string;
 }
@@ -36,11 +36,13 @@ interface FeedbackItem {
 interface FeedbackResponse {
 	items: FeedbackItem[];
 	total: number;
+	ratedTotal: number;
 	avg_ratings: RatingDimensions;
 	distributions: { overall: Record<string, number> };
 }
 
 interface AppliedFilters {
+	q: string;
 	minOverall: string;
 	maxOverall: string;
 	startDate: string;
@@ -48,6 +50,7 @@ interface AppliedFilters {
 }
 
 const EMPTY_FILTERS: AppliedFilters = {
+	q: "",
 	minOverall: "",
 	maxOverall: "",
 	startDate: "",
@@ -97,6 +100,7 @@ export default function FeedbackPage() {
 	const userId = user?.user_id ?? "";
 	const [items, setItems] = useState<FeedbackItem[]>([]);
 	const [total, setTotal] = useState(0);
+	const [ratedTotal, setRatedTotal] = useState(0);
 	const [avgRatings, setAvgRatings] = useState<RatingDimensions>({
 		tone: 0,
 		length: 0,
@@ -111,6 +115,7 @@ export default function FeedbackPage() {
 	// seleccionando) separados de los filtros "aplicados" (lo que realmente
 	// se envía al backend). Escribir o seleccionar ya NO dispara ninguna
 	// solicitud por sí mismo — solo "Aplicar filtros" lo hace.
+	const [draftQ, setDraftQ] = useState("");
 	const [draftMinOverall, setDraftMinOverall] = useState<string>("");
 	const [draftMaxOverall, setDraftMaxOverall] = useState<string>("");
 	const [draftStartDate, setDraftStartDate] = useState("");
@@ -148,6 +153,7 @@ export default function FeedbackPage() {
 					page: String(p),
 					page_size: String(PAGE_SIZE),
 				});
+				if (appliedFilters.q) params.set("q", appliedFilters.q);
 				if (appliedFilters.minOverall)
 					params.set("min_overall", appliedFilters.minOverall);
 				if (appliedFilters.maxOverall)
@@ -174,6 +180,7 @@ export default function FeedbackPage() {
 				if (abortRef.current !== controller) return;
 				setItems(data.items);
 				setTotal(data.total);
+				setRatedTotal(data.ratedTotal);
 				setAvgRatings(
 					data.avg_ratings ?? { tone: 0, length: 0, usability: 0, overall: 0 },
 				);
@@ -226,6 +233,7 @@ export default function FeedbackPage() {
 		setFilterError(null);
 		setPage(1);
 		setAppliedFilters({
+			q: draftQ.trim(),
 			minOverall: draftMinOverall,
 			maxOverall: draftMaxOverall,
 			startDate: draftStartDate,
@@ -234,6 +242,7 @@ export default function FeedbackPage() {
 	}
 
 	function clearFilters() {
+		setDraftQ("");
 		setDraftMinOverall("");
 		setDraftMaxOverall("");
 		setDraftStartDate("");
@@ -247,15 +256,13 @@ export default function FeedbackPage() {
 		<div className="max-w-5xl space-y-6">
 			<div>
 				<h1 className="text-3xl font-medium tracking-tight text-foreground" style={{ letterSpacing: "-0.02em" }}>
-					Calificaciones de conversación
+					Conversaciones
 				</h1>
 				<p className="mt-1.5 text-sm text-muted">
-					{total}{" "}
-					{total === 1
-						? "calificación registrada"
-						: "calificaciones registradas"}
+					{total} {total === 1 ? "conversación" : "conversaciones"}, {ratedTotal}{" "}
+					{ratedTotal === 1 ? "calificada" : "calificadas"}
 				</p>
-				{total > 0 && (
+				{ratedTotal > 0 && (
 					<div className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-xs text-subtle">
 						<span>Tono · <span className="text-foreground tabular-nums">{avgRatings.tone.toFixed(1)}</span></span>
 						<span>Longitud · <span className="text-foreground tabular-nums">{avgRatings.length.toFixed(1)}</span></span>
@@ -266,7 +273,23 @@ export default function FeedbackPage() {
 			</div>
 
 			<div className="rounded-2xl border border-border bg-elevated/40 p-5 backdrop-blur-sm">
-				<div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+				<div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
+					<div>
+						<label
+							htmlFor="fb-q"
+							className="mb-1 block text-xs text-subtle"
+						>
+							Usuario (email)
+						</label>
+						<input
+							id="fb-q"
+							type="text"
+							value={draftQ}
+							onChange={(e) => setDraftQ(e.target.value)}
+							placeholder="correo@dominio.com"
+							className="w-full rounded-full border border-border bg-surface px-3 py-1.5 text-sm text-foreground focus:border-accent focus:outline-none focus:shadow-[0_0_0_3px_var(--accent-soft)]"
+						/>
+					</div>
 					<div>
 						<label
 							htmlFor="fb-min-overall"
@@ -371,14 +394,14 @@ export default function FeedbackPage() {
 				</div>
 			) : items.length === 0 ? (
 				<div className="rounded-2xl border border-border bg-elevated/40 p-8 text-center text-sm text-muted">
-					No hay feedback con los filtros seleccionados.
+					No hay conversaciones con los filtros seleccionados.
 				</div>
 			) : (
 				<div className="overflow-hidden rounded-2xl border border-border bg-elevated/40 backdrop-blur-sm">
 					<div className="overflow-x-auto">
 						<table className="min-w-full divide-y divide-border text-sm">
 							<caption className="sr-only">
-								Calificaciones de conversación registradas
+								Conversaciones, calificadas o no
 							</caption>
 							<thead>
 								<tr className="bg-surface/50">
@@ -404,25 +427,33 @@ export default function FeedbackPage() {
 										<td className="px-4 py-3 text-xs text-foreground">
 											<span className="font-mono">{item.userEmail}</span>
 										</td>
-										<td className="px-4 py-3">
-											<Stars rating={item.ratings?.tone ?? 0} />
-										</td>
-										<td className="px-4 py-3">
-											<Stars rating={item.ratings?.length ?? 0} />
-										</td>
-										<td className="px-4 py-3">
-											<Stars rating={item.ratings?.usability ?? 0} />
-										</td>
-										<td className="px-4 py-3">
-											<Stars rating={item.ratings?.overall ?? 0} />
-										</td>
-										<td className="max-w-xs px-4 py-3 text-xs text-muted">
-											{item.comment ? (
-												<span className="line-clamp-2">{item.comment}</span>
-											) : (
-												<span className="italic text-subtle">Sin comentario</span>
-											)}
-										</td>
+										{!item.rated ? (
+											<td colSpan={5} className="px-4 py-3 text-xs italic text-subtle">
+												Sin calificar
+											</td>
+										) : (
+											<>
+												<td className="px-4 py-3">
+													<Stars rating={item.ratings?.tone ?? 0} />
+												</td>
+												<td className="px-4 py-3">
+													<Stars rating={item.ratings?.length ?? 0} />
+												</td>
+												<td className="px-4 py-3">
+													<Stars rating={item.ratings?.usability ?? 0} />
+												</td>
+												<td className="px-4 py-3">
+													<Stars rating={item.ratings?.overall ?? 0} />
+												</td>
+												<td className="max-w-xs px-4 py-3 text-xs text-muted">
+													{item.comment ? (
+														<span className="line-clamp-2">{item.comment}</span>
+													) : (
+														<span className="italic text-subtle">Sin comentario</span>
+													)}
+												</td>
+											</>
+										)}
 										<td className="max-w-[180px] px-4 py-3 text-xs text-muted">
 											{item.conversationTitle ? (
 												<span

@@ -25,8 +25,8 @@ interface MessageFeedbackItem {
 	userId: string;
 	userEmail: string;
 	conversationId: string;
-	messageId: string;
-	ratings: MessageRatings;
+	rated: boolean;
+	ratings: MessageRatings | null;
 	expectedAnswer: string | null;
 	createdAt: string;
 }
@@ -34,6 +34,7 @@ interface MessageFeedbackItem {
 interface MessageFeedbackResponse {
 	items: MessageFeedbackItem[];
 	total: number;
+	ratedTotal: number;
 	avg_ratings: { pertinence: number; accuracy: number };
 	distributions: {
 		pertinence: Record<string, number>;
@@ -42,6 +43,7 @@ interface MessageFeedbackResponse {
 }
 
 interface AppliedFilters {
+	q: string;
 	minPertinence: string;
 	maxPertinence: string;
 	minAccuracy: string;
@@ -51,6 +53,7 @@ interface AppliedFilters {
 }
 
 const EMPTY_FILTERS: AppliedFilters = {
+	q: "",
 	minPertinence: "",
 	maxPertinence: "",
 	minAccuracy: "",
@@ -107,6 +110,7 @@ export default function MessageFeedbackPage() {
 	const userId = user?.user_id ?? "";
 	const [items, setItems] = useState<MessageFeedbackItem[]>([]);
 	const [total, setTotal] = useState(0);
+	const [ratedTotal, setRatedTotal] = useState(0);
 	const [page, setPage] = useState(1);
 	const [loading, setLoading] = useState(true);
 	const [error, setError] = useState<string | null>(null);
@@ -115,6 +119,7 @@ export default function MessageFeedbackPage() {
 	// seleccionando) separados de los filtros "aplicados" (lo que realmente
 	// se envía al backend). Escribir o seleccionar ya NO dispara ninguna
 	// solicitud por sí mismo — solo "Aplicar filtros" lo hace.
+	const [draftQ, setDraftQ] = useState("");
 	const [draftMinPertinence, setDraftMinPertinence] = useState<string>("");
 	const [draftMaxPertinence, setDraftMaxPertinence] = useState<string>("");
 	const [draftMinAccuracy, setDraftMinAccuracy] = useState<string>("");
@@ -158,6 +163,7 @@ export default function MessageFeedbackPage() {
 					page: String(p),
 					page_size: String(PAGE_SIZE),
 				});
+				if (appliedFilters.q) params.set("q", appliedFilters.q);
 				if (appliedFilters.minPertinence)
 					params.set("min_pertinence", appliedFilters.minPertinence);
 				if (appliedFilters.maxPertinence)
@@ -191,6 +197,7 @@ export default function MessageFeedbackPage() {
 				if (abortRef.current !== controller) return;
 				setItems(data.items);
 				setTotal(data.total);
+				setRatedTotal(data.ratedTotal);
 			} catch (e) {
 				// A3.6 — una cancelación deliberada (AbortError) no es un error
 				// visible para el usuario, es la consecuencia normal de haber
@@ -246,6 +253,7 @@ export default function MessageFeedbackPage() {
 		setFilterError(null);
 		setPage(1);
 		setAppliedFilters({
+			q: draftQ.trim(),
 			minPertinence: draftMinPertinence,
 			maxPertinence: draftMaxPertinence,
 			minAccuracy: draftMinAccuracy,
@@ -256,6 +264,7 @@ export default function MessageFeedbackPage() {
 	}
 
 	function clearFilters() {
+		setDraftQ("");
 		setDraftMinPertinence("");
 		setDraftMaxPertinence("");
 		setDraftMinAccuracy("");
@@ -271,18 +280,32 @@ export default function MessageFeedbackPage() {
 		<div className="max-w-5xl space-y-6">
 			<div>
 				<h1 className="text-3xl font-medium tracking-tight text-foreground" style={{ letterSpacing: "-0.02em" }}>
-					Calificaciones por mensaje
+					Mensajes
 				</h1>
 				<p className="mt-1.5 text-sm text-muted">
-					{total}{" "}
-					{total === 1
-						? "calificación registrada"
-						: "calificaciones registradas"}
+					{total} {total === 1 ? "mensaje de asistente" : "mensajes de asistente"},{" "}
+					{ratedTotal} {ratedTotal === 1 ? "calificado" : "calificados"}
 				</p>
 			</div>
 
 			<div className="rounded-2xl border border-border bg-elevated/40 p-5 backdrop-blur-sm">
-				<div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+				<div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
+					<div>
+						<label
+							htmlFor="mf-q"
+							className="mb-1 block text-xs text-subtle"
+						>
+							Usuario (email)
+						</label>
+						<input
+							id="mf-q"
+							type="text"
+							value={draftQ}
+							onChange={(e) => setDraftQ(e.target.value)}
+							placeholder="correo@dominio.com"
+							className="w-full rounded-full border border-border bg-surface px-3 py-1.5 text-sm text-foreground focus:border-accent focus:outline-none focus:shadow-[0_0_0_3px_var(--accent-soft)]"
+						/>
+					</div>
 					<div>
 						<label
 							htmlFor="mf-min-pertinence"
@@ -429,14 +452,14 @@ export default function MessageFeedbackPage() {
 				</div>
 			) : items.length === 0 ? (
 				<div className="rounded-2xl border border-border bg-elevated/40 p-8 text-center text-sm text-muted">
-					No hay calificaciones por mensaje con los filtros seleccionados.
+					No hay mensajes con los filtros seleccionados.
 				</div>
 			) : (
 				<div className="overflow-hidden rounded-2xl border border-border bg-elevated/40 backdrop-blur-sm">
 					<div className="overflow-x-auto">
 						<table className="min-w-full divide-y divide-border text-sm">
 							<caption className="sr-only">
-								Calificaciones por mensaje registradas
+								Mensajes de asistente, calificados o no
 							</caption>
 							<thead>
 								<tr className="bg-surface/50">
@@ -459,41 +482,49 @@ export default function MessageFeedbackPage() {
 										<td className="px-4 py-3 text-xs text-foreground">
 											<span className="font-mono">{item.userEmail}</span>
 										</td>
-										<td className="px-4 py-3">
-											<Stars rating={item.ratings?.pertinence ?? 0} />
-										</td>
-										<td className="px-4 py-3">
-											<Stars rating={item.ratings?.accuracy ?? 0} />
-										</td>
-										<td className="px-4 py-3 text-xs text-muted max-w-xs">
-											{item.expectedAnswer ? (
-												expandedId === item.id ? (
-													<span>
-														{item.expectedAnswer}{" "}
-														<button
-															onClick={() => setExpandedId(null)}
-															className="text-accent hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:rounded-sm"
-														>
-															Ver menos
-														</button>
-													</span>
-												) : (
-													<span>
-														{truncate(item.expectedAnswer)}{" "}
-														{item.expectedAnswer.length > 50 && (
-															<button
-																onClick={() => setExpandedId(item.id)}
-																className="text-accent hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:rounded-sm"
-															>
-																Ver más
-															</button>
-														)}
-													</span>
-												)
-											) : (
-												<span className="italic text-subtle">—</span>
-											)}
-										</td>
+										{!item.rated ? (
+											<td colSpan={3} className="px-4 py-3 text-xs italic text-subtle">
+												Sin calificar
+											</td>
+										) : (
+											<>
+												<td className="px-4 py-3">
+													<Stars rating={item.ratings?.pertinence ?? 0} />
+												</td>
+												<td className="px-4 py-3">
+													<Stars rating={item.ratings?.accuracy ?? 0} />
+												</td>
+												<td className="px-4 py-3 text-xs text-muted max-w-xs">
+													{item.expectedAnswer ? (
+														expandedId === item.id ? (
+															<span>
+																{item.expectedAnswer}{" "}
+																<button
+																	onClick={() => setExpandedId(null)}
+																	className="text-accent hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:rounded-sm"
+																>
+																	Ver menos
+																</button>
+															</span>
+														) : (
+															<span>
+																{truncate(item.expectedAnswer)}{" "}
+																{item.expectedAnswer.length > 50 && (
+																	<button
+																		onClick={() => setExpandedId(item.id)}
+																		className="text-accent hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:rounded-sm"
+																	>
+																		Ver más
+																	</button>
+																)}
+															</span>
+														)
+													) : (
+														<span className="italic text-subtle">—</span>
+													)}
+												</td>
+											</>
+										)}
 									</tr>
 								))}
 							</tbody>

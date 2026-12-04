@@ -458,6 +458,20 @@ async def test_regular_and_demoted_users_cannot_read_global_feedback(
     assert await _snapshot(api) == before
 
 
+_EXPECTED_TOTALS = {
+    # RF-ADM-09 — ahora lista TODAS las conversaciones/mensajes, calificados
+    # o no, no solo los que tienen `Feedback`/`MessageFeedback`:
+    # /api/admin/feedback: conv-owner, conv-sibling (ambas de "owner"),
+    # conv-other, conv-admin = 4 conversaciones, de las cuales solo
+    # conv-owner/conv-other tienen feedback.
+    # /api/admin/message-feedback: msg-owner, msg-sibling, msg-rated (las
+    # tres de "owner"), msg-other, msg-admin = 5 mensajes de asistente, de
+    # los cuales solo msg-rated/msg-other tienen feedback.
+    "/api/admin/feedback": (4, 2),
+    "/api/admin/message-feedback": (5, 2),
+}
+
+
 @pytest.mark.anyio
 @pytest.mark.parametrize("path", _GETS)
 async def test_current_administrative_role_can_read_global_feedback(
@@ -466,8 +480,11 @@ async def test_current_administrative_role_can_read_global_feedback(
     api = feedback_api
     response = await api.client.get(path, headers=api.headers("admin"))
     assert response.status_code == 200, response.text
-    assert {item["userId"] for item in response.json()["items"]} == {"owner", "other"}
-    assert response.json()["total"] == 2
+    body = response.json()
+    assert {item["userId"] for item in body["items"]} == {"owner", "other", "admin"}
+    expected_total, expected_rated_total = _EXPECTED_TOTALS[path]
+    assert body["total"] == expected_total
+    assert body["ratedTotal"] == expected_rated_total
 
 
 @pytest.mark.anyio

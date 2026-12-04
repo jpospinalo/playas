@@ -23,7 +23,7 @@ import pytest
 from fastapi import HTTPException
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
-from rag.api.models import Base, Feedback, MessageFeedback
+from rag.api.models import Base, Conversation, Feedback, Message, MessageFeedback, User
 from rag.api.routes.admin import _parse_date_filter_utc, list_feedback, list_message_feedback
 
 _ADMIN = {"sub": "admin-1", "role": "admin"}
@@ -124,6 +124,7 @@ async def test_list_feedback_start_date_offset_excludes_row_before_equivalent_in
         response = await list_feedback(
             page=1,
             page_size=20,
+            q=None,
             min_overall=None,
             max_overall=None,
             start_date="2024-06-01T05:00:00-05:00",  # == 2024-06-01T10:00:00Z
@@ -164,6 +165,7 @@ async def test_list_feedback_start_date_is_inclusive() -> None:
         response = await list_feedback(
             page=1,
             page_size=20,
+            q=None,
             min_overall=None,
             max_overall=None,
             start_date="2024-06-01T10:00:00Z",
@@ -203,6 +205,7 @@ async def test_list_feedback_end_date_is_inclusive() -> None:
         response = await list_feedback(
             page=1,
             page_size=20,
+            q=None,
             min_overall=None,
             max_overall=None,
             start_date=None,
@@ -234,6 +237,7 @@ async def test_list_feedback_naive_start_date_assumed_utc() -> None:
         response = await list_feedback(
             page=1,
             page_size=20,
+            q=None,
             min_overall=None,
             max_overall=None,
             start_date="2024-06-01T10:00:00",
@@ -255,6 +259,7 @@ async def test_list_feedback_invalid_start_date_raises_422() -> None:
             await list_feedback(
                 page=1,
                 page_size=20,
+                q=None,
                 min_overall=None,
                 max_overall=None,
                 start_date="not-a-date",
@@ -276,6 +281,7 @@ async def test_list_feedback_invalid_end_date_raises_422() -> None:
             await list_feedback(
                 page=1,
                 page_size=20,
+                q=None,
                 min_overall=None,
                 max_overall=None,
                 start_date=None,
@@ -298,21 +304,53 @@ async def test_list_message_feedback_start_date_offset_excludes_row_before_equiv
 ):
     engine, session_factory = await _fresh_engine_and_factory()
     async with session_factory() as session:
+        # RF-ADM-09 — list_message_feedback ahora parte de `Message`
+        # (`role="assistant"`), no de `MessageFeedback` directamente: el
+        # filtro de fecha se aplica sobre `Message.created_at`, así que el
+        # instante bajo prueba vive en el `Message`, no en el feedback.
+        session.add(User(id="u1", email="u1@example.test", password_hash="x", role="user"))
+        session.add(
+            Conversation(
+                id="c1",
+                user_id="u1",
+                thread_id="c1",
+                created_at=datetime(2024, 6, 1, tzinfo=UTC),
+                updated_at=datetime(2024, 6, 1, tzinfo=UTC),
+            )
+        )
+        session.add_all(
+            [
+                Message(
+                    id="before",
+                    conversation_id="c1",
+                    role="assistant",
+                    text="antes",
+                    created_at=datetime(2024, 6, 1, 9, 59, 59, tzinfo=UTC),
+                ),
+                Message(
+                    id="after",
+                    conversation_id="c1",
+                    role="assistant",
+                    text="después",
+                    created_at=datetime(2024, 6, 1, 15, 0, 0, tzinfo=UTC),
+                ),
+            ]
+        )
         session.add_all(
             [
                 MessageFeedback(
-                    id="before",
+                    id="mf-before",
                     user_id="u1",
                     conversation_id="c1",
-                    message_id="m1",
+                    message_id="before",
                     ratings=_MSG_RATINGS,
                     created_at=datetime(2024, 6, 1, 9, 59, 59, tzinfo=UTC),
                 ),
                 MessageFeedback(
-                    id="after",
+                    id="mf-after",
                     user_id="u1",
                     conversation_id="c1",
-                    message_id="m2",
+                    message_id="after",
                     ratings=_MSG_RATINGS,
                     created_at=datetime(2024, 6, 1, 15, 0, 0, tzinfo=UTC),
                 ),
@@ -323,6 +361,7 @@ async def test_list_message_feedback_start_date_offset_excludes_row_before_equiv
         response = await list_message_feedback(
             page=1,
             page_size=20,
+            q=None,
             min_pertinence=None,
             max_pertinence=None,
             min_accuracy=None,
@@ -344,21 +383,49 @@ async def test_list_message_feedback_start_date_offset_excludes_row_before_equiv
 async def test_list_message_feedback_end_date_is_inclusive() -> None:
     engine, session_factory = await _fresh_engine_and_factory()
     async with session_factory() as session:
+        session.add(User(id="u1", email="u1@example.test", password_hash="x", role="user"))
+        session.add(
+            Conversation(
+                id="c1",
+                user_id="u1",
+                thread_id="c1",
+                created_at=datetime(2024, 6, 1, tzinfo=UTC),
+                updated_at=datetime(2024, 6, 1, tzinfo=UTC),
+            )
+        )
+        session.add_all(
+            [
+                Message(
+                    id="exact",
+                    conversation_id="c1",
+                    role="assistant",
+                    text="exacto",
+                    created_at=datetime(2024, 6, 1, 10, 0, 0, tzinfo=UTC),
+                ),
+                Message(
+                    id="just-after",
+                    conversation_id="c1",
+                    role="assistant",
+                    text="justo después",
+                    created_at=datetime(2024, 6, 1, 10, 0, 1, tzinfo=UTC),
+                ),
+            ]
+        )
         session.add_all(
             [
                 MessageFeedback(
-                    id="exact",
+                    id="mf-exact",
                     user_id="u1",
                     conversation_id="c1",
-                    message_id="m1",
+                    message_id="exact",
                     ratings=_MSG_RATINGS,
                     created_at=datetime(2024, 6, 1, 10, 0, 0, tzinfo=UTC),
                 ),
                 MessageFeedback(
-                    id="just-after",
+                    id="mf-just-after",
                     user_id="u1",
                     conversation_id="c1",
-                    message_id="m2",
+                    message_id="just-after",
                     ratings=_MSG_RATINGS,
                     created_at=datetime(2024, 6, 1, 10, 0, 1, tzinfo=UTC),
                 ),
@@ -369,6 +436,7 @@ async def test_list_message_feedback_end_date_is_inclusive() -> None:
         response = await list_message_feedback(
             page=1,
             page_size=20,
+            q=None,
             min_pertinence=None,
             max_pertinence=None,
             min_accuracy=None,
@@ -392,6 +460,7 @@ async def test_list_message_feedback_invalid_date_raises_422() -> None:
             await list_message_feedback(
                 page=1,
                 page_size=20,
+                q=None,
                 min_pertinence=None,
                 max_pertinence=None,
                 min_accuracy=None,

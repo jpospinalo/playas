@@ -17,6 +17,7 @@ function emptyResponse() {
 	return {
 		items: [],
 		total: 0,
+		ratedTotal: 0,
 		avg_ratings: { pertinence: 0, accuracy: 0 },
 		distributions: { pertinence: {}, accuracy: {} },
 	};
@@ -225,7 +226,7 @@ describe("MessageFeedbackPage — filtros administrativos (A3)", () => {
 							userId: "u1",
 							userEmail: "nueva@example.com",
 							conversationId: "conv-1",
-							messageId: "msg-1",
+							rated: true,
 							ratings: { pertinence: 5, accuracy: 5 },
 							expectedAnswer: null,
 							createdAt: "2026-08-20T10:00:00Z",
@@ -262,7 +263,7 @@ describe("MessageFeedbackPage — filtros administrativos (A3)", () => {
 						userId: "u1",
 						userEmail: "user@example.com",
 						conversationId: "conv-1",
-						messageId: "msg-1",
+						rated: true,
 						ratings: { pertinence: 4, accuracy: 4 },
 						expectedAnswer: longAnswer,
 						createdAt: "2026-08-20T10:00:00Z",
@@ -299,7 +300,7 @@ describe("MessageFeedbackPage — filtros administrativos (A3)", () => {
 						userId: "u1",
 						userEmail: "user@example.com",
 						conversationId: "conv-1",
-						messageId: "msg-1",
+						rated: true,
 						ratings: { pertinence: 4, accuracy: 4 },
 						expectedAnswer: longAnswer,
 						createdAt: "2026-08-20T10:00:00Z",
@@ -347,5 +348,46 @@ describe("MessageFeedbackPage — filtros administrativos (A3)", () => {
 		expect(screen.getByRole("alert")).toHaveTextContent(/precisión mínima no puede ser mayor/i);
 		expect(screen.getByRole("alert")).not.toContainElement(screen.getByLabelText("Precisión mín"));
 		expect(fetch).toHaveBeenCalledTimes(1);
+	});
+
+	it("RF-ADM-09: un mensaje de asistente sin calificación muestra 'Sin calificar'", async () => {
+		vi.mocked(fetch).mockResolvedValue(
+			jsonResponse({
+				...emptyResponse(),
+				total: 1,
+				ratedTotal: 0,
+				items: [
+					{
+						id: "m1",
+						userId: "u1",
+						userEmail: "sincalificar@example.com",
+						conversationId: "conv-1",
+						rated: false,
+						ratings: null,
+						expectedAnswer: null,
+						createdAt: "2026-08-20T10:00:00Z",
+					},
+				],
+			}),
+		);
+		render(<MessageFeedbackPage />);
+		expect(await screen.findByText("sincalificar@example.com")).toBeInTheDocument();
+		expect(screen.getByText("Sin calificar")).toBeInTheDocument();
+	});
+
+	it("RF-ADM-09: buscar por usuario envía el filtro q al aplicar", async () => {
+		const user = userEvent.setup();
+		const fetchMock = fetch as unknown as ReturnType<typeof vi.fn>;
+		fetchMock.mockResolvedValue(jsonResponse(emptyResponse()));
+
+		render(<MessageFeedbackPage />);
+		await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
+
+		await user.type(screen.getByLabelText("Usuario (email)"), "alice@example.com");
+		await user.click(screen.getByRole("button", { name: "Aplicar filtros" }));
+
+		await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
+		const [url] = fetchMock.mock.calls[1] as [string];
+		expect(new URL(url).searchParams.get("q")).toBe("alice@example.com");
 	});
 });

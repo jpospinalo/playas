@@ -220,7 +220,7 @@ El administrador es la persona dueña de la única cuenta con rol `admin`, y ges
 
 **Una sola cuenta de administrador (decidido el 4 de diciembre de 2026).** Por ahora existe una única cuenta con rol `admin`, sin `super-admin`. Se crea y se mantiene solo con un comando de consola (RNF-ADM-05); el panel no crea admins ni asigna roles. El código actual sí distingue `super-admin` \[V\]; ese valor se retira. Tener varios admins queda como pregunta futura en 8.5.
 
-**Alcance.** Gestión de cuentas y, desde esta revisión, lectura de las conversaciones de cualquier usuario (RF-ADM-08): no solo las que tienen feedback, sino todas, en modo solo lectura. Quedan fuera la gestión del corpus, la calidad de respuestas, las métricas y la configuración. La lectura de feedback que hoy ya hace el panel se mantiene, pero no se especifica aquí.
+**Alcance.** Gestión de cuentas y, desde esta revisión, lectura de las conversaciones de cualquier usuario (RF-ADM-08): no solo las que tienen feedback, sino todas, en modo solo lectura. Las pantallas "Conversaciones" y "Mensajes" del panel, que hasta ahora solo listaban lo calificado, muestran también lo no calificado y permiten filtrar por usuario (RF-ADM-09). Quedan fuera la gestión del corpus, la calidad de respuestas, las métricas y la configuración.
 
 | Aspecto | Estado hoy | Evidencia |
 | --- | --- | --- |
@@ -237,10 +237,11 @@ El administrador es la persona dueña de la única cuenta con rol `admin`, y ges
 | Auditoría | Ninguna acción de admin se registra (ni tabla ni log). | \[V\] `routes/admin.py` |
 | Correo saliente | No hay SMTP ni SES configurado. | \[V\] búsqueda en `rag/` |
 | Ver conversaciones de un usuario | No existe un listado general: el panel solo lee feedback (mensajes o conversaciones calificados), no las conversaciones completas de alguien sin calificar nada. | \[V\] `routes/admin.py` (solo feedback), `routes/conversations.py` (sin ruta para que un admin vea las de otro usuario) |
+| Pantallas "Conversaciones" y "Mensajes" | Listan solo filas de `Feedback`/`MessageFeedback`: una conversación o un mensaje sin calificación nunca aparece ahí, ni hay forma de filtrar por usuario; solo se ve por filtro de fecha o de calificación. | \[V\] `routes/admin.py` (`list_feedback`, `list_message_feedback`), `frontend/app/admin/feedback/`, `frontend/app/admin/message-feedback/` |
 
 ### 8.1 Requerimientos funcionales
 
-Siete requerimientos activos y uno diferido cubren la gestión de cuentas y, desde esta revisión, la lectura de conversaciones: tres ya existen, uno existe a medias, tres son nuevos y RF-ADM-06 se difiere mientras haya una sola cuenta admin. Estado: **Existe** (se documenta tal cual o con un ajuste menor), **Parcial** (existe y se amplía), **Nuevo**, **Diferido**.
+Ocho requerimientos activos y uno diferido cubren la gestión de cuentas y, desde esta revisión, la lectura de conversaciones: tres ya existen, uno existe a medias, cuatro son nuevos y RF-ADM-06 se difiere mientras haya una sola cuenta admin. Estado: **Existe** (se documenta tal cual o con un ajuste menor), **Parcial** (existe y se amplía), **Nuevo**, **Diferido**.
 
 | ID | Requerimiento | Estado | Prioridad | Relación |
 | --- | --- | --- | --- | --- |
@@ -252,8 +253,9 @@ Siete requerimientos activos y uno diferido cubren la gestión de cuentas y, des
 | RF-ADM-06 | Asignar o quitar el rol `admin` desde el panel. | Diferido: no aplica con una sola cuenta admin (ver 8.5) | — | — |
 | RF-ADM-07 | Cerrar todas las sesiones de una cuenta `user` sin cambiar su contraseña, por ejemplo ante un equipo perdido. | Nuevo | Media | RP-02 |
 | RF-ADM-08 | Ver todas las conversaciones de cualquier usuario, con sus mensajes, no solo las que tienen feedback; listarlas paginadas y filtrarlas por usuario. Solo lectura: no permite editar, calificar ni eliminar. | Nuevo | Media | RF-10, RP-05 |
+| RF-ADM-09 | En las pantallas "Conversaciones" y "Mensajes", ver todas las conversaciones y todos los mensajes de asistente, calificados o no, no solo las filas con feedback; filtrar por email de usuario. "Resumen" muestra además cuántas tienen calificación sobre el total. | Nuevo | Media | RF-ADM-08 |
 
-Desactivar es distinto de eliminar: la eliminación de cuentas y datos sigue en RP-05 y queda fuera de este alcance. RF-ADM-05 y RF-ADM-07 reutilizan `session_version`, el mismo mecanismo que necesita RP-02 para el logout. RF-ADM-08 es el único de los siete que da acceso a contenido de otra persona (no solo a metadatos de su cuenta); por eso su auditoría se trata distinto en RNF-ADM-04.
+Desactivar es distinto de eliminar: la eliminación de cuentas y datos sigue en RP-05 y queda fuera de este alcance. RF-ADM-05 y RF-ADM-07 reutilizan `session_version`, el mismo mecanismo que necesita RP-02 para el logout. RF-ADM-08 es el único de los ocho que da acceso a contenido de otra persona (no solo a metadatos de su cuenta); por eso su auditoría se trata distinto en RNF-ADM-04. RF-ADM-09 solo amplía qué metadatos y calificaciones se listan (como RF-ADM-02), no da acceso a mensajes de una conversación ajena — eso sigue siendo exclusivo de RF-ADM-08 y de su auditoría.
 
 ### 8.2 Criterios de aceptación
 
@@ -302,6 +304,16 @@ Desactivar es distinto de eliminar: la eliminación de cuentas y datos sigue en 
 - Dado un usuario sin ninguna calificación, entonces sus conversaciones aparecen igual que las de cualquier otro; RF-ADM-08 no depende de que exista feedback.
 - Dado que el admin abre una conversación ajena, entonces la acción queda en la auditoría (RNF-ADM-04) con el id de la conversación y de su dueño, aunque sea una lectura.
 
+**RF-ADM-09 Ver todas, calificadas o no**
+
+- Dado un admin en "Conversaciones", cuando hay conversaciones con y sin feedback, entonces ambas aparecen en la misma tabla; las sin feedback muestran "Sin calificar" en vez de estrellas.
+- Dado un feedback general enviado sin conversación activa (la calificación lo permite), entonces también aparece en "Conversaciones", junto con las que sí pertenecen a una conversación.
+- Dado un admin en "Mensajes", cuando hay mensajes de asistente con y sin feedback, entonces ambos aparecen; los mensajes del propio usuario nunca aparecen, porque no se pueden calificar.
+- Dado el filtro por usuario, cuando el admin escribe parte de un correo, entonces solo ve conversaciones o mensajes de cuentas cuyo correo coincide, sin distinguir mayúsculas ni tildes (mismo criterio que RF-ADM-02).
+- Dado un filtro de calificación mínima o máxima, entonces solo se aplica a las filas que sí tienen calificación; una fila sin calificación nunca cuenta como si su calificación fuera 0.
+- Dado "Resumen", entonces muestra, junto al promedio de calificaciones, cuántas conversaciones (o mensajes) tienen calificación sobre el total que existe.
+- Listar aquí no se audita (como RF-ADM-02): solo expone metadatos y calificaciones ya visibles para quien tiene el rol `admin`, no el contenido de los mensajes de una conversación ajena — eso sigue exigiendo RF-ADM-08.
+
 ### 8.3 Requerimientos no funcionales
 
 | ID | Requerimiento | Por qué | Prioridad |
@@ -325,7 +337,7 @@ La misma aplicación es la opción adecuada para ATLAS: ya está construida en b
 | Aspecto | Misma aplicación (decidido) | Consola aparte |
 | --- | --- | --- |
 | Qué existe hoy | Panel `/admin`, endpoints `/api/admin/*` y `require_admin` ya en producción. \[V\] | Nada; habría que construirla desde cero. |
-| Esfuerzo | Agregar 3 requerimientos nuevos, ampliar 1 y escribir el comando de consola. | Nueva app, nueva autenticación o integración con la existente, nuevas pruebas. |
+| Esfuerzo | Agregar 4 requerimientos nuevos, ampliar 1 y escribir el comando de consola. | Nueva app, nueva autenticación o integración con la existente, nuevas pruebas. |
 | Infraestructura y costo | Ninguna pieza nueva en AWS. | Otro servicio en ECS (o ejecución desde el bastión), su Terraform y su despliegue. |
 | Superficie de ataque | Los endpoints admin quedan en el mismo ALB público que la app; los protege solo el JWT y el rol. | Puede quedar en red privada, accesible solo por VPN o bastión (ya existe `ADMIN_SSH_CIDR` \[V\]). |
 | Robo de credenciales | Un token o contraseña de admin robado da acceso total desde cualquier lugar, y hoy viaja por HTTP. | El atacante necesita además acceso a la red privada. |
@@ -352,6 +364,7 @@ Mitigaciones que convierten el riesgo de la opción decidida en aceptable, de ma
 - [ ] ¿Se necesita eliminar cuentas además de desactivarlas? Depende de RP-05 y de la Ley 1581 de 2012.
 - [ ] RF-ADM-08: ¿el admin necesita un motivo documentado (ticket de soporte, solicitud del propio usuario) para abrir una conversación ajena, o basta con tener el rol? Es contenido privado de otra persona, no solo metadatos de su cuenta; afecta la Ley 1581 de 2012 y la confianza de quien usa ATLAS.
 - [ ] RF-ADM-08: ¿se avisa al usuario (en la interfaz o por correo, si llega a existir) cuando un admin abre una de sus conversaciones, o la auditoría (RNF-ADM-04) queda solo para revisión interna?
+- [ ] RF-ADM-09: el comentario de texto libre de una calificación de conversación es contenido escrito por el usuario, no solo una métrica — ¿debería tratarse con el mismo cuidado que RF-ADM-08 (auditoría), o basta con el control de acceso de rol que ya tiene toda `/api/admin/*`?
 - [ ] ¿La contraseña inicial y la restablecida la define el admin y la comunica por fuera (como hoy), o se exige cambiarla al primer inicio? Lo segundo depende de RP-01.
 - [ ] ¿Se enviarán correos (bienvenida, aviso de restablecimiento)? Hoy no hay servicio de correo.
 - [ ] ¿Quién puede consultar la auditoría, desde dónde (pantalla o solo SQL) y cuánto tiempo se conserva?

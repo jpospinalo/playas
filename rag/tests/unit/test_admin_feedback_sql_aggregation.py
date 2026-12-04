@@ -4,8 +4,8 @@ Antes: `list_feedback`/`list_message_feedback` cargaban a Python toda la
 tabla ya filtrada por fecha, y ahí hacían el resto — filtro de rating,
 conteo, promedio/distribución y el `[start:start+page_size]` de paginación.
 Con miles de filas eso recorre toda la tabla en cada solicitud sin importar
-`page_size`. Ahora los tres se ejecutan en SQL (`_rating_dim` en
-`routes/admin.py`) sobre EXACTAMENTE las mismas condiciones `where`, y el
+`page_size`. Ahora los tres se ejecutan en SQL sobre EXACTAMENTE las mismas
+condiciones `where`, y el
 promedio/distribución se calculan sobre el conjunto filtrado COMPLETO, no
 solo sobre la página — este archivo prueba justamente eso: que paginar no
 cambia `total`/`avg_ratings`/`distributions`, y que estos coinciden con un
@@ -29,7 +29,7 @@ from datetime import UTC, datetime, timedelta
 import pytest
 from sqlalchemy.ext.asyncio import AsyncEngine, async_sessionmaker, create_async_engine
 
-from rag.api.models import Base, Feedback, MessageFeedback, User
+from rag.api.models import Base, Conversation, Feedback, Message, MessageFeedback, User
 from rag.api.routes.admin import list_feedback, list_message_feedback
 
 _ADMIN = {"sub": "admin-1", "role": "admin"}
@@ -135,6 +135,7 @@ async def test_min_overall_filters_in_sql_not_just_in_python() -> None:
         response = await list_feedback(
             page=1,
             page_size=20,
+            q=None,
             min_overall=4,
             max_overall=None,
             start_date=None,
@@ -157,6 +158,7 @@ async def test_max_overall_filters_in_sql() -> None:
         response = await list_feedback(
             page=1,
             page_size=20,
+            q=None,
             min_overall=None,
             max_overall=2,
             start_date=None,
@@ -178,6 +180,7 @@ async def test_min_and_max_overall_combine_as_a_range() -> None:
         response = await list_feedback(
             page=1,
             page_size=20,
+            q=None,
             min_overall=2,
             max_overall=4,
             start_date=None,
@@ -205,6 +208,7 @@ async def test_total_avg_and_distributions_cover_the_full_filtered_set_not_the_p
         response = await list_feedback(
             page=1,
             page_size=3,  # página pequeña — el total sembrado es 12
+            q=None,
             min_overall=None,
             max_overall=None,
             start_date=None,
@@ -235,6 +239,7 @@ async def test_avg_and_distributions_are_identical_across_different_pages() -> N
         page1 = await list_feedback(
             page=1,
             page_size=5,
+            q=None,
             min_overall=None,
             max_overall=None,
             start_date=None,
@@ -245,6 +250,7 @@ async def test_avg_and_distributions_are_identical_across_different_pages() -> N
         page2 = await list_feedback(
             page=2,
             page_size=5,
+            q=None,
             min_overall=None,
             max_overall=None,
             start_date=None,
@@ -270,6 +276,7 @@ async def test_avg_and_distributions_reflect_the_rating_filter_not_the_unfiltere
         response = await list_feedback(
             page=1,
             page_size=20,
+            q=None,
             min_overall=4,
             max_overall=None,
             start_date=None,
@@ -303,6 +310,7 @@ async def test_pagination_pages_do_not_overlap_and_cover_the_full_set() -> None:
             response = await list_feedback(
                 page=page,
                 page_size=5,
+                q=None,
                 min_overall=None,
                 max_overall=None,
                 start_date=None,
@@ -325,6 +333,7 @@ async def test_pagination_preserves_descending_date_order_across_pages() -> None
         page1 = await list_feedback(
             page=1,
             page_size=5,
+            q=None,
             min_overall=None,
             max_overall=None,
             start_date=None,
@@ -335,6 +344,7 @@ async def test_pagination_preserves_descending_date_order_across_pages() -> None
         page2 = await list_feedback(
             page=2,
             page_size=5,
+            q=None,
             min_overall=None,
             max_overall=None,
             start_date=None,
@@ -367,10 +377,43 @@ _MSG_RATINGS = [
 
 
 async def _seed_message_feedback(session_factory: async_sessionmaker) -> None:
+    """RF-ADM-09 — `list_message_feedback` ahora parte de `Message`
+    (`role='assistant'`), no de `MessageFeedback` directamente: a diferencia
+    de `Feedback` (que admite `conversation_id=None`, ver `_seed_feedback`),
+    todo `MessageFeedback` real cuelga de un `Message` real
+    (`_validate_message_feedback_target` en `routes/feedback.py` lo exige
+    antes de guardar). Por eso aquí se siembra también la `Conversation` y el
+    `Message` de cada fila — sin ellos, con el diseño nuevo estas filas
+    quedarían invisibles (no hay `Message` del que partir).
+    """
     async with session_factory() as session:
         session.add(User(id="u1", email="u1@example.com", password_hash="x", role="user"))
         await session.commit()
     async with session_factory() as session:
+        session.add_all(
+            [
+                Conversation(
+                    id=f"conv-{i}",
+                    user_id="u1",
+                    thread_id=f"thread-{i}",
+                    created_at=_BASE + timedelta(hours=i),
+                    updated_at=_BASE + timedelta(hours=i),
+                )
+                for i in range(len(_MSG_RATINGS))
+            ]
+        )
+        session.add_all(
+            [
+                Message(
+                    id=f"msg-{i}",
+                    conversation_id=f"conv-{i}",
+                    role="assistant",
+                    text=f"respuesta {i}",
+                    created_at=_BASE + timedelta(hours=i),
+                )
+                for i in range(len(_MSG_RATINGS))
+            ]
+        )
         session.add_all(
             [
                 MessageFeedback(
@@ -396,6 +439,7 @@ async def test_message_feedback_pertinence_and_accuracy_filters_combine_as_and()
         response = await list_message_feedback(
             page=1,
             page_size=20,
+            q=None,
             min_pertinence=3,
             max_pertinence=None,
             min_accuracy=None,
@@ -407,7 +451,9 @@ async def test_message_feedback_pertinence_and_accuracy_filters_combine_as_and()
         )
 
     expected_ids = {
-        f"mf-{i}" for i, r in enumerate(_MSG_RATINGS) if r["pertinence"] >= 3 and r["accuracy"] <= 3
+        f"msg-{i}"
+        for i, r in enumerate(_MSG_RATINGS)
+        if r["pertinence"] >= 3 and r["accuracy"] <= 3
     }
     assert {item.id for item in response.items} == expected_ids
     assert response.total == len(expected_ids)
@@ -422,6 +468,7 @@ async def test_message_feedback_total_and_avg_cover_full_filtered_set_not_the_pa
         response = await list_message_feedback(
             page=1,
             page_size=2,
+            q=None,
             min_pertinence=None,
             max_pertinence=None,
             min_accuracy=None,
@@ -491,6 +538,7 @@ async def test_feedback_pagination_is_stable_when_created_at_ties(
                 response = await list_feedback(
                     page=page,
                     page_size=4,
+                    q=None,
                     min_overall=None,
                     max_overall=None,
                     start_date=None,
@@ -527,6 +575,30 @@ async def test_message_feedback_pagination_is_stable_when_created_at_ties() -> N
     async with session_factory() as session:
         session.add_all(
             [
+                Conversation(
+                    id=f"conv-same-ts-{i}",
+                    user_id="u-msg-same-ts",
+                    thread_id=f"thread-same-ts-{i}",
+                    created_at=_BASE,
+                    updated_at=_BASE,
+                )
+                for i in range(10)
+            ]
+        )
+        session.add_all(
+            [
+                Message(
+                    id=f"msg-same-ts-{i}",
+                    conversation_id=f"conv-same-ts-{i}",
+                    role="assistant",
+                    text=f"respuesta {i}",
+                    created_at=_BASE,  # EXACTAMENTE el mismo instante para todas
+                )
+                for i in range(10)
+            ]
+        )
+        session.add_all(
+            [
                 MessageFeedback(
                     id=f"mf-same-ts-{i}",
                     user_id="u-msg-same-ts",
@@ -547,6 +619,7 @@ async def test_message_feedback_pagination_is_stable_when_created_at_ties() -> N
                 response = await list_message_feedback(
                     page=page,
                     page_size=4,
+                    q=None,
                     min_pertinence=None,
                     max_pertinence=None,
                     min_accuracy=None,
@@ -562,7 +635,7 @@ async def test_message_feedback_pagination_is_stable_when_created_at_ties() -> N
     first_pass = await _all_pages()
     second_pass = await _all_pages()
 
-    expected_ids = {f"mf-same-ts-{i}" for i in range(10)}
+    expected_ids = {f"msg-same-ts-{i}" for i in range(10)}
     assert len(first_pass) == len(set(first_pass)) == 10
     assert set(first_pass) == expected_ids
     assert first_pass == second_pass

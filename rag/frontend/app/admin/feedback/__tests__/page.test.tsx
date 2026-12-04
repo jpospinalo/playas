@@ -17,6 +17,7 @@ function emptyResponse() {
 	return {
 		items: [],
 		total: 0,
+		ratedTotal: 0,
 		avg_ratings: { tone: 0, length: 0, usability: 0, overall: 0 },
 		distributions: { overall: {} },
 	};
@@ -189,14 +190,15 @@ describe("FeedbackPage — filtros administrativos (A3)", () => {
 				jsonResponse({
 					...emptyResponse(),
 					total: 2,
+					ratedTotal: 1,
 					items: [
 						{
 							id: "f1",
 							userId: "u1",
 							userEmail: "nueva@example.com",
+							rated: true,
 							ratings: { tone: 5, length: 5, usability: 5, overall: 5 },
 							comment: null,
-							conversationId: null,
 							conversationTitle: null,
 							createdAt: "2026-08-20T10:00:00Z",
 						},
@@ -243,5 +245,46 @@ describe("FeedbackPage — filtros administrativos (A3)", () => {
 		expect(screen.getByRole("alert")).toHaveTextContent(/no puede ser mayor que el máximo/i);
 		expect(screen.getByRole("alert")).not.toContainElement(screen.getByLabelText("General mínimo"));
 		expect(fetch).toHaveBeenCalledTimes(1);
+	});
+
+	it("RF-ADM-09: una conversación sin calificación muestra 'Sin calificar' en vez de estrellas", async () => {
+		vi.mocked(fetch).mockResolvedValue(
+			jsonResponse({
+				...emptyResponse(),
+				total: 1,
+				ratedTotal: 0,
+				items: [
+					{
+						id: "c1",
+						userId: "u1",
+						userEmail: "sincalificar@example.com",
+						rated: false,
+						ratings: null,
+						comment: null,
+						conversationTitle: "Charla sin calificar",
+						createdAt: "2026-08-20T10:00:00Z",
+					},
+				],
+			}),
+		);
+		render(<FeedbackPage />);
+		expect(await screen.findByText("sincalificar@example.com")).toBeInTheDocument();
+		expect(screen.getByText("Sin calificar")).toBeInTheDocument();
+	});
+
+	it("RF-ADM-09: buscar por usuario envía el filtro q al aplicar", async () => {
+		const user = userEvent.setup();
+		const fetchMock = fetch as unknown as ReturnType<typeof vi.fn>;
+		fetchMock.mockResolvedValue(jsonResponse(emptyResponse()));
+
+		render(<FeedbackPage />);
+		await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
+
+		await user.type(screen.getByLabelText("Usuario (email)"), "alice@example.com");
+		await user.click(screen.getByRole("button", { name: "Aplicar filtros" }));
+
+		await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
+		const [url] = fetchMock.mock.calls[1] as [string];
+		expect(new URL(url).searchParams.get("q")).toBe("alice@example.com");
 	});
 });
