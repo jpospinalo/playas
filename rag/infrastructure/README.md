@@ -289,7 +289,8 @@ El registro público queda cerrado por defecto. Cada despliegue completo
 carga las cuentas de prueba que falten, incluidas `colaborador5`–`colaborador30`.
 ECS ejecuta la carga después de estabilizarse, con la semilla del mismo
 commit incluida en la imagen del backend. La carga conserva las cuentas
-existentes, sus credenciales y su historial. Si se restaura un respaldo,
+existentes, sus credenciales y su historial. Si se borró una cuenta de prueba,
+el siguiente despliegue la vuelve a crear. Si se restaura un respaldo,
 completar primero la restauración para que su contenido sea el punto de
 partida de la carga.
 
@@ -378,7 +379,7 @@ aws ecs wait services-stable --cluster "$cluster" \
 task="$(aws ecs list-tasks --cluster "$cluster" --service-name "${cluster}-app" \
   --desired-status RUNNING --query 'taskArns[0]' --output text --region us-east-1)"
 aws ecs execute-command --cluster "$cluster" --task "$task" --container backend \
-  --interactive --region us-east-1 --command "python -B -m rag.api.seed_users"
+  --interactive --region us-east-1 --command "sh -c 'cd /app && exec python -B -m rag.api.seed_users'"
 ```
 
 ### Red privada y migraciones
