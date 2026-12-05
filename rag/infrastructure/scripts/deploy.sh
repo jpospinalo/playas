@@ -163,7 +163,7 @@ TASK_ARN=$(aws ecs list-tasks \
 
 if ! SEED_RESULT=$(aws ecs execute-command \
   --cluster "${CLUSTER}" --task "${TASK_ARN}" --container backend \
-  --interactive --region "${REGION}" --command "python -B -m rag.api.seed_users" \
+  --interactive --region "${REGION}" --command "sh -c 'cd /app && exec python -B -m rag.api.seed_users'" \
   </dev/null 2>&1) || ! grep -Fxq 'ATLAS_TEST_USERS_READY' <<<"${SEED_RESULT//$'\r'/}"; then
   warn "No se confirmó la carga de cuentas de prueba. Revisa la tarea antes de reintentar."
   exit 1

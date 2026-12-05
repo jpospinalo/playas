@@ -538,7 +538,7 @@ aws() {
         "ecs execute-command "*)
             for command; do :; done
             [[ "$*" == *"--container backend --interactive"* ]] || return 97
-            [[ "$command" == "python -B -m rag.api.seed_users" ]] || return 97
+            [[ "$command" == "sh -c 'cd /app && exec python -B -m rag.api.seed_users'" ]] || return 97
             printf 'intento\\n' > "$SEED_CALL"
             printf '%s\\r\\n' "$SEED_REPLY"
             return "$SEED_EXIT"
