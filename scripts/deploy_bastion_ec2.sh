@@ -23,7 +23,6 @@
 #   AWS_REGION Región AWS (default: us-east-1)
 #   ADMIN_SSH_CIDR Origen administrativo IPv4/32 confirmado (obligatorio)
 #   KNOWN_HOSTS_FILE Claves públicas acreditadas; nunca la clave privada
-#   SEED_NEW_DATABASE=1 Importar la semilla del commit en una base nueva y vacía
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
@@ -49,7 +48,6 @@ ADMIN_SSH_CIDR="${ADMIN_SSH_CIDR:-}"
 KNOWN_HOSTS_FILE="${KNOWN_HOSTS_FILE:-}"
 SSH_OPTS=()
 BOOTSTRAP_ONLY="${BOOTSTRAP_ONLY:-0}"
-SEED_NEW_DATABASE="${SEED_NEW_DATABASE:-0}"
 
 # ── Colores / helpers ──────────────────────────────────────────────────────
 bold='\033[1m'; green='\033[0;32m'; yellow='\033[1;33m'; red='\033[0;31m'; reset='\033[0m'
@@ -71,13 +69,15 @@ private_vector_require_region "${REGION}" || fail "Región no admitida."
 ADMIN_SSH_CIDR="$(python3 -I -S -B "${SCRIPT_DIR}/private_vector_access.py" admin-cidr \
   --cidr "${ADMIN_SSH_CIDR}")" || fail "Define ADMIN_SSH_CIDR con tu origen administrativo IPv4/32 confirmado."
 [[ "${BOOTSTRAP_ONLY}" == "0" || "${BOOTSTRAP_ONLY}" == "1" ]] || fail "BOOTSTRAP_ONLY debe ser 0 o 1."
-[[ "${SEED_NEW_DATABASE}" == "0" || "${SEED_NEW_DATABASE}" == "1" ]] || fail "SEED_NEW_DATABASE debe ser 0 o 1."
 
 # Both checks precede the first AWS operation. Ignored local credentials do
 # not select code; only a clean, published corpus commit can be deployed.
 DEPLOY_COMMIT="$(corpus_release_published_head "${REPO_DIR}" "${REPO_URL}")" \
   || fail "La copia local debe estar limpia y publicada en corpus."
 corpus_release_check_local "${REPO_DIR}" || fail "El respaldo Gold fijado no pasó la comprobación local."
+if [[ "${BOOTSTRAP_ONLY}" == "0" && ! -s "${REPO_DIR}/data/seed_users.sql" ]]; then
+  fail "Falta la semilla versionada de las cuentas de prueba."
+fi
 ok "Código corpus fijado: ${DEPLOY_COMMIT}; respaldo ${CORPUS_RELEASE_PACKAGE}"
 
 [[ -f "${KEY_FILE}" ]] || fail "No se encontró el key pair local en ${KEY_FILE} (usa KEY_FILE=/ruta/vockey.pem)."
@@ -277,10 +277,9 @@ ok "Gold y la semilla se obtienen del commit fijado."
 # ── 7. Bootstrap remoto: instalar dependencias y desplegar ────────────────
 step "Ejecutando bootstrap y despliegue remoto en la EC2 (esto tarda varios minutos)"
 
-ssh "${SSH_OPTS[@]}" "${SSH_USER}@${PUBLIC_IP}" "REPO_URL='${REPO_URL}' DEPLOY_COMMIT='${DEPLOY_COMMIT}' BOOTSTRAP_ONLY='${BOOTSTRAP_ONLY}' SEED_NEW_DATABASE='${SEED_NEW_DATABASE}' TF_VAR_bastion_security_group_id='${SG_ID}' AWS_REGION='${REGION}' bash -s" <<'REMOTE_SCRIPT'
+ssh "${SSH_OPTS[@]}" "${SSH_USER}@${PUBLIC_IP}" "REPO_URL='${REPO_URL}' DEPLOY_COMMIT='${DEPLOY_COMMIT}' BOOTSTRAP_ONLY='${BOOTSTRAP_ONLY}' TF_VAR_bastion_security_group_id='${SG_ID}' AWS_REGION='${REGION}' bash -s" <<'REMOTE_SCRIPT'
 set -euo pipefail
 export TF_VAR_bastion_security_group_id AWS_REGION
-export SEED_NEW_DATABASE="${SEED_NEW_DATABASE:-0}"
 if [[ -e "${HOME}/playas" || -L "${HOME}/playas" ]]; then
   echo "El checkout de despliegue ya existe; resguárdelo y muévalo manualmente antes de continuar." >&2
   exit 1
