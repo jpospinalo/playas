@@ -25,6 +25,7 @@ cp "${RAG_DIR}/backend/pyproject.toml" "${BACKEND_CONTEXT}/backend/"
 cp -R "${RAG_DIR}/backend/rag" "${BACKEND_CONTEXT}/backend/"
 PACKAGED_PROVENANCE="${BACKEND_CONTEXT}/backend/rag/PROCEDENCIA_GOLD_A.json"
 install -m 0444 "${GOLD_PACKAGE}/PROCEDENCIA_GOLD_A.json" "${PACKAGED_PROVENANCE}"
+install -m 0444 "${REPO_DIR}/data/seed_users.sql" "${BACKEND_CONTEXT}/backend/rag/seed_users.sql"
 
 # Cotejar los bytes del contexto Docker con el manifiesto verificado.
 PYTHON="$(corpus_release_python "${REPO_DIR}")"
