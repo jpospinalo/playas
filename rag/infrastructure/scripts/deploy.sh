@@ -5,7 +5,7 @@
 #
 # Uso:
 #   ./scripts/deploy.sh [--auto-approve]
-#   SEED_NEW_DATABASE=1 habilita la semilla solo para una base nueva y vacía.
+#   Carga las cuentas de prueba faltantes al finalizar el despliegue.
 #
 # Requisitos:
 #   - rag/infrastructure/terraform.tfvars con los destinos y referencias ECS
@@ -22,11 +22,6 @@ source "${REPO_DIR}/scripts/private_vector_access.sh"
 REGION="${AWS_REGION:-${AWS_DEFAULT_REGION:-us-east-1}}"
 # Coincide con local.name_prefix = var.project + "-" + var.environment (defaults)
 NAME_PREFIX="rag-playas-prod"
-SEED_NEW_DATABASE="${SEED_NEW_DATABASE:-0}"
-[[ "${SEED_NEW_DATABASE}" == "0" || "${SEED_NEW_DATABASE}" == "1" ]] || {
-  echo "SEED_NEW_DATABASE debe ser 0 o 1." >&2
-  exit 1
-}
 
 # ── Colores ───────────────────────────────────────────────────────────────────
 bold='\033[1m'
@@ -41,6 +36,10 @@ warn() { echo -e "${yellow}⚠ $*${reset}"; }
 # A direct ECS deploy must not activate a legacy tfvars collection or skip the
 # package/profile check. Only concrete endpoint fields are read from tfvars.
 corpus_release_check_local "${REPO_DIR}"
+[[ -s "${REPO_DIR}/data/seed_users.sql" ]] || {
+  echo "Falta la semilla versionada de las cuentas de prueba." >&2
+  exit 1
+}
 TFVARS="${INFRA_DIR}/terraform.tfvars"
 [[ -f "${TFVARS}" ]] || { echo "Falta terraform.tfvars con destinos concretos." >&2; exit 1; }
 CHROMA_HOST_VAL="$(corpus_release_tfvar "${TFVARS}" chroma_host)"
@@ -167,47 +166,23 @@ aws ecs wait services-stable --cluster "${CLUSTER}" --services "${CLUSTER}-app" 
   --region "${REGION}"
 private_vector_profile "${REPO_DIR}" "${REGION}" --require-vectors --require-backend
 
-# ── 5. Semilla explícita para una base nueva ───────────────────────────
-if [[ "${SEED_NEW_DATABASE}" == "1" ]]; then
-  SEED_SQL="${REPO_DIR}/data/seed_users.sql"
-  [[ -r "${SEED_SQL}" ]] || { warn "La semilla versionada no está disponible."; exit 1; }
-  TASK_ARN=$(aws ecs list-tasks \
-    --cluster "${CLUSTER}" --service-name "${CLUSTER}-app" \
-    --desired-status RUNNING --query 'taskArns[0]' --output text --region "${REGION}")
-  [[ -n "${TASK_ARN}" && "${TASK_ARN}" != "None" ]] || {
-    warn "No se encontró la tarea PostgreSQL para inicializar la base."
-    exit 1
-  }
+# ── 5. Cargar las cuentas de prueba faltantes ──────────────────────
+TASK_ARN=$(aws ecs list-tasks \
+  --cluster "${CLUSTER}" --service-name "${CLUSTER}-app" \
+  --desired-status RUNNING --query 'taskArns[0]' --output text --region "${REGION}")
+[[ -n "${TASK_ARN}" && "${TASK_ARN}" != "None" ]] || {
+  warn "No se encontró la tarea backend para cargar las cuentas de prueba."
+  exit 1
+}
 
-  # La comprobación y el INSERT comparten transacción y bloqueo.
-  SEED_B64=$(
-    {
-      cat <<'GUARD_SQL'
-BEGIN;
-LOCK TABLE users, conversations, feedback, message_feedback IN SHARE ROW EXCLUSIVE MODE;
-DO $$
-BEGIN
-  IF EXISTS (SELECT 1 FROM users) OR EXISTS (SELECT 1 FROM conversations)
-    OR EXISTS (SELECT 1 FROM feedback) OR EXISTS (SELECT 1 FROM message_feedback) THEN
-    RAISE EXCEPTION 'La base contiene datos y no admite la semilla';
-  END IF;
-END;
-$$;
-GUARD_SQL
-      cat "${SEED_SQL}"
-      printf '\nCOMMIT;\nSELECT %s;\n' "'ATLAS_SEED_INITIALIZED'"
-    } | base64 | tr -d '\n'
-  )
-  if ! SEED_RESULT=$(aws ecs execute-command \
-    --cluster "${CLUSTER}" --task "${TASK_ARN}" --container postgres \
-    --interactive --region "${REGION}" \
-    --command "sh -c 'echo ${SEED_B64} | base64 -d | psql -X -qAt -U atlas -d atlas -v ON_ERROR_STOP=1'" \
-    </dev/null 2>&1) || ! grep -Fxq 'ATLAS_SEED_INITIALIZED' <<<"${SEED_RESULT//$'\r'/}"; then
-    warn "La inicialización no quedó confirmada. Revisa el estado de la base antes de reintentar."
-    exit 1
-  fi
-  ok "Usuarios semilla importados"
+if ! SEED_RESULT=$(aws ecs execute-command \
+  --cluster "${CLUSTER}" --task "${TASK_ARN}" --container backend \
+  --interactive --region "${REGION}" --command "python -B -m rag.api.seed_users" \
+  </dev/null 2>&1) || ! grep -Fxq 'ATLAS_TEST_USERS_READY' <<<"${SEED_RESULT//$'\r'/}"; then
+  warn "No se confirmó la carga de cuentas de prueba. Revisa la tarea antes de reintentar."
+  exit 1
 fi
+ok "Cuentas de prueba disponibles"
 
 # ── 6. Resumen ────────────────────────────────────────────────────────────────
 ALB_URL=$(terraform -chdir="${INFRA_DIR}" output -raw alb_url)

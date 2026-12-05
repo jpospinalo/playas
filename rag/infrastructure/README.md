@@ -285,12 +285,13 @@ archivo y ejecutar desde la raíz en el bastion:
 ./rag/infrastructure/scripts/deploy.sh
 ```
 
-El registro público queda cerrado por defecto. El despliegue conserva las
-cuentas existentes. Para inicializar un entorno nuevo y vacío, añade
-`SEED_NEW_DATABASE=1` al comando del bastion o de `deploy.sh`. La semilla se
-lee del mismo commit. La inicialización comprueba que la base esté vacía
-antes de escribir. En una restauración usa el despliegue normal para
-conservar las cuentas del respaldo.
+El registro público queda cerrado por defecto. Cada despliegue completo
+carga las cuentas de prueba que falten, incluidas `colaborador5`–`colaborador30`.
+ECS ejecuta la carga después de estabilizarse, con la semilla del mismo
+commit incluida en la imagen del backend. La carga conserva las cuentas
+existentes, sus credenciales y su historial. Si se restaura un respaldo,
+completar primero la restauración para que su contenido sea el punto de
+partida de la carga.
 
 El script admite `--auto-approve` para entornos cuya aplicación de
 Terraform ya esté aprobada.
@@ -365,6 +366,19 @@ guardado tras aprobarlo.
 
 ```bash
 terraform apply "${release_dir}/ecs.tfplan"
+```
+
+Tras el `apply`, esperar a que ECS se estabilice y cargar las cuentas faltantes
+desde la nueva imagen. Confirmar que el comando devuelve `ATLAS_TEST_USERS_READY`.
+
+```bash
+cluster="$(terraform output -raw ecs_cluster_name)"
+aws ecs wait services-stable --cluster "$cluster" \
+  --services "${cluster}-app" "${cluster}-frontend" --region us-east-1
+task="$(aws ecs list-tasks --cluster "$cluster" --service-name "${cluster}-app" \
+  --desired-status RUNNING --query 'taskArns[0]' --output text --region us-east-1)"
+aws ecs execute-command --cluster "$cluster" --task "$task" --container backend \
+  --interactive --region us-east-1 --command "python -B -m rag.api.seed_users"
 ```
 
 ### Red privada y migraciones

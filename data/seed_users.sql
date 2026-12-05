@@ -1,6 +1,9 @@
 -- Usuarios de prueba generados automáticamente (prefijos: investigador, semillero, colaborador, usa).
 -- Password en texto plano NO se guarda aquí; ver el archivo de credenciales.
-INSERT INTO users (id, email, password_hash, display_name, role, created_at) VALUES
+INSERT INTO users (id, email, password_hash, display_name, role, created_at)
+SELECT seed.id, seed.email, seed.password_hash, seed.display_name, seed.role,
+       seed.created_at::timestamptz
+FROM (VALUES
     ('a9b74040-cf2e-4018-9d2d-c9d6cd1d1c7d', 'investigador1@atlas.local', '$2b$12$oJA2//vbWTKdGBu34xL8keCXi3QKDJ/z0NWdRhnz3Q9XHB9zo2NhK', 'Investigador 1', 'user', '2026-08-21T15:31:07.228109+00:00'),
     ('0792dc4a-2282-4397-8e9b-636c91fe2264', 'investigador2@atlas.local', '$2b$12$1REBR0Zev41BPE0WP815wuy1p809VQ7aWcuff/9PqULIQg4LjSmZW', 'Investigador 2', 'user', '2026-08-21T15:31:07.228109+00:00'),
     ('1a2f8f9c-4de3-4c60-93ac-14cb4263af09', 'investigador3@atlas.local', '$2b$12$8LrDbr31tYWwiFQKc52oGuheWOZydvQ5fBImqsMD.G515laTxe81O', 'Investigador 3', 'user', '2026-08-21T15:31:07.228109+00:00'),
@@ -46,4 +49,8 @@ INSERT INTO users (id, email, password_hash, display_name, role, created_at) VAL
     ('82cb2d64-9cd9-40e6-a650-535efe8c50c6', 'colaborador28@atlas.local', 'v2:$2b$12$o6.9JDIXXXnCeql4dyMtm.rvSkV9g3H8HrbegAamipJidSmAPzVoy', 'Colaborador 28', 'user', '2026-11-07T00:28:44.515900+00:00'),
     ('8974b160-2f8c-430c-9889-d9e9b8230e32', 'colaborador29@atlas.local', 'v2:$2b$12$xtx2sFQDoP5vbObSUQmnPOuDD6RvOysCeR/u.EHaHl.KDrQfWKq3K', 'Colaborador 29', 'user', '2026-11-07T00:28:44.515900+00:00'),
     ('9d817728-7539-440b-b5f1-806a5679c905', 'colaborador30@atlas.local', 'v2:$2b$12$LQHnk67A3awgnjTWYNT4iuech1HUfLrHoIwZhA4sypaJNbYfWh8E6', 'Colaborador 30', 'user', '2026-11-07T00:28:44.515900+00:00')
-ON CONFLICT DO NOTHING;
+) AS seed(id, email, password_hash, display_name, role, created_at)
+WHERE NOT EXISTS (
+    SELECT 1 FROM users WHERE lower(users.email) = lower(seed.email)
+)
+ON CONFLICT (email) DO NOTHING;

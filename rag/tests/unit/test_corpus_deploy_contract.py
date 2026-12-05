@@ -186,6 +186,7 @@ raise SystemExit(int(os.environ.get('CORPUS_TEST_PYTHON_RC', '0')))
             path.touch()
         release = self.repo / "data/chroma-releases" / PACKAGE
         release.mkdir(parents=True)
+        (self.repo / "data/seed_users.sql").write_text("SELECT 'synthetic seed';\n")
         sealed = b'{"synthetic":true}\n'
         (release / "PROCEDENCIA_GOLD_A.json").write_bytes(provenance)
         (release / "manifest.json").write_text(
@@ -230,8 +231,19 @@ esac
         self.executable(
             self.bin / "docker",
             '#!/bin/sh\nprintf "%s\n" "$1" >> "$CORPUS_CONTRACT_LOG.docker"\n'
-            'if [ "$1" = login ]; then cat >/dev/null; fi\n',
+            'case "$1" in\n'
+            "  login) cat >/dev/null ;;\n"
+            "  build)\n"
+            "    for context; do :; done\n"
+            '    if [ "$context" = "$CORPUS_TEST_RAG" ]; then\n'
+            '      test ! -f "$context/backend/rag/seed_users.sql"\n'
+            "    else\n"
+            '      cmp -s "$context/backend/rag/seed_users.sql" "$CORPUS_TEST_SEED"\n'
+            "    fi ;;\n"
+            "esac\n",
         )
+        self.env["CORPUS_TEST_RAG"] = str(self.repo / "rag")
+        self.env["CORPUS_TEST_SEED"] = str(self.repo / "data/seed_users.sql")
         return script
 
     def run_image_packager(self, script, *args):
@@ -721,7 +733,7 @@ printf '%s: digest: %s size: 100\n' "${2##*:}" "$digest"
         fresh_end = source.index("\nFRESH_BASTION_CHECK", source.index("<<'FRESH_BASTION_CHECK'"))
         self.assertLess(fresh_end, source.index("ECS_REFERENCES_B64='${ECS_REFERENCES_B64}'"))
         self.assertNotIn("~/seed_data/seed_users.sql", source)
-        self.assertIn("SEED_NEW_DATABASE=", source)
+        self.assertNotIn("SEED_NEW_DATABASE", source)
         remote = source.split("<<'REMOTE_SCRIPT'\n", 1)[1].split("\nREMOTE_SCRIPT", 1)[0]
         self.assertLess(
             remote.index('if [[ -e "${HOME}/playas" || -L "${HOME}/playas" ]]'),
@@ -750,59 +762,59 @@ printf '%s: digest: %s size: 100\n' "${2##*:}" "$digest"
         self.assertNotIn("LATEST_EXPORT", source)
         self.assertNotIn("import_to_chromadb.py", source)
 
-    def test_seed_requires_opt_in_and_confirmed_execution(self):
+    def test_seed_always_runs_and_requires_confirmed_execution(self):
         source = (ROOT / "rag/infrastructure/scripts/deploy.sh").read_text()
-        seed = source.split("# ── 5. Semilla explícita", 1)[1].split("# ── 6. Resumen", 1)[0]
-        seed = seed.split("\n", 1)[1]
-        root = self.work / "seed-fixture"
-        (root / "data").mkdir(parents=True)
-        (root / "data/seed_users.sql").write_text("SELECT 'synthetic seed';\n")
-        mocks = r"""
+        self.assertNotIn("SEED_NEW_DATABASE", source)
+        seed_anchor = "# ── 5. Cargar las cuentas de prueba faltantes"
+        self.assertLess(source.index("aws ecs wait services-stable"), source.index(seed_anchor))
+        seed = source.split(seed_anchor, 1)[1].split("# ── 6. Resumen", 1)[0].split("\n", 1)[1]
+        mocks = """
 set -euo pipefail
-warn() { printf '%s\n' "$*" >&2; }
-ok() { printf '%s\n' "$*"; }
+warn() { printf '%s\\n' "$*" >&2; }
+ok() { printf '%s\\n' "$*"; }
 aws() {
     case "$*" in
-        "ecs list-tasks "*) printf '%s\n' synthetic-task ;;
+        "ecs list-tasks "*) printf '%s\\n' "$SEED_TASK" ;;
         "ecs execute-command "*)
             for command; do :; done
-            encoded=${command#*echo }
-            encoded=${encoded%% *}
-            printf '%s' "$encoded" | base64 --decode > "$REPO_DIR/received.sql"
-            printf '%s\r\n' "$SEED_REPLY"
+            [[ "$*" == *"--container backend --interactive"* ]] || return 97
+            [[ "$command" == "python -B -m rag.api.seed_users" ]] || return 97
+            printf 'intento\\n' > "$SEED_CALL"
+            printf '%s\\r\\n' "$SEED_REPLY"
+            return "$SEED_EXIT"
             ;;
         *) return 97 ;;
     esac
 }
 """
-        for enabled, reply, rc in (
-            ("0", "unused", 0),
-            ("1", "ATLAS_SEED_INITIALIZED", 0),
-            ("1", "unconfirmed", 1),
+        for task, reply, exit_code, expected in (
+            ("synthetic-task", "ATLAS_TEST_USERS_READY", "0", 0),
+            ("synthetic-task", "unconfirmed", "0", 1),
+            ("synthetic-task", "ATLAS_TEST_USERS_READY", "1", 1),
+            ("None", "", "0", 1),
         ):
-            with self.subTest(enabled=enabled, reply=reply):
+            with self.subTest(task=task, reply=reply, exit_code=exit_code):
+                marker = self.work / "seed-call"
+                marker.unlink(missing_ok=True)
                 result = subprocess.run(
                     ["/bin/bash", "--noprofile", "--norc", "-s"],
                     input=mocks + seed,
                     env={
                         **self.env,
-                        "REPO_DIR": str(root),
                         "REGION": "test-region",
                         "CLUSTER": "synthetic",
-                        "SEED_NEW_DATABASE": enabled,
+                        "SEED_TASK": task,
                         "SEED_REPLY": reply,
+                        "SEED_EXIT": exit_code,
+                        "SEED_CALL": str(marker),
                     },
                     text=True,
                     capture_output=True,
                     check=False,
+                    timeout=15,
                 )
-                self.assertEqual(result.returncode, rc, result.stderr)
-                self.assertEqual((root / "received.sql").exists(), enabled == "1", result.stderr)
-        sql = (root / "received.sql").read_text()
-        self.assertLess(sql.index("LOCK TABLE users"), sql.index("synthetic seed"))
-        self.assertLess(sql.index("RAISE EXCEPTION"), sql.index("synthetic seed"))
-        self.assertLess(sql.index("synthetic seed"), sql.index("COMMIT;"))
-        self.assertLess(sql.index("COMMIT;"), sql.index("ATLAS_SEED_INITIALIZED"))
+                self.assertEqual(result.returncode, expected, result.stderr)
+                self.assertEqual(marker.exists(), task != "None")
 
     def test_bastion_alb_check_survives_an_ecs_stdin_consumer(self):
         source = (ROOT / "scripts/deploy_bastion_ec2.sh").read_text()
@@ -1073,6 +1085,8 @@ aws() {
     def test_failed_context_stops_real_preflight_segments_before_cloud_or_http(self):
         infra = self.repo / "rag/infrastructure"
         infra.mkdir(parents=True)
+        (self.repo / "data").mkdir()
+        (self.repo / "data/seed_users.sql").write_text("SELECT 'synthetic seed';\n")
         scripts = self.repo / "scripts"
         scripts.mkdir()
         shutil.copyfile(ROOT / "scripts/ecs_secret_refs.py", scripts / "ecs_secret_refs.py")
@@ -1157,7 +1171,7 @@ private_vector_profile() { printf '%s\n' 'context rejected' >&2; return 42; }
     def test_ecs_applies_only_after_both_digests_are_available(self):
         source = (ROOT / "rag/infrastructure/scripts/deploy.sh").read_text()
         segment = source[source.index("# ── 2. Infraestructura necesaria") :]
-        segment = segment.split("# ── 5. Semilla", 1)[0]
+        segment = segment.split("# ── 5. Cargar las cuentas de prueba faltantes", 1)[0]
         frontend_digest = "sha256:" + "a" * 64
         backend_digest = "sha256:" + "b" * 64
         script_dir = self.work / "scripts"
