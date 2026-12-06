@@ -5,6 +5,9 @@ Servicios externos requeridos: ChromaDB y Ollama (embeddings) en EC2.
 
 Para el despliegue en AWS ECS Fargate (alternativa a este stack de un solo host) ver [`infrastructure/README.md`](../infrastructure/README.md). Para la arquitectura del sistema ver [`ARCHITECTURE.md`](ARCHITECTURE.md).
 
+Para ejecutar el backend y el frontend directamente, seguir la
+[configuración local y la creación de la primera cuenta](../README.md#configuración-local).
+
 ## Usar Gold A en ATLAS
 
 Para consultar o evaluar desde la aplicación, pedir al responsable del
@@ -106,7 +109,7 @@ OLLAMA_EMBEDDING_MODEL=embeddinggemma:latest
 
 # ── LLM (prioridad: OpenAI → OpenRouter → Gemini) ────────────────────────────
 OPENAI_API_KEY=sk-...
-# OPENAI_MODEL=gpt-5-nano  # Opcional: descomentar para fijar este modelo.
+# OPENAI_MODEL=gpt-5.4-mini  # Opcional: descomentar para fijar el modelo del entorno.
 
 # ── Base de datos ─────────────────────────────────────────────────────────────
 # Docker Compose usa PostgreSQL automáticamente; no cambiar DATABASE_URL.

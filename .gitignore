@@ -19,6 +19,9 @@ build/
 *.swp
 *.swo
 
+# Base SQLite local del backend
+/rag/data/
+
 # 4) Datos generados por el pipeline
 data/*
 data/raw/
