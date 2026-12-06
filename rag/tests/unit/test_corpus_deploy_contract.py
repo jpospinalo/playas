@@ -180,10 +180,15 @@ raise SystemExit(int(os.environ.get('CORPUS_TEST_PYTHON_RC', '0')))
             "docker/Dockerfile.backend",
             "backend/pyproject.toml",
             "backend/rag/__init__.py",
+            "backend/rag/api/main.py",
         ):
             path = self.repo / "rag" / rel
             path.parent.mkdir(parents=True, exist_ok=True)
             path.touch()
+        backend = self.repo / "rag/backend/rag"
+        for path in backend.rglob("*"):
+            path.chmod(0o700 if path.is_dir() else 0o600)
+        backend.chmod(0o700)
         release = self.repo / "data/chroma-releases" / PACKAGE
         release.mkdir(parents=True)
         (self.repo / "data/seed_users.sql").write_text("SELECT 'synthetic seed';\n")
@@ -230,25 +235,64 @@ esac
         )
         self.executable(
             self.bin / "docker",
-            '#!/bin/sh\nprintf "%s\n" "$1" >> "$CORPUS_CONTRACT_LOG.docker"\n'
-            'case "$1" in\n'
-            "  login) cat >/dev/null ;;\n"
-            "  build)\n"
-            "    for context; do :; done\n"
-            '    if [ "$context" = "$CORPUS_TEST_RAG" ]; then\n'
-            '      test ! -f "$context/backend/rag/seed_users.sql"\n'
-            "    else\n"
-            '      cmp -s "$context/backend/rag/seed_users.sql" "$CORPUS_TEST_SEED"\n'
-            "    fi ;;\n"
-            "esac\n",
+            r"""#!/bin/sh
+set -eu
+printf '%s\n' "$1" >> "$CORPUS_CONTRACT_LOG.docker"
+case "$1" in
+  login) cat >/dev/null ;;
+  build)
+    for context; do :; done
+    if [ "$context" = "$CORPUS_TEST_RAG" ]; then
+      test ! -f "$context/backend/rag/seed_users.sql"
+    else
+      cmp -s "$context/backend/rag/seed_users.sql" "$CORPUS_TEST_SEED"
+      "$CORPUS_TEST_PYTHON_EXECUTABLE" -I -S -B - "$context" <<'PYMODE'
+from pathlib import Path
+import stat
+import sys
+
+context = Path(sys.argv[1])
+package = context / "backend/rag"
+for path, expected in (
+    (context, 0o700), (package, 0o755), (package / "api", 0o755),
+    (package / "__init__.py", 0o644), (package / "api/main.py", 0o644),
+    (package / "seed_users.sql", 0o444), (package / "PROCEDENCIA_GOLD_A.json", 0o444),
+):
+    assert stat.S_IMODE(path.stat().st_mode) == expected, f"Modo inesperado: {path.name}"
+PYMODE
+    fi
+    ;;
+  run)
+    test "$#" -eq 10
+    test "$2 $3 $4 $5 $6 $7" = "--rm --pull=never --network=none --read-only --entrypoint python"
+    test "$8" = "$CORPUS_TEST_BACKEND_IMAGE"
+    test "$9" = "-Bc"
+    test "${10}" = "import os; assert os.geteuid() != 0; import rag.api.main"
+    exit "${CORPUS_TEST_IMPORT_EXIT:-0}"
+    ;;
+  push) ;;
+  *) exit 97 ;;
+esac
+""",
         )
         self.env["CORPUS_TEST_RAG"] = str(self.repo / "rag")
         self.env["CORPUS_TEST_SEED"] = str(self.repo / "data/seed_users.sql")
+        self.env["CORPUS_TEST_PYTHON_EXECUTABLE"] = sys.executable
+        self.env["CORPUS_TEST_BACKEND_IMAGE"] = "fixture.invalid/backend:latest"
         return script
 
     def run_image_packager(self, script, *args):
         return subprocess.run(
-            ["/bin/bash", "--noprofile", "--norc", str(script), *args],
+            [
+                "/bin/bash",
+                "--noprofile",
+                "--norc",
+                "-c",
+                'umask 077; exec /bin/bash --noprofile --norc "$@"',
+                "image-packager",
+                str(script),
+                *args,
+            ],
             env=self.env,
             check=False,
             text=True,
@@ -261,7 +305,7 @@ esac
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(
             self.log.with_suffix(".jsonl.docker").read_text().splitlines(),
-            ["login", "build", "build", "push", "push"],
+            ["login", "build", "run", "build", "push", "push"],
         )
 
     def test_managed_image_packager_publishes_frontend_first_and_records_both_digests(self):
@@ -280,7 +324,7 @@ esac
             """#!/bin/bash
 case "$1" in
   login) cat >/dev/null; exit ;;
-  build) exit ;;
+  build|run) exit ;;
   push) printf '%s\n' "$2" >> "$PUSH_LOG" ;;
   *) exit 97 ;;
 esac
@@ -332,6 +376,15 @@ printf '%s: digest: %s size: 100\n' "${2##*:}" "$digest"
                         for name, digest in expected_receipts.items()
                     },
                 )
+
+    def test_image_packager_does_not_publish_if_backend_import_fails(self):
+        self.env["CORPUS_TEST_IMPORT_EXIT"] = "23"
+        result = self.run_image_packager(self.image_fixture())
+        self.assertEqual(result.returncode, 23, result.stderr)
+        self.assertEqual(
+            self.log.with_suffix(".jsonl.docker").read_text().splitlines(),
+            ["login", "build", "run"],
+        )
 
     def test_image_packager_rejects_altered_gold_before_cloud_or_docker(self):
         result = self.run_image_packager(self.image_fixture(b'{"synthetic":true}\r\n'))
