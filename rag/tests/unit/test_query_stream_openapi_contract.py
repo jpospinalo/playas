@@ -32,6 +32,7 @@ _EXPECTED_ROUTES: dict[str, set[str]] = {
     "/api/admin/users/{uid}/conversations": {"get"},
     "/api/admin/users/{uid}/conversations/{conversation_id}/messages": {"get"},
     "/api/auth/login": {"post"},
+    "/api/auth/logout": {"post"},
     "/api/auth/me": {"get"},
     "/api/auth/register": {"post"},
     "/api/conversations": {"get", "post"},
@@ -59,7 +60,7 @@ def test_route_and_operation_count_matches_expected_contract() -> None:
     assert actual_routes == _EXPECTED_ROUTES
 
     operation_count = sum(len(methods) for methods in paths.values())
-    assert operation_count == 25
+    assert operation_count == 26
 
 
 def test_query_stream_declares_text_event_stream_and_not_json() -> None:
@@ -115,6 +116,10 @@ def test_no_error_response_disappeared_from_any_operation() -> None:
     for path, methods in schema["paths"].items():
         for method, operation in methods.items():
             if method not in {"post", "patch"}:
+                continue
+            # Sin cuerpo ni parámetros (p. ej. /api/auth/logout) no hay nada
+            # que validar, así que FastAPI no genera 422.
+            if "requestBody" not in operation and not operation.get("parameters"):
                 continue
             # Las rutas con parámetros/JSON validado por pydantic siempre
             # deben conservar su 422 autogenerado por FastAPI.

@@ -65,7 +65,7 @@ Hoy hay 14 requerimientos funcionales implementados para `usuario_registrado`; e
 
 - Dado un token almacenado en `localStorage`, cuando la aplicación carga, entonces revalida la sesión con `GET /api/auth/me` y refresca rol y datos desde la base.
 - Dado un token expirado, inválido, de un usuario borrado o con `session_version` distinta (p. ej. tras un cambio de contraseña hecho por un admin), cuando hace cualquier petición protegida, entonces recibe 401 y la interfaz vuelve al login con un mensaje de sesión expirada.
-- Cuando el usuario cierra sesión, entonces se borran token y datos locales y se descarta el estado del chat. El token no se revoca en el servidor. \[V\]
+- Cuando el usuario cierra sesión, entonces se borran token y datos locales y se descarta el estado del chat. Además, `POST /api/auth/logout` rota `session_version`: ese token y los de las demás sesiones de la cuenta reciben 401 (RP-02). Si el servidor no responde, el cierre local ocurre igual. \[V\] `routes/auth.py`, `AuthProvider.tsx`
 
 **RF-04 Formular consulta**
 
@@ -167,7 +167,7 @@ Las brechas más urgentes son de seguridad de la cuenta: el usuario no puede cam
 | ID | Propuesta | Justificación | Prioridad | Criterio de aceptación (borrador) |
 | --- | --- | --- | --- | --- |
 | RP-01 | Cambio de contraseña propio y recuperación por correo | Hoy solo un admin puede cambiarla (`PATCH /api/admin/users/{uid}/password`); con registro deshabilitado, el usuario depende del admin para todo. | Alta | Dado un usuario autenticado, cuando cambia su contraseña con la actual, entonces las demás sesiones quedan invalidadas. |
-| RP-02 | Cierre de sesión que revoque el token en el servidor y vigencia más corta (con renovación) | El logout solo borra `localStorage`; un token copiado sigue siendo válido hasta 7 días. Ya existe `session_version` para revocar. | Alta | Dado un logout, cuando se reutiliza ese token, entonces recibe 401. |
+| RP-02 | Cierre de sesión que revoque el token en el servidor y vigencia más corta (con renovación) | **Parcial:** la revocación al cerrar sesión ya existe (`POST /api/auth/logout`, ver RF-03); cierra todas las sesiones de la cuenta porque el token no lleva identificador propio. Falta la vigencia más corta con renovación: un token copiado que no pase por logout sigue siendo válido hasta 7 días. | Alta | Dado un logout, cuando se reutiliza ese token, entonces recibe 401. |
 | RP-03 | Activar en producción los límites de consulta, login y contrapresión (`enforce`) | Están en `off` por defecto; cada consulta tiene costo de LLM. El límite de login requiere antes una política de `X-Forwarded-For` porque hay un ALB delante. | Alta | Dado un usuario que supera 10 consultas en 60 s, entonces recibe 429 y un mensaje claro en la interfaz. |
 | RP-04 | Servir la aplicación por HTTPS | Token y contraseñas viajan sin cifrar; contradice la decisión vigente de usar HTTP, por eso queda como pregunta abierta. | Alta | Todo acceso HTTP redirige a HTTPS. |
 | RP-05 | Eliminar mi cuenta y descargar mis datos; política de retención | Se guardan correo, nombre, preguntas y feedback; la Ley 1581 de 2012 (hábeas data) da derecho a consulta y supresión. \[I\] aplicabilidad a confirmar con asesoría. | Media | Dado un usuario que solicita borrar su cuenta, entonces se eliminan sus conversaciones, mensajes y feedback. |

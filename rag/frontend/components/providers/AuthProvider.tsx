@@ -207,12 +207,26 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 	}
 
 	async function signOut(): Promise<void> {
+		const token = getToken();
 		invalidateValidation();
 		clearAuth();
 		observedToken.current = null;
 		setUser(null);
 		setLoading(false);
 		setSessionExpiredMessage(null);
+		if (!token) return;
+		// RP-02 — revoca el token en el servidor (rota session_version, lo que
+		// cierra también las demás sesiones de la cuenta). El cierre local ya
+		// ocurrió arriba: si el backend no responde, el usuario igual sale.
+		try {
+			await fetch(`${API_URL}/api/auth/logout`, {
+				method: "POST",
+				headers: { Authorization: `Bearer ${token}` },
+				signal: withRestTimeout(),
+			});
+		} catch {
+			// Mejor esfuerzo: un fallo de red no debe impedir el logout local.
+		}
 	}
 
 	return (

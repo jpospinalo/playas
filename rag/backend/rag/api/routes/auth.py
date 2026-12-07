@@ -247,6 +247,26 @@ async def register(
     )
 
 
+@router.post("/logout", status_code=status.HTTP_204_NO_CONTENT)
+async def logout(
+    user_payload: dict = Depends(get_current_user),
+    session: AsyncSession = Depends(get_session),
+) -> None:
+    """Revoca el token en el servidor (RP-02) rotando ``session_version``.
+
+    Es el mismo mecanismo de RF-ADM-07: invalida todas las sesiones abiertas
+    de la cuenta, no solo la del token usado, porque los tokens no llevan un
+    identificador propio que permita revocar uno solo.
+    """
+    await session.execute(
+        update(User)
+        .where(User.id == user_payload["sub"])
+        .values(session_version=str(uuid.uuid4()))
+        .execution_options(synchronize_session=False)
+    )
+    await session.commit()
+
+
 @router.get("/me", response_model=UserResponse)
 async def me(
     user_payload: dict = Depends(get_current_user),

@@ -162,6 +162,43 @@ describe("AuthProvider — identidad entre pestañas", () => {
 		expect(getToken()).toBeNull();
 	});
 
+	it("logout revoca el token en el servidor después de limpiar la sesión local", async () => {
+		setAuth("token-A", A);
+		fetchMock.mockResolvedValueOnce(response(A));
+		const { result } = mount();
+		await waitFor(() => expect(result.current.user).toEqual(A));
+		const revoke = deferred<Response>();
+		fetchMock.mockReturnValueOnce(revoke.promise);
+		let logout!: Promise<void>;
+		act(() => { logout = result.current.signOut(); });
+		expect(result.current.user).toBeNull();
+		expect(getToken()).toBeNull();
+		const [url, init] = fetchMock.mock.calls[1];
+		expect(String(url)).toMatch(/\/api\/auth\/logout$/);
+		expect(init?.method).toBe("POST");
+		expect(init?.headers).toEqual({ Authorization: "Bearer token-A" });
+		await act(async () => { revoke.resolve({ ok: true, status: 204 } as Response); await logout; });
+		expect(result.current.user).toBeNull();
+	});
+
+	it("logout local termina aunque falle la revocación en el servidor", async () => {
+		setAuth("token-A", A);
+		fetchMock.mockResolvedValueOnce(response(A)).mockRejectedValueOnce(new TypeError("offline"));
+		const { result } = mount();
+		await waitFor(() => expect(result.current.user).toEqual(A));
+		await act(async () => { await result.current.signOut(); });
+		expect(result.current.user).toBeNull();
+		expect(getToken()).toBeNull();
+		expect(result.current.sessionExpiredMessage).toBeNull();
+	});
+
+	it("logout sin token no llama al servidor", async () => {
+		const { result } = mount();
+		await waitFor(() => expect(result.current.loading).toBe(false));
+		await act(async () => { await result.current.signOut(); });
+		expect(fetchMock).not.toHaveBeenCalled();
+	});
+
 	it("un login tardío no reemplaza la sesión B confirmada desde otra pestaña", async () => {
 		const pendingLogin = deferred<Response>();
 		fetchMock.mockReturnValueOnce(pendingLogin.promise).mockResolvedValueOnce(response(B));
