@@ -1,7 +1,7 @@
 import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { AuthProvider, useAuth } from "@/components/providers/AuthProvider";
+import { AuthProvider, TOKEN_REFRESH_MARGIN_MS, useAuth } from "@/components/providers/AuthProvider";
 import { clearAuth, getToken, setAuth, type AuthUser } from "@/lib/auth";
 
 const A: AuthUser = { user_id: "A", email: "a@example.test", display_name: "A", role: "user" };
@@ -230,6 +230,62 @@ describe("AuthProvider — identidad entre pestañas", () => {
 		expect(result.current.user).toEqual(A);
 		expect(getToken()).toBe("token-A");
 		expect(result.current.sessionExpiredMessage).toBeNull();
+	});
+});
+
+/** JWT sintético (sin firma válida) cuyo `exp` vence en `msFromNow`. */
+function jwtExpiringIn(msFromNow: number, tag: string): string {
+	const encode = (value: object) =>
+		btoa(JSON.stringify(value)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+	const exp = Math.floor((Date.now() + msFromNow) / 1000);
+	return `${encode({ alg: "HS256" })}.${encode({ sub: tag, exp })}.firma`;
+}
+
+const ALMOST_DUE = TOKEN_REFRESH_MARGIN_MS + 1000;
+const ONE_HOUR = 60 * 60 * 1000;
+
+describe("AuthProvider — renovación del token (RP-02)", () => {
+	it("renueva el token antes de expirar sin cambiar la identidad mostrada", async () => {
+		const oldToken = jwtExpiringIn(ALMOST_DUE, "viejo");
+		const newToken = jwtExpiringIn(ONE_HOUR, "nuevo");
+		setAuth(oldToken, A);
+		fetchMock
+			.mockResolvedValueOnce(response(A))
+			.mockResolvedValueOnce({
+				ok: true, status: 200, json: async () => ({ ...A, access_token: newToken }),
+			} as Response);
+		const { result } = mount();
+		await waitFor(() => expect(result.current.user).toEqual(A));
+		await waitFor(() => expect(getToken()).toBe(newToken), { timeout: 3000 });
+		const [url, init] = fetchMock.mock.calls[1];
+		expect(String(url)).toMatch(/\/api\/auth\/refresh$/);
+		expect(init?.method).toBe("POST");
+		expect(init?.headers).toEqual({ Authorization: `Bearer ${oldToken}` });
+		expect(result.current.user).toEqual(A);
+		expect(fetchMock).toHaveBeenCalledTimes(2);
+	});
+
+	it("cierra la sesión si el servidor rechaza la renovación con 401", async () => {
+		setAuth(jwtExpiringIn(ALMOST_DUE, "viejo"), A);
+		fetchMock.mockResolvedValueOnce(response(A)).mockResolvedValueOnce(response(A, 401));
+		const { result } = mount();
+		await waitFor(() => expect(result.current.user).toEqual(A));
+		await waitFor(() => expect(result.current.user).toBeNull(), { timeout: 3000 });
+		expect(result.current.sessionExpiredMessage).toContain("expiró");
+		expect(getToken()).toBeNull();
+	});
+
+	it("adopta sin revalidar el token que otra pestaña renovó para la misma cuenta", async () => {
+		const oldToken = jwtExpiringIn(ONE_HOUR, "viejo");
+		const newToken = jwtExpiringIn(ONE_HOUR, "nuevo");
+		setAuth(oldToken, A);
+		fetchMock.mockResolvedValueOnce(response(A));
+		const { result } = mount();
+		await waitFor(() => expect(result.current.user).toEqual(A));
+		act(() => { setAuth(newToken, A); storage(); });
+		expect(result.current.user).toEqual(A);
+		expect(result.current.loading).toBe(false);
+		expect(fetchMock).toHaveBeenCalledTimes(1);
 	});
 });
 

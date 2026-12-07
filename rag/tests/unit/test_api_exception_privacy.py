@@ -229,7 +229,9 @@ async def test_rehash_failure_logs_only_type_and_keeps_rollback_and_valid_login(
         await seed.commit()
     monkeypatch.setattr(auth_module, "verify_password_async", AsyncMock(return_value=True))
     monkeypatch.setattr(auth_module, "needs_rehash", lambda _hash: True)
-    monkeypatch.setattr(auth_module, "create_access_token", lambda *_args: "synthetic-jwt")
+    monkeypatch.setattr(
+        auth_module, "create_access_token", lambda *_args, **_kwargs: "synthetic-jwt"
+    )
     monkeypatch.setattr(auth_module, "login_rate_limiter", SimpleNamespace(check=AsyncMock()))
     monkeypatch.setattr(
         auth_module,

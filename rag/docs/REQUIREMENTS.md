@@ -50,7 +50,7 @@ Hoy hay 14 requerimientos funcionales implementados para `usuario_registrado`; e
 
 **RF-01 Iniciar sesión**
 
-- Dado un usuario existente, cuando envía correo (sin importar mayúsculas ni espacios) y contraseña correctos a `POST /api/auth/login`, entonces recibe 200 con `access_token` JWT (HS256, vigencia por defecto 7 días), `user_id`, `email`, `display_name`, `user_type` y `role`.
+- Dado un usuario existente, cuando envía correo (sin importar mayúsculas ni espacios) y contraseña correctos a `POST /api/auth/login`, entonces recibe 200 con `access_token` JWT (HS256, vigencia de 1 h renovable hasta 7 días desde el login; ver RF-03), `user_id`, `email`, `display_name`, `user_type` y `role`.
 - Dado un correo inexistente o una contraseña errónea, cuando intenta entrar, entonces recibe 401 con el mismo mensaje “Correo o contraseña incorrectos.” en ambos casos (se verifica un hash ficticio para no revelar si el correo existe).
 - Dado un hash heredado, cuando el login es exitoso, entonces el hash se actualiza al formato vigente sin bloquear el acceso.
 
@@ -66,6 +66,7 @@ Hoy hay 14 requerimientos funcionales implementados para `usuario_registrado`; e
 - Dado un token almacenado en `localStorage`, cuando la aplicación carga, entonces revalida la sesión con `GET /api/auth/me` y refresca rol y datos desde la base.
 - Dado un token expirado, inválido, de un usuario borrado o con `session_version` distinta (p. ej. tras un cambio de contraseña hecho por un admin), cuando hace cualquier petición protegida, entonces recibe 401 y la interfaz vuelve al login con un mensaje de sesión expirada.
 - Cuando el usuario cierra sesión, entonces se borran token y datos locales y se descarta el estado del chat. Además, `POST /api/auth/logout` rota `session_version`: ese token y los de las demás sesiones de la cuenta reciben 401 (RP-02). Si el servidor no responde, el cierre local ocurre igual. \[V\] `routes/auth.py`, `AuthProvider.tsx`
+- Mientras la sesión está abierta, el frontend renueva el token 5 min antes de que expire con `POST /api/auth/refresh`; las demás pestañas de la misma cuenta adoptan el token nuevo sin recargar. La renovación conserva el momento del login: pasados 7 días (8 h para la cuenta admin) ya no se renueva y hay que volver a iniciar sesión. Un token ya expirado no se renueva, así que tras más de 1 h sin la pestaña activa (p. ej. con el equipo suspendido) hay que iniciar sesión de nuevo. \[V\] `api/auth.py`, `routes/auth.py`, `AuthProvider.tsx`
 
 **RF-04 Formular consulta**
 
@@ -160,14 +161,14 @@ Los controles de protección existen, pero varios vienen **apagados por defecto*
 
 > Esta sección **no describe el sistema actual**. Son requerimientos nuevos o brechas detectadas en la revisión, para discutir y priorizar.
 
-Las brechas más urgentes son de seguridad de la cuenta: el usuario no puede cambiar ni recuperar su contraseña, el cierre de sesión no invalida el token (vigente 7 días) y los límites de abuso están apagados por defecto.
+Las brechas más urgentes son de seguridad de la cuenta: el usuario no puede cambiar ni recuperar su contraseña, y los límites de abuso están apagados por defecto.
 
 ### 5.1 Cuenta y seguridad
 
 | ID | Propuesta | Justificación | Prioridad | Criterio de aceptación (borrador) |
 | --- | --- | --- | --- | --- |
 | RP-01 | Cambio de contraseña propio y recuperación por correo | Hoy solo un admin puede cambiarla (`PATCH /api/admin/users/{uid}/password`); con registro deshabilitado, el usuario depende del admin para todo. | Alta | Dado un usuario autenticado, cuando cambia su contraseña con la actual, entonces las demás sesiones quedan invalidadas. |
-| RP-02 | Cierre de sesión que revoque el token en el servidor y vigencia más corta (con renovación) | **Parcial:** la revocación al cerrar sesión ya existe (`POST /api/auth/logout`, ver RF-03); cierra todas las sesiones de la cuenta porque el token no lleva identificador propio. Falta la vigencia más corta con renovación: un token copiado que no pase por logout sigue siendo válido hasta 7 días. | Alta | Dado un logout, cuando se reutiliza ese token, entonces recibe 401. |
+| RP-02 | Cierre de sesión que revoque el token en el servidor y vigencia más corta (con renovación) | **Implementado** (ver RF-03): el logout rota `session_version` y cierra todas las sesiones de la cuenta, porque el token no lleva identificador propio; el token dura 1 h (`JWT_EXPIRE_MINUTES`) y se renueva hasta 7 días desde el login (`JWT_SESSION_MAX_MINUTES`). | Alta | Dado un logout, cuando se reutiliza ese token, entonces recibe 401. |
 | RP-03 | Activar en producción los límites de consulta, login y contrapresión (`enforce`) | Están en `off` por defecto; cada consulta tiene costo de LLM. El límite de login requiere antes una política de `X-Forwarded-For` porque hay un ALB delante. | Alta | Dado un usuario que supera 10 consultas en 60 s, entonces recibe 429 y un mensaje claro en la interfaz. |
 | RP-04 | Servir la aplicación por HTTPS | Token y contraseñas viajan sin cifrar; contradice la decisión vigente de usar HTTP, por eso queda como pregunta abierta. | Alta | Todo acceso HTTP redirige a HTTPS. |
 | RP-05 | Eliminar mi cuenta y descargar mis datos; política de retención | Se guardan correo, nombre, preguntas y feedback; la Ley 1581 de 2012 (hábeas data) da derecho a consulta y supresión. \[I\] aplicabilidad a confirmar con asesoría. | Media | Dado un usuario que solicita borrar su cuenta, entonces se eliminan sus conversaciones, mensajes y feedback. |
@@ -227,7 +228,7 @@ El administrador es la persona dueña de la única cuenta con rol `admin`, y ges
 | Roles | Columna `users.role` de texto, por defecto `user`. Valores con efecto: `admin` y `super-admin`. No hay tabla de roles ni lista cerrada. | \[V\] `api/models.py` |
 | Autorización | `require_admin` exige `admin` o `super-admin` y lee el rol desde SQL en cada petición, no desde el token. Un cambio de rol surte efecto en la siguiente petición. | \[V\] `api/auth.py` |
 | Invalidación de sesiones | `users.session_version`: si cambia, todo token emitido antes recibe 401. Hoy solo lo rota el cambio de contraseña hecho por un admin. | \[V\] `api/auth.py`, `routes/admin.py` |
-| Vigencia del token | 7 días (`JWT_EXPIRE_MINUTES=10080`), igual para usuarios y admins. | \[V\] `config.py` |
+| Vigencia del token | 1 h (`JWT_EXPIRE_MINUTES=60`), renovable con `POST /api/auth/refresh` hasta un tope desde el login: 7 días para usuarios (`JWT_SESSION_MAX_MINUTES`) y 8 h para la cuenta admin (`JWT_ADMIN_EXPIRE_MINUTES`). | \[V\] `config.py`, `api/auth.py` |
 | Listar usuarios | `GET /api/admin/users` devuelve todos, sin paginación, búsqueda ni filtros. | \[V\] `routes/admin.py` |
 | Crear cuenta | `POST /api/admin/users`: siempre con rol `user`, 409 si el correo existe, contraseña de 8 a 1024 caracteres, sin correo de bienvenida. | \[V\] `routes/admin.py`, `schemas.py` |
 | Restablecer contraseña | `PATCH /api/admin/users/{uid}/password`: invalida las sesiones del usuario. Un `admin` no puede cambiar la de un `super-admin`, pero sí la de otro `admin`. | \[V\] `routes/admin.py` |
@@ -323,7 +324,7 @@ Desactivar es distinto de eliminar: la eliminación de cuentas y datos sigue en 
 | RNF-ADM-03 Una sola cuenta admin | Existe como máximo una cuenta con rol `admin`, y el panel solo actúa sobre cuentas `user`. Crear, sustituir o cambiar la contraseña de la cuenta admin se hace solo con el comando de RNF-ADM-05. `super-admin` se retira. | Elimina el riesgo de que un admin tome la cuenta de otro, hoy posible \[V\] `routes/admin.py`. A cambio, si esa persona no está disponible, solo un operador con acceso a la base recupera el acceso. | Alta |
 | RNF-ADM-04 Auditoría | Cada acción admin (crear, desactivar, reactivar, restablecer contraseña, cambiar rol, cerrar sesiones) y cada lectura de una conversación ajena (RF-ADM-08) se guarda en una tabla de solo inserción: quién, a quién (o de quién es la conversación), qué acción, valor anterior y nuevo, fecha UTC e IP. Nunca contraseñas, hashes ni el contenido de la conversación. Un intento rechazado por permisos también se registra. | Hoy no queda rastro de ninguna acción. \[V\]. Leer una conversación ajena es distinto de listar cuentas: expone contenido de otra persona, no solo sus metadatos. | Alta |
 | RNF-ADM-05 Creación del primer admin | Un comando de consola (por ejemplo `make create-admin` en `rag/`) que el operador ejecuta con acceso a la base. Crea la cuenta admin, restablece su contraseña o la sustituye por la de otra persona (la anterior pasa a `user`). Pide la contraseña por entrada estándar (no como argumento) y nunca deja dos admins activos. No hay endpoint HTTP ni semilla automática por variable de entorno. | Hoy no hay mecanismo en el repo \[V\]; un endpoint de arranque abierto sería la vía de ataque más fácil. | Alta |
-| RNF-ADM-06 Sesiones de admin | Vigencia del token de admin más corta que la de usuario (propuesta: 8 h frente a 7 días), y desactivar o cambiar rol rota `session_version`. | Un token admin robado vale 7 días y viaja por HTTP (RP-04). | Media |
+| RNF-ADM-06 Sesiones de admin | La sesión de admin tiene un tope más corto que la de usuario (8 h frente a 7 días desde el login, aunque el token se renueve), y desactivar o cambiar rol rota `session_version`. | Un token admin robado viaja por HTTP (RP-04); hoy sirve como máximo 1 h si no se renueva y nunca más allá de 8 h desde el login. \[V\] | Media |
 | RNF-ADM-07 Contraseñas | Mismo hashing de `api/passwords.py` y misma política mínima (8 caracteres) que el resto. El panel nunca muestra ni registra la contraseña después de enviarla. | Coherencia con RF-01 y RF-02. \[V\] hoy usa el mismo servicio. | Alta |
 | RNF-ADM-08 Migración de esquema | La columna de estado y la tabla de auditoría llegan con una migración explícita, como se hizo con `session_version`; `create_all()` no altera tablas existentes. Las cuentas actuales quedan activas. | \[V\] `api/database.py`, `docs/ARCHITECTURE.md`. | Alta |
 | RNF-ADM-09 Rendimiento del listado | Búsqueda, filtros y paginación en SQL, no en el navegador; respuesta bajo 1 s con 10 000 cuentas. | Hoy el listado carga toda la tabla. \[V\]. El umbral es \[I\], a confirmar. | Media |

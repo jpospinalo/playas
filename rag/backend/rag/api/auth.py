@@ -19,8 +19,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from rag.api.database import get_session
 from rag.api.models import User
+from rag.config import JWT_ADMIN_EXPIRE_MINUTES as _ADMIN_SESSION_MAX_MINUTES
 from rag.config import JWT_ALGORITHM as _ALGORITHM
 from rag.config import JWT_EXPIRE_MINUTES as _EXPIRE_MINUTES
+from rag.config import JWT_SESSION_MAX_MINUTES as _SESSION_MAX_MINUTES
 
 logger = logging.getLogger(__name__)
 
@@ -40,22 +42,44 @@ def create_access_token(
     role: str,
     session_version: str | None = None,
     expire_minutes: int | None = None,
+    auth_time: datetime | None = None,
 ) -> str:
     """Genera un JWT firmado con los datos del usuario.
 
-    ``expire_minutes`` permite una vigencia distinta de la general (p. ej.
-    la cuenta admin usa ``JWT_ADMIN_EXPIRE_MINUTES``, más corta).
+    ``expire_minutes`` permite una vigencia distinta de la general.
+    ``auth_time`` es el momento del login original (claim ``auth_time``);
+    si se indica, la vigencia nunca supera el tope de sesión de ``role``
+    contado desde ese instante (RP-02).
     """
-    payload = {
-        "sub": user_id,
-        "email": email,
-        "role": role,
-        "iat": datetime.now(UTC),
-        "exp": datetime.now(UTC) + timedelta(minutes=expire_minutes or _EXPIRE_MINUTES),
-    }
+    now = datetime.now(UTC)
+    expires_at = now + timedelta(minutes=expire_minutes or _EXPIRE_MINUTES)
+    payload: dict = {"sub": user_id, "email": email, "role": role, "iat": now}
+    if auth_time is not None:
+        expires_at = min(expires_at, session_deadline(auth_time, role))
+        payload["auth_time"] = int(auth_time.timestamp())
+    payload["exp"] = expires_at
     if session_version is not None:
         payload["sv"] = session_version
     return jwt.encode(payload, _secret(), algorithm=_ALGORITHM)
+
+
+def session_deadline(auth_time: datetime, role: str) -> datetime:
+    """Último instante en que una sesión iniciada en ``auth_time`` es válida.
+
+    Tope absoluto (RP-02, RNF-ADM-06): renovar el token no lo extiende.
+    """
+    max_minutes = _ADMIN_SESSION_MAX_MINUTES if role == "admin" else _SESSION_MAX_MINUTES
+    return auth_time + timedelta(minutes=max_minutes)
+
+
+def token_auth_time(payload: dict) -> datetime:
+    """Momento del login original de un token ya validado.
+
+    Los tokens emitidos antes de RP-02 no traen ``auth_time``; para ellos se
+    usa ``iat``, que es el mismo instante porque nunca se renovaban.
+    """
+    raw = payload.get("auth_time", payload["iat"])
+    return datetime.fromtimestamp(int(raw), UTC)
 
 
 def _decode(token: str) -> dict:

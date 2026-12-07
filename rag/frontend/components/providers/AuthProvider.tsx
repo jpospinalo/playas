@@ -15,6 +15,7 @@ import {
 	expireAuthSession,
 	getStoredUser,
 	getToken,
+	getTokenExpiry,
 	isAuthStorageEvent,
 	rememberEmail,
 	SESSION_EXPIRED_MESSAGE,
@@ -45,8 +46,15 @@ interface AuthContextValue {
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
+/** Antelación con la que se renueva el token antes de que expire (RP-02). */
+export const TOKEN_REFRESH_MARGIN_MS = 5 * 60 * 1000;
+/** Espera antes de reintentar una renovación que falló por red o 5xx. */
+export const TOKEN_REFRESH_RETRY_MS = 30 * 1000;
+
 export function AuthProvider({ children }: { children: ReactNode }) {
 	const [user, setUser] = useState<AuthUser | null>(null);
+	const currentUser = useRef<AuthUser | null>(null);
+	currentUser.current = user;
 	const [loading, setLoading] = useState(true);
 	const [sessionExpiredMessage, setSessionExpiredMessage] = useState<string | null>(
 		null,
@@ -55,6 +63,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 	const generation = useRef(0);
 	const observedToken = useRef<string | null>(null);
 	const validationController = useRef<AbortController | null>(null);
+	// Cambia cada vez que la sesión activa obtiene un token renovado (aquí o
+	// en otra pestaña) para reprogramar la siguiente renovación.
+	const [tokenVersion, setTokenVersion] = useState(0);
+	const [refreshFailures, setRefreshFailures] = useState(0);
 	const invalidateValidation = useCallback(() => {
 		generation.current += 1;
 		validationController.current?.abort();
@@ -118,9 +130,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 		}
 
 		function handleStorage(event: StorageEvent) {
-			if (isAuthStorageEvent(event) && getToken() !== observedToken.current) {
-				void validateSession();
+			if (!isAuthStorageEvent(event) || getToken() === observedToken.current) return;
+			// Otra pestaña renovó el token de la MISMA cuenta (RP-02): se adopta
+			// sin volver a validar, para no desmontar el chat cada hora. La
+			// caché solo se reutiliza si está ligada al token nuevo.
+			const renewed = getStoredUser();
+			if (renewed && observedToken.current !== null &&
+				renewed.user_id === currentUser.current?.user_id) {
+				observedToken.current = getToken();
+				setTokenVersion((v) => v + 1);
+				return;
 			}
+			void validateSession();
 		}
 		window.addEventListener(AUTH_SESSION_EXPIRED_EVENT, handleSessionExpired);
 		window.addEventListener("storage", handleStorage);
@@ -132,6 +153,52 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 			window.removeEventListener("storage", handleStorage);
 		};
 	}, [invalidateValidation]);
+
+	// RP-02 — renueva el token poco antes de que expire mientras haya sesión.
+	// Un 401 (sesión revocada, cuenta desactivada o tope de 7 días / 8 h
+	// alcanzado) cierra la sesión; un fallo de red se reintenta.
+	useEffect(() => {
+		if (!user) return;
+		const token = getToken();
+		if (!token || token !== observedToken.current) return;
+		const expiresAt = getTokenExpiry(token);
+		if (expiresAt === null) return;
+		const due = expiresAt - TOKEN_REFRESH_MARGIN_MS - Date.now();
+		const delay = Math.max(due, refreshFailures > 0 ? TOKEN_REFRESH_RETRY_MS : 0);
+		const controller = new AbortController();
+		const timer = window.setTimeout(async () => {
+			const stillCurrent = () => mounted.current && !controller.signal.aborted &&
+				getToken() === token;
+			try {
+				const res = await fetch(`${API_URL}/api/auth/refresh`, {
+					method: "POST",
+					headers: { Authorization: `Bearer ${token}` },
+					signal: withRestTimeout(controller.signal),
+				});
+				if (!stillCurrent()) return;
+				if (res.status === 401) {
+					expireAuthSession(token, SESSION_EXPIRED_MESSAGE);
+					return;
+				}
+				if (!res.ok) {
+					setRefreshFailures((n) => n + 1);
+					return;
+				}
+				const data = (await res.json()) as AuthUser & { access_token: string };
+				if (!stillCurrent() || data.user_id !== user.user_id) return;
+				setAuth(data.access_token, user);
+				observedToken.current = data.access_token;
+				setRefreshFailures(0);
+				setTokenVersion((v) => v + 1);
+			} catch {
+				if (stillCurrent()) setRefreshFailures((n) => n + 1);
+			}
+		}, delay);
+		return () => {
+			window.clearTimeout(timer);
+			controller.abort();
+		};
+	}, [user, tokenVersion, refreshFailures]);
 
 	function applyAuthentication(
 		data: AuthUser & { access_token: string },

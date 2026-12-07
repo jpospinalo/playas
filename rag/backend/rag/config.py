@@ -289,9 +289,15 @@ DATABASE_URL: str = os.getenv("DATABASE_URL", "sqlite+aiosqlite:///./data/atlas.
 # sufre este bug, y no hay razón para mover una constante sensible sin
 # necesidad.
 JWT_ALGORITHM: str = os.getenv("JWT_ALGORITHM", "HS256")
-JWT_EXPIRE_MINUTES: int = int(os.getenv("JWT_EXPIRE_MINUTES", "10080"))  # 7 días
-# Vigencia del token de la cuenta admin: más corta que la de un usuario
-# porque viaja por HTTP sin TLS (RNF-ADM-06 en rag/docs/REQUIREMENTS.md §8.3).
+# Vigencia de cada token (RP-02): corta, y el frontend la renueva con
+# POST /api/auth/refresh mientras la sesión siga abierta.
+JWT_EXPIRE_MINUTES: int = int(os.getenv("JWT_EXPIRE_MINUTES", "60"))  # 1 hora
+# Tope absoluto de una sesión de usuario contado desde el login: pasado ese
+# plazo ya no se renueva y hay que volver a iniciar sesión.
+JWT_SESSION_MAX_MINUTES: int = int(os.getenv("JWT_SESSION_MAX_MINUTES", "10080"))  # 7 días
+# Tope absoluto de la sesión de la cuenta admin: más corto que el de un
+# usuario porque viaja por HTTP sin TLS (RNF-ADM-06 en
+# rag/docs/REQUIREMENTS.md §8.3).
 JWT_ADMIN_EXPIRE_MINUTES: int = int(os.getenv("JWT_ADMIN_EXPIRE_MINUTES", "480"))  # 8 horas
 
 # ── Registro de nuevas cuentas ─────────────────────────────────────────────

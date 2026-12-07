@@ -133,7 +133,13 @@ variable "jwt_algorithm" {
 }
 
 variable "jwt_expire_minutes" {
-  description = "Tiempo de expiración del JWT en minutos"
+  description = "Vigencia de cada JWT en minutos; el frontend lo renueva mientras la sesión siga abierta"
+  type        = number
+  default     = 60
+}
+
+variable "jwt_session_max_minutes" {
+  description = "Tope absoluto de una sesión de usuario desde el login, en minutos; después ya no se renueva"
   type        = number
   default     = 10080
 }

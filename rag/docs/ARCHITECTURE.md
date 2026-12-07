@@ -248,6 +248,14 @@ Auth propia con **JWT + PostgreSQL**. `api/auth.py` emite/valida tokens HS256
 (`JWT_SECRET_KEY` / `JWT_ALGORITHM` / `JWT_EXPIRE_MINUTES`); las contraseñas
 se hashean con SHA-256 seguido de bcrypt (`api/passwords.py`).
 
+Cada token dura `JWT_EXPIRE_MINUTES` (1 h) y lleva el claim `auth_time` (momento
+del login). `POST /api/auth/refresh` emite uno nuevo con el mismo `auth_time` y
+`session_version` mientras el actual siga vigente y no se haya superado el tope
+de sesión (`JWT_SESSION_MAX_MINUTES`, 7 días; `JWT_ADMIN_EXPIRE_MINUTES`, 8 h
+para la cuenta admin). `POST /api/auth/logout` rota `session_version` y revoca
+todas las sesiones de la cuenta. El frontend renueva el token 5 min antes de su
+expiración (`AuthProvider.tsx`).
+
 Tras un login válido, un hash heredado se actualiza sólo si sigue coincidiendo
 con el que se verificó: el rehash no sobrescribe un cambio de contraseña
 confirmado por otra solicitud. Omitir esa actualización conserva el login ya

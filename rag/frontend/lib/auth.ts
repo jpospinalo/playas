@@ -108,6 +108,22 @@ function readBoundIdentity(): { token: string; user: AuthUser } | null {
 	}
 }
 
+/**
+ * Instante de expiración (`exp`, en ms) del JWT, leído sin verificar la
+ * firma: solo sirve para programar su renovación, nunca para autorizar.
+ */
+export function getTokenExpiry(token: string): number | null {
+	const part = token.split(".")[1];
+	if (!part) return null;
+	try {
+		const json = atob(part.replace(/-/g, "+").replace(/_/g, "/"));
+		const exp = (JSON.parse(json) as { exp?: unknown }).exp;
+		return typeof exp === "number" && Number.isFinite(exp) ? exp * 1000 : null;
+	} catch {
+		return null;
+	}
+}
+
 export function getStoredUser(): AuthUser | null {
 	return readBoundIdentity()?.user ?? null;
 }

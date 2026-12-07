@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import logging
 import uuid
+from datetime import UTC, datetime
 
 from fastapi import APIRouter, Depends, HTTPException, Request, status
 from pydantic import BaseModel, Field, field_validator
@@ -12,7 +13,12 @@ from sqlalchemy import func, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from rag.api.auth import create_access_token, get_current_user
+from rag.api.auth import (
+    create_access_token,
+    get_current_user,
+    session_deadline,
+    token_auth_time,
+)
 from rag.api.database import get_session
 from rag.api.models import User
 from rag.api.passwords import (
@@ -21,7 +27,6 @@ from rag.api.passwords import (
     verify_password_async,
 )
 from rag.api.rate_limit import login_rate_limiter
-from rag.config import JWT_ADMIN_EXPIRE_MINUTES as _ADMIN_EXPIRE_MINUTES
 from rag.config import REGISTER_ENABLED as _REGISTER_ENABLED
 
 logger = logging.getLogger(__name__)
@@ -178,8 +183,9 @@ async def login(
     if needs_rehash(password_hash_to_check):
         await _opportunistically_rehash(user_id, password_hash_to_check, payload.password, session)
 
-    expire_minutes = _ADMIN_EXPIRE_MINUTES if user_role == "admin" else None
-    token = create_access_token(user_id, user_email, user_role, session_version, expire_minutes)
+    token = create_access_token(
+        user_id, user_email, user_role, session_version, auth_time=datetime.now(UTC)
+    )
     return TokenResponse(
         access_token=token,
         user_id=user_id,
@@ -236,7 +242,9 @@ async def register(
                 detail="Este correo ya está registrado.",
             ) from None
         raise
-    token = create_access_token(user.id, user.email, user.role)
+    token = create_access_token(
+        user.id, user.email, user.role, user.session_version, auth_time=datetime.now(UTC)
+    )
     return TokenResponse(
         access_token=token,
         user_id=user.id,
@@ -244,6 +252,40 @@ async def register(
         display_name=user.display_name,
         user_type=user.user_type,
         role=user.role,
+    )
+
+
+@router.post("/refresh", response_model=TokenResponse)
+async def refresh(
+    user_payload: dict = Depends(get_current_user),
+) -> TokenResponse:
+    """Emite un token nuevo para la misma sesión (RP-02).
+
+    Solo con un token todavía vigente: uno expirado recibe 401 en
+    ``get_current_user``, así que un token robado no se puede renovar
+    después de vencer. Conserva ``auth_time`` y ``session_version``: la
+    renovación no extiende el tope de la sesión ni sobrevive a un logout,
+    un cambio de contraseña o una desactivación. El rol se toma de la base
+    (``get_current_user``), de modo que el tope sigue al rol vigente.
+    """
+    auth_time = token_auth_time(user_payload)
+    role = user_payload["role"]
+    if datetime.now(UTC) >= session_deadline(auth_time, role):
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Sesión expirada.")
+    token = create_access_token(
+        user_payload["sub"],
+        user_payload["email"],
+        role,
+        user_payload.get("sv"),
+        auth_time=auth_time,
+    )
+    return TokenResponse(
+        access_token=token,
+        user_id=user_payload["sub"],
+        email=user_payload["email"],
+        display_name=user_payload["display_name"],
+        user_type=user_payload["user_type"],
+        role=role,
     )
 
 

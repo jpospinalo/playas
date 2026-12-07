@@ -183,6 +183,7 @@ resource "aws_ecs_task_definition" "app" {
       environment = concat(local.llm_model_overrides, [
         { name = "JWT_ALGORITHM", value = var.jwt_algorithm },
         { name = "JWT_EXPIRE_MINUTES", value = tostring(var.jwt_expire_minutes) },
+        { name = "JWT_SESSION_MAX_MINUTES", value = tostring(var.jwt_session_max_minutes) },
         { name = "CHROMA_HOST", value = var.chroma_host },
         { name = "CHROMA_PORT", value = tostring(var.chroma_port) },
         { name = "CHROMA_COLLECTION", value = var.chroma_collection },
