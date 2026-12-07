@@ -21,7 +21,7 @@ import httpx
 import jwt
 import pytest
 from langchain_core.documents import Document
-from langchain_core.messages import AIMessage
+from langchain_core.messages import AIMessage, HumanMessage
 from langchain_core.runnables import RunnableLambda
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import (
@@ -37,6 +37,7 @@ import rag.api.main as main_module
 import rag.api.rate_limit as rate_limit_module
 import rag.api.routes.admin as admin_module
 import rag.api.routes.auth as auth_routes
+import rag.api.routes.conversations as conversation_routes
 import rag.core.agent as agent_module
 from rag.api.auth import create_access_token
 from rag.api.conversation_lock import ConversationLockRegistry
@@ -748,3 +749,83 @@ async def test_closing_sse_during_progress_preserves_question_and_allows_same_tu
     assert await query_api.sql_snapshot() == baseline
     assert not query_api.checkpoint_snapshot()["storage"]
     assert _answer(await query_api.post("/api/query/stream", "owner", body))["assistant_message_id"]
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize("query_api", [True], indirect=True, ids=["one-sql-connection"])
+@pytest.mark.parametrize("mutation", ["none", "rename", "delete"])
+async def test_title_releases_sql_during_generation_and_preserves_concurrent_changes(
+    query_api: _QueryAPI, monkeypatch: pytest.MonkeyPatch, mutation: str
+) -> None:
+    generating, resume = asyncio.Event(), asyncio.Event()
+
+    async def generate(messages: list[HumanMessage]) -> AIMessage:
+        if "PRIMER_TITULO" in messages[0].content:
+            generating.set()
+            await resume.wait()
+            return AIMessage(content="Título generado")
+        return AIMessage(content="Título paralelo")
+
+    llm = SimpleNamespace(ainvoke=generate)
+    monkeypatch.setattr(
+        conversation_routes, "get_provider", lambda: SimpleNamespace(create_llm=lambda **_: llm)
+    )
+    monkeypatch.setattr(
+        main_module.app.state, "conversation_locks", main_module.CONVERSATION_LOCKS, raising=False
+    )
+    owner = query_api.headers("owner")
+    title_path = "/api/conversations/generate-title"
+    conversation_path = "/api/conversations/conv-owner"
+    first = asyncio.create_task(
+        query_api.client.post(
+            title_path,
+            headers=owner,
+            json={"first_message": "PRIMER_TITULO", "conversation_id": "conv-owner"},
+        )
+    )
+    expected_title = "Título generado"
+    try:
+        await asyncio.wait_for(generating.wait(), timeout=_WAIT)
+        assert query_api.engine.pool.checkedout() == 0, "La generación de títulos retiene SQL"
+        second = await asyncio.wait_for(
+            query_api.client.post(
+                title_path,
+                headers=query_api.headers("other"),
+                json={"first_message": "OTRO_TITULO", "conversation_id": "conv-other"},
+            ),
+            timeout=_WAIT,
+        )
+        assert second.status_code == 200
+        assert second.json() == {"title": "Título paralelo"}
+        assert not first.done()
+        if mutation == "rename":
+            expected_title = "Título manual"
+            rename = await asyncio.wait_for(
+                query_api.client.patch(
+                    conversation_path, headers=owner, json={"title": expected_title}
+                ),
+                timeout=_WAIT,
+            )
+            assert rename.status_code == 200
+        elif mutation == "delete":
+            delete = await asyncio.wait_for(
+                query_api.client.delete(conversation_path, headers=owner), timeout=_WAIT
+            )
+            assert delete.status_code == 204
+        resume.set()
+        result = await asyncio.wait_for(first, timeout=_WAIT)
+    finally:
+        if not first.done():
+            first.cancel()
+        await asyncio.gather(first, return_exceptions=True)
+
+    assert query_api.engine.pool.checkedout() == 0
+    async with query_api.sessions() as session:
+        conversation = await session.get(Conversation, "conv-owner")
+    if mutation == "delete":
+        assert result.status_code == 404
+        assert conversation is None
+    else:
+        assert result.status_code == 200
+        assert result.json() == {"title": expected_title}
+        assert conversation is not None and conversation.title == expected_title
