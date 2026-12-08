@@ -1372,23 +1372,43 @@ corpus_release_restore() { printf '%s\n' RESTORE_REACHED; }
         self.assertRegex(app.group(1), r"deployment_minimum_healthy_percent\s*=\s*0")
         self.assertRegex(app.group(1), r"deployment_maximum_percent\s*=\s*100")
 
-    def test_vector_ingress_has_only_bastion_and_backend_sources(self):
+    def test_vector_ingress_limits_console_access_to_ssh(self):
+        infrastructure = ROOT / "vector-infraestructura"
         for filename, port in (("chromadb.tf", 8000), ("ollama.tf", 11434)):
             with self.subTest(filename=filename):
-                source = (ROOT / "vector-infraestructura" / filename).read_text()
+                source = (infrastructure / filename).read_text()
                 ingress = re.findall(r"\bingress\s*\{([^}]+)\}", source)
-                self.assertEqual(len(ingress), 2)
+                ports = []
                 for block in ingress:
                     self.assertNotIn("cidr_blocks", block)
                     self.assertNotIn("ipv6_cidr_blocks", block)
-                    self.assertIn("data.aws_security_group.bastion.id", block)
+                    self.assertRegex(block, r'protocol\s*=\s*"tcp"')
                     from_port = int(re.search(r"from_port\s*=\s*([0-9]+)", block).group(1))
                     to_port = int(re.search(r"to_port\s*=\s*([0-9]+)", block).group(1))
-                    self.assertIn(from_port, (22, port))
+                    ports.append(from_port)
                     self.assertEqual(from_port, to_port)
-                    self.assertEqual("backend_vector_client.id" in block, from_port == port)
+                    groups = re.search(r"security_groups\s*=\s*\[([^\]]+)\]", block)
+                    expected_groups = ["data.aws_security_group.bastion.id"]
+                    if from_port == port:
+                        expected_groups.append("aws_security_group.backend_vector_client.id")
+                    self.assertCountEqual(
+                        [group.strip() for group in groups.group(1).split(",")], expected_groups
+                    )
+                    prefixes = re.findall(r"prefix_list_ids\s*=\s*\[([^\]]+)\]", block)
+                    expected_prefixes = (
+                        ["data.aws_ec2_managed_prefix_list.instance_connect.id"]
+                        if from_port == 22
+                        else []
+                    )
+                    self.assertEqual(prefixes, expected_prefixes)
+                self.assertCountEqual(ports, [22, port])
 
-        access = (ROOT / "vector-infraestructura/access.tf").read_text()
+        access = (infrastructure / "access.tf").read_text()
+        self.assertIn('data "aws_ec2_managed_prefix_list" "instance_connect"', access)
+        self.assertIn(
+            'name = "com.amazonaws.${data.aws_region.current.name}.ec2-instance-connect"',
+            access,
+        )
         self.assertRegex(access, r"ingress\s*=\s*\[\]")
         self.assertRegex(access, r"egress\s*=\s*\[\]")
         self.assertNotIn('data "aws_security_group" "app"', access)
