@@ -24,6 +24,8 @@ SPEC.loader.exec_module(guard)
 BID, CID, OID = "i-11111111", "i-22222222", "i-33333333"
 BG, CG, CS, OS = "sg-11111111", "sg-22222222", "sg-33333333", "sg-44444444"
 VPC, ACCOUNT = "vpc-11111111", "123456789012"
+PREFIX_ID = "pl-11111111"
+PREFIX_NAME = "com.amazonaws.us-east-1.ec2-instance-connect"
 TASK = "arn:aws:ecs:us-east-1:123456789012:task/rag-playas-prod/task1"
 
 
@@ -97,6 +99,14 @@ class PrivateContextTests(unittest.TestCase):
             CG: [],
         }
         self.calls = []
+        self.prefix_lists = [
+            {
+                "PrefixListId": PREFIX_ID,
+                "PrefixListName": PREFIX_NAME,
+                "OwnerId": "AWS",
+                "AddressFamily": "IPv4",
+            }
+        ]
         self.task = {
             "taskArn": TASK,
             "group": "service:rag-playas-prod-app",
@@ -145,6 +155,8 @@ class PrivateContextTests(unittest.TestCase):
                 else []
             )
             return {"SecurityGroups": copy.deepcopy(values)}
+        if operation == "describe-managed-prefix-lists":
+            return {"PrefixLists": copy.deepcopy(self.prefix_lists)}
         if operation == "describe-network-interfaces":
             return {"NetworkInterfaces": copy.deepcopy(self.members[args[1].split("=")[-1]])}
         if operation == "list-tasks":
@@ -163,6 +175,77 @@ class PrivateContextTests(unittest.TestCase):
             list(profile.values()), [BID, BG, VPC, "172.31.2.10", "172.31.3.10", CG, ACCOUNT]
         )
         self.assertNotIn("list-tasks", [row[2] for row in self.calls])
+        self.assertNotIn("describe-managed-prefix-lists", [row[2] for row in self.calls])
+
+    def test_console_ssh_accepts_regional_prefix_in_combined_and_split_rules(self):
+        prefix = [{"PrefixListId": PREFIX_ID}]
+        self.groups[CS]["IpPermissions"][0]["PrefixListIds"] = prefix
+        self.groups[OS]["IpPermissions"].append(dict(source_rule(22, []), PrefixListIds=prefix))
+
+        self.assertEqual(guard.context(self.options)["client_sg_id"], CG)
+        self.assertEqual(
+            [call for call in self.calls if call[2] == "describe-managed-prefix-lists"],
+            [
+                (
+                    "us-east-1",
+                    "ec2",
+                    "describe-managed-prefix-lists",
+                    (
+                        "--filters",
+                        f"Name=prefix-list-name,Values={PREFIX_NAME}",
+                        "Name=owner-id,Values=AWS",
+                    ),
+                )
+            ],
+        )
+
+    def test_console_ssh_rejects_unknown_or_mixed_prefixes(self):
+        ssh = self.groups[CS]["IpPermissions"][0]
+        for ids in (["pl-99999999"], [PREFIX_ID, "pl-99999999"], [None]):
+            with self.subTest(ids=ids):
+                ssh["PrefixListIds"] = [{"PrefixListId": value} for value in ids]
+                self.reject()
+
+    def test_console_ssh_rejects_unverified_prefix_list_metadata(self):
+        self.groups[OS]["IpPermissions"][0]["PrefixListIds"] = [{"PrefixListId": PREFIX_ID}]
+        verified = self.prefix_lists[0]
+        for matches in (
+            [],
+            [verified, dict(verified, PrefixListId="pl-99999999")],
+            [dict(verified, OwnerId=ACCOUNT)],
+            [dict(verified, PrefixListName="com.amazonaws.us-west-2.ec2-instance-connect")],
+            [dict(verified, AddressFamily="IPv6")],
+            [dict(verified, PrefixListId="invalid")],
+        ):
+            with self.subTest(matches=matches):
+                self.prefix_lists = matches
+                self.reject()
+
+    def test_console_prefix_does_not_replace_bastion_ssh(self):
+        self.groups[CS]["IpPermissions"][0] = dict(
+            source_rule(22, []), PrefixListIds=[{"PrefixListId": PREFIX_ID}]
+        )
+        self.reject()
+
+    def test_regional_prefix_is_rejected_on_api_ports_and_bastion(self):
+        self.groups[CS]["IpPermissions"][0]["PrefixListIds"] = [{"PrefixListId": PREFIX_ID}]
+        for group, index in ((CS, 1), (OS, 1), (BG, 0)):
+            with self.subTest(group=group):
+                rule = self.groups[group]["IpPermissions"][index]
+                rule["PrefixListIds"] = [{"PrefixListId": PREFIX_ID}]
+                self.reject()
+                del rule["PrefixListIds"]
+
+    def test_console_ssh_rejects_cidrs_and_extra_groups_even_with_regional_prefix(self):
+        approved = {"PrefixListIds": [{"PrefixListId": PREFIX_ID}]}
+        for extra in (
+            {"IpRanges": [{"CidrIp": "0.0.0.0/0"}]},
+            {"Ipv6Ranges": [{"CidrIpv6": "::/0"}]},
+            {"UserIdGroupPairs": [{"GroupId": BG}, {"GroupId": CG}]},
+        ):
+            with self.subTest(extra=extra):
+                self.groups[CS]["IpPermissions"][0] = source_rule(22, [BG]) | approved | extra
+                self.reject()
 
     def test_initial_deployment_can_have_no_vectors_or_client_group(self):
         self.options.require_vectors = False
