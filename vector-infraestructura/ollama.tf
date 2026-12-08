@@ -12,6 +12,13 @@ resource "aws_security_group" "ollama" {
     to_port         = 22
     protocol        = "tcp"
     security_groups = [data.aws_security_group.bastion.id]
+  }
+
+  # Preserve the existing Instance Connect rule without replacing it to add a description.
+  ingress {
+    from_port       = 22
+    to_port         = 22
+    protocol        = "tcp"
     prefix_list_ids = [data.aws_ec2_managed_prefix_list.instance_connect.id]
   }
 
