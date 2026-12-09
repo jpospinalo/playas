@@ -53,8 +53,12 @@ export const TOKEN_REFRESH_RETRY_MS = 30 * 1000;
 
 export function AuthProvider({ children }: { children: ReactNode }) {
 	const [user, setUser] = useState<AuthUser | null>(null);
+	// Usuario mostrado, legible desde los manejadores de eventos del efecto
+	// de montaje (que no se re-suscriben en cada cambio de `user`).
 	const currentUser = useRef<AuthUser | null>(null);
-	currentUser.current = user;
+	useEffect(() => {
+		currentUser.current = user;
+	}, [user]);
 	const [loading, setLoading] = useState(true);
 	const [sessionExpiredMessage, setSessionExpiredMessage] = useState<string | null>(
 		null,
@@ -139,9 +143,46 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 				renewed.user_id === currentUser.current?.user_id) {
 				observedToken.current = getToken();
 				setTokenVersion((v) => v + 1);
+				void revalidateInPlace(observedToken.current);
 				return;
 			}
 			void validateSession();
+		}
+
+		// Revalida /me con el token adoptado sin ocultar la sesión mostrada:
+		// el rol o el nombre pueden haber cambiado, pero el chat no debe
+		// desmontarse si sigue siendo la misma cuenta.
+		async function revalidateInPlace(token: string | null) {
+			if (!token) return;
+			const canApply = () => mounted.current && getToken() === token;
+			try {
+				const res = await fetch(`${API_URL}/api/auth/me`, {
+					headers: { Authorization: `Bearer ${token}` },
+					signal: withRestTimeout(),
+				});
+				if (!canApply()) return;
+				if (res.status === 401) {
+					expireAuthSession(token, SESSION_EXPIRED_MESSAGE);
+					return;
+				}
+				if (!res.ok) return;
+				const data = (await res.json()) as AuthUser;
+				if (!canApply()) return;
+				if (data.user_id !== currentUser.current?.user_id) {
+					void validateSession();
+					return;
+				}
+				setAuth(token, data);
+				setUser((prev) =>
+					prev && prev.role === data.role && prev.email === data.email &&
+					prev.display_name === data.display_name &&
+					(prev.user_type ?? null) === (data.user_type ?? null)
+						? prev
+						: data,
+				);
+			} catch {
+				// Fallo transitorio: se conserva la identidad ya validada.
+			}
 		}
 		window.addEventListener(AUTH_SESSION_EXPIRED_EVENT, handleSessionExpired);
 		window.addEventListener("storage", handleStorage);

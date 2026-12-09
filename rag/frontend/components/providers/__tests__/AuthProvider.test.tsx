@@ -275,17 +275,21 @@ describe("AuthProvider — renovación del token (RP-02)", () => {
 		expect(getToken()).toBeNull();
 	});
 
-	it("adopta sin revalidar el token que otra pestaña renovó para la misma cuenta", async () => {
+	it("adopta el token que otra pestaña renovó sin ocultar la sesión mientras revalida", async () => {
 		const oldToken = jwtExpiringIn(ONE_HOUR, "viejo");
 		const newToken = jwtExpiringIn(ONE_HOUR, "nuevo");
 		setAuth(oldToken, A);
-		fetchMock.mockResolvedValueOnce(response(A));
+		const pending = deferred<Response>();
+		fetchMock.mockResolvedValueOnce(response(A)).mockReturnValueOnce(pending.promise);
 		const { result } = mount();
 		await waitFor(() => expect(result.current.user).toEqual(A));
+		const shown = result.current.user;
 		act(() => { setAuth(newToken, A); storage(); });
-		expect(result.current.user).toEqual(A);
+		expect(result.current.user).toBe(shown);
 		expect(result.current.loading).toBe(false);
-		expect(fetchMock).toHaveBeenCalledTimes(1);
+		expect(fetchMock.mock.calls[1][1]?.headers).toEqual({ Authorization: `Bearer ${newToken}` });
+		await act(async () => { pending.resolve(response(A)); });
+		expect(result.current.user).toBe(shown);
 	});
 });
 

@@ -87,6 +87,40 @@ describe("app/admin/usuarios — ModalShell, reflow vertical", () => {
 	});
 });
 
+describe("app/admin/usuarios — el modal de crear usuario no se cierra por accidente", () => {
+	beforeEach(() => {
+		listAdminUsersMock.mockReset();
+		listAdminUsersMock.mockResolvedValue(page([]));
+	});
+
+	it("un clic fuera del panel o Escape no lo cierran ni borran lo escrito", async () => {
+		const user = userEvent.setup();
+		render(<UsuariosPage />);
+
+		await user.click(await screen.findByRole("button", { name: "Crear usuario" }));
+		const dialog = screen.getByRole("dialog");
+		await user.type(within(dialog).getByLabelText("Email"), "nueva@example.com");
+
+		const backdrop = dialog.parentElement;
+		expect(backdrop).not.toBeNull();
+		await user.click(backdrop as HTMLElement);
+		await user.keyboard("{Escape}");
+
+		expect(screen.getByRole("dialog")).toBe(dialog);
+		expect(within(dialog).getByLabelText("Email")).toHaveValue("nueva@example.com");
+	});
+
+	it("'Cancelar' sí lo cierra", async () => {
+		const user = userEvent.setup();
+		render(<UsuariosPage />);
+
+		await user.click(await screen.findByRole("button", { name: "Crear usuario" }));
+		await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Cancelar" }));
+
+		expect(screen.queryByRole("dialog")).toBeNull();
+	});
+});
+
 describe("app/admin/usuarios — timeout REST en listar, crear y cambiar contraseña", () => {
 	beforeEach(() => {
 		listAdminUsersMock.mockReset();

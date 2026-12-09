@@ -394,17 +394,20 @@ function ModalShell({
   panelRef,
   titleId,
   closeBlocked,
+  closeOnBackdrop = true,
 }: {
   children: React.ReactNode;
   onClose: () => void;
   panelRef: React.RefObject<HTMLDivElement | null>;
   titleId: string;
   closeBlocked: boolean;
+  /** false: un clic fuera del panel no cierra el modal (solo sus botones). */
+  closeOnBackdrop?: boolean;
 }) {
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-background/70 p-4 backdrop-blur-md"
-      onClick={!closeBlocked ? onClose : undefined}
+      onClick={closeOnBackdrop && !closeBlocked ? onClose : undefined}
     >
       <div
         ref={panelRef}
@@ -468,9 +471,10 @@ function CreateUserModal({
   const passwordId = useId();
   // Este modal está siempre "abierto" mientras existe (el padre lo desmonta
   // al cerrar, en vez de ocultarlo con `open`), así que `open: true` es
-  // correcto aquí: el hook igual reclama foco inicial y activa Escape/trap
-  // en el efecto de montaje.
-  const { panelRef, titleId } = useDialog({ open: true, onClose, closeBlocked: submitting });
+  // correcto aquí: el hook igual reclama foco inicial y el trap de foco.
+  // Solo se cierra con "Cancelar" o al crear: ni un clic fuera del panel ni
+  // Escape lo cierran, para no perder por accidente lo ya escrito.
+  const { panelRef, titleId } = useDialog({ open: true, onClose, closeBlocked: true });
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -495,7 +499,13 @@ function CreateUserModal({
   }
 
   return (
-    <ModalShell onClose={onClose} panelRef={panelRef} titleId={titleId} closeBlocked={submitting}>
+    <ModalShell
+      onClose={onClose}
+      panelRef={panelRef}
+      titleId={titleId}
+      closeBlocked={submitting}
+      closeOnBackdrop={false}
+    >
       <h2 id={titleId} className="text-lg font-medium text-foreground">Crear usuario</h2>
       <p className="mt-1.5 text-xs text-muted">
         El usuario se creará con rol <code className="font-mono text-foreground">user</code>.
