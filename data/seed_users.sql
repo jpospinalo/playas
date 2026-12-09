@@ -45,5 +45,6 @@ INSERT INTO users (id, email, password_hash, display_name, role, created_at) VAL
     ('3fc0b8c4-3cb2-4c8c-a20a-f8d7e0241051', 'colaborador27@atlas.local', 'v2:$2b$12$dFEc5OrPzp5PF6jHvnZgae65rgbfUZtuBrhFAq1Btyf1CSiwUFm/W', 'Colaborador 27', 'user', '2026-11-07T00:28:44.515900+00:00'),
     ('82cb2d64-9cd9-40e6-a650-535efe8c50c6', 'colaborador28@atlas.local', 'v2:$2b$12$o6.9JDIXXXnCeql4dyMtm.rvSkV9g3H8HrbegAamipJidSmAPzVoy', 'Colaborador 28', 'user', '2026-11-07T00:28:44.515900+00:00'),
     ('8974b160-2f8c-430c-9889-d9e9b8230e32', 'colaborador29@atlas.local', 'v2:$2b$12$xtx2sFQDoP5vbObSUQmnPOuDD6RvOysCeR/u.EHaHl.KDrQfWKq3K', 'Colaborador 29', 'user', '2026-11-07T00:28:44.515900+00:00'),
-    ('9d817728-7539-440b-b5f1-806a5679c905', 'colaborador30@atlas.local', 'v2:$2b$12$LQHnk67A3awgnjTWYNT4iuech1HUfLrHoIwZhA4sypaJNbYfWh8E6', 'Colaborador 30', 'user', '2026-11-07T00:28:44.515900+00:00')
+    ('9d817728-7539-440b-b5f1-806a5679c905', 'colaborador30@atlas.local', 'v2:$2b$12$LQHnk67A3awgnjTWYNT4iuech1HUfLrHoIwZhA4sypaJNbYfWh8E6', 'Colaborador 30', 'user', '2026-11-07T00:28:44.515900+00:00'),
+    ('98738f05-6c92-47e1-a35b-7cb7be2f80a5', 'admin1@atlas.local', 'v2:$2b$12$QwBkIKbFO46SR1vhRDzufe26IdW5JbZp0InN4VOXe4oL34mSH81LK', 'Admin 1', 'admin', '2026-12-09T14:51:52.438957+00:00')
 ON CONFLICT DO NOTHING;
