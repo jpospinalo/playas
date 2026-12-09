@@ -249,3 +249,11 @@ jobs:
 
       - name: Validate Terraform
         run: terraform validate -no-color
+
+      - name: Initialize vector infrastructure providers
+        working-directory: vector-infraestructura
+        run: terraform init -backend=false -input=false -lockfile=readonly -no-color
+
+      - name: Validate vector infrastructure
+        working-directory: vector-infraestructura
+        run: terraform validate -no-color

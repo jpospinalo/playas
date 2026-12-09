@@ -231,9 +231,11 @@ gestionan por separado.
 El [script de bastion](../../scripts/deploy_bastion_ec2.sh) instala las
 herramientas en una EC2 y coordina el aprovisionamiento vectorial y ECS.
 Requiere AWS CLI, Git y Python 3.11 o posterior en el equipo local, un par de
-claves EC2 y el archivo `.pem` correspondiente. Ejecutarlo desde una copia
-limpia y publicada de `corpus`. Para el despliegue completo, preparar las
-referencias, el rol, los modelos explícitos y el digest de PostgreSQL si
+claves EC2 y el archivo `.pem` correspondiente. `DEPLOY_BRANCH` es obligatorio
+y admite `main` o `corpus`. La copia local debe estar en la rama elegida, sin
+cambios en archivos versionados y con el mismo `HEAD` que la rama publicada.
+El bastion clona esa rama y fija el commit comprobado. Para el despliegue
+completo, preparar las referencias, el rol, los modelos explícitos y el digest de PostgreSQL si
 está fijado en el `terraform.tfvars` local.
 El bastion instala solo esa proyección en su `terraform.tfvars` y el paso
 vectorial añade los endpoints del entorno. Los lanzadores administrados
@@ -251,7 +253,7 @@ La identidad SSH acreditada es obligatoria antes de transmitir las referencias.
 Desde la raíz del repositorio:
 
 ```bash
-ADMIN_SSH_CIDR='IP_ADMIN/32' KNOWN_HOSTS_FILE=/ruta/a/known_hosts \
+DEPLOY_BRANCH=corpus ADMIN_SSH_CIDR='IP_ADMIN/32' KNOWN_HOSTS_FILE=/ruta/a/known_hosts \
   KEY_FILE=/ruta/a/vockey.pem ./scripts/deploy_bastion_ec2.sh
 ```
 
