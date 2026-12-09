@@ -211,12 +211,6 @@ variable "ollama_embedding_model" {
   default     = "embeddinggemma:latest"
 }
 
-variable "ollama_reranker_model" {
-  description = "Modelo de reranking en Ollama"
-  type        = string
-  default     = "llama3.2:3b"
-}
-
 # ── Enriquecimiento ───────────────────────────────────────────────────────────
 
 variable "query_enrichment_enabled" {

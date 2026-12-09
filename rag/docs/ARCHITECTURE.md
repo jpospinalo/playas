@@ -296,12 +296,6 @@ quedó sin temperatura explícita.
   `CHROMA_COLLECTION_NAME`); `rag_playas` es el valor por defecto legado.
   Para Gold A y su perfil optativo de procedencia, consultar la
   [configuración existente](DESPLIEGUE.md#perfiles-de-gold-a).
-  Reranker opcional (`OllamaReranker`, no usado en el flujo principal):
-  requiere `OLLAMA_RERANK_BASE_URL` y `OLLAMA_RERANK_MODEL` (o su alias
-  legado `OLLAMA_RERANKER_MODEL`) explícitos — `config.py` no define un
-  valor por defecto. `llama3.2:3b` es el valor configurado en
-  `.env.example` y el valor por defecto de `variable.ollama_reranker_model`
-  en `../infrastructure/variables.tf`.
 - **App RAG (backend + frontend)** — ECS Fargate, provisionada por
   Terraform en `../infrastructure/`. El servicio `app` corre el backend
   FastAPI y un sidecar `postgres:16-alpine` (datos en volumen EFS) en la

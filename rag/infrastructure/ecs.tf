@@ -198,7 +198,6 @@ resource "aws_ecs_task_definition" "app" {
         { name = "CHROMA_COLLECTION", value = var.chroma_collection },
         { name = "OLLAMA_BASE_URL", value = var.ollama_base_url },
         { name = "OLLAMA_EMBEDDING_MODEL", value = var.ollama_embedding_model },
-        { name = "OLLAMA_RERANKER_MODEL", value = var.ollama_reranker_model },
         { name = "QUERY_ENRICHMENT_ENABLED", value = tostring(var.query_enrichment_enabled) },
         { name = "S3_BUCKET_NAME", value = var.s3_bucket_name },
         { name = "REGISTER_ENABLED", value = tostring(var.register_enabled) }
