@@ -279,8 +279,10 @@ Los insumos de esta CLI son:
 | [legal-ground-truth-v0.2.json](../evaluation/data/legal-ground-truth-v0.2.json) | 66 independientes | 66 |
 | [preguntas-reales-v1.json](../evaluation/data/preguntas-reales-v1.json) | 34 individuales y seis conversaciones | 52 |
 
-Son insumos aceptados por el equipo y se conservan byte a byte. `revisado`
-retiene su valor original; no se modifica para seleccionar o aprobar casos.
+Los casos, criterios y valores de `revisado` se conservan como los aceptó el
+equipo. La actualización de `uso` en `preguntas-reales-v1.json` cambia la
+huella del archivo completo. Para usar esta revisión, toma su SHA-256 del
+ejemplo siguiente y conserva la revisión original de las corridas selladas.
 `ground_truth_v02.py` resuelve las referencias del Excel por títulos explícitos
 de Gold, comparados en NFC, porque los códigos SM del Excel y la metadata
 `Nº` del corpus no representan la misma numeración. No hace búsquedas difusas.
@@ -322,7 +324,7 @@ externa que todavía no exista:
     {
       "name": "preguntas-reales-v1",
       "path": "/ruta/al/repo/rag/evaluation/data/preguntas-reales-v1.json",
-      "sha256": "2b1562f973f5eaaa611f30241396a3761e6e2c50bafdca64e357d8974d789597"
+      "sha256": "e5d7df7c1c740950a768d072936a7c43b7952bdbc95fbeef89fc15e45c5cab24"
     }
   ],
   "channels": ["JSON", "SSE"],
