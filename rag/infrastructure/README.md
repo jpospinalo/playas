@@ -194,11 +194,17 @@ solos** — son responsabilidad de quien los ejecuta:
 El [script de bastion](../../scripts/deploy_bastion_ec2.sh) instala las
 herramientas en una EC2 y coordina el aprovisionamiento vectorial y ECS.
 Requiere AWS CLI, Git y Python 3.11 o posterior en el equipo local, un par de
-claves EC2 y el archivo `.pem` correspondiente. Elegir `DEPLOY_BRANCH=main`
-para producción o `DEPLOY_BRANCH=corpus` para desarrollo. Ejecutarlo desde
-una copia limpia de la rama elegida cuyo `HEAD` coincida con el publicado.
-El bastion clona esa rama y fija el commit comprobado. Configurar una sola
-asignación `OPENAI_API_KEY` en `rag/.env`. La clave se transfiere por stdin.
+claves EC2 y el archivo `.pem` correspondiente. Ejecuta el lanzador desde
+una copia limpia de la rama que quieres desplegar. Su `HEAD` debe coincidir
+con el publicado en el repositorio de ATLAS. El bastion clona esa rama y
+fija el commit comprobado. Usa `main` para producción y un lab separado
+para probar ramas de desarrollo.
+
+Deja `vockey.pem` en la raíz del repositorio o en tu directorio personal.
+Para un despliegue limpio con la configuración de `main`, el lanzador toma
+`OPENAI_API_KEY` del entorno y, si falta, de una única asignación en `rag/.env`.
+Transfiere la clave por stdin y genera el `terraform.tfvars` de ECS. Terraform
+busca `LabRole` por nombre en la cuenta del lab.
 
 Para ejecutar el lanzador desde casa o la Universidad, instala el complemento
 de Session Manager para AWS CLI. Las credenciales de Academy deben permitir
@@ -206,21 +212,18 @@ de Session Manager para AWS CLI. Las credenciales de Academy deben permitir
 `vockey` del lab y no requiere una IP de administración. El bastion nuevo se
 crea sin reglas de entrada.
 
-En un lab nuevo, ejecuta primero el lanzador sin definir `KNOWN_HOSTS_FILE`.
-El lanzador prepara el bastion y se detiene antes de iniciar SSH o enviar
-configuración. En la consola autenticada de EC2, abre
-**Conectar → Session Manager** y ejecuta `cat /etc/ssh/ssh_host_ed25519_key.pub`.
-Desde tu equipo, guarda esa clave pública en un archivo `known_hosts_atlas`
-con el ID de la instancia como primer campo, seguido de `ssh-ed25519` y los
-datos de la clave. Reejecuta el lanzador desde la raíz del repositorio:
+Con las credenciales del lab vigentes, ejecuta desde la raíz del repositorio:
 
 ```bash
-DEPLOY_BRANCH=main KNOWN_HOSTS_FILE=/ruta/a/known_hosts_atlas \
-  KEY_FILE=/ruta/a/vockey.pem ./scripts/deploy_bastion_ec2.sh
+./scripts/deploy_bastion_ec2.sh
 ```
 
-Usa `DEPLOY_BRANCH=corpus` para la rama de desarrollo. La comprobación de
-la clave del bastion se hace antes de iniciar el túnel.
+El lanzador espera a que el bastion esté conectado a Session Manager y lee
+su clave pública ED25519 por la API autenticada de AWS. Para esa lectura usa
+`ssm:GetConnectionStatus`, `ssm:SendCommand` con `AWS-RunShellScript` y
+`ssm:GetCommandInvocation`. La verificación de la clave es estricta y ocurre
+antes de transferir la credencial del proveedor. Cuando ya tienes una clave
+acreditada, puedes indicar su archivo mediante `KNOWN_HOSTS_FILE`.
 Para llegar después a servidores vectoriales privados, acreditar la misma
 clave de host con su identidad de instancia o destino privado. No copiar el
 `.pem` al bastion ni habilitar reenvío de agente por defecto.

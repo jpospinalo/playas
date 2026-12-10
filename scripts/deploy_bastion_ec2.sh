@@ -13,16 +13,16 @@
 #   - AWS CLI y Session Manager plugin (credenciales del Learner Lab)
 #   - Git y Python >= 3.11; rama elegida limpia y HEAD publicado antes de modificar AWS
 #   - Key pair "vockey" ya creado en EC2 y el archivo vockey.pem disponible localmente
-#   - rag/.env con OPENAI_API_KEY configurada (se usa para el paso 2 del README)
+#   - OPENAI_API_KEY disponible en el entorno o en rag/.env
 #
 # Uso:
-#   DEPLOY_BRANCH=main ./scripts/deploy_bastion_ec2.sh
-#   DEPLOY_BRANCH es obligatorio: main o corpus, según la rama local.
+#   ./scripts/deploy_bastion_ec2.sh
+#   Usa la rama local publicada. DEPLOY_BRANCH permite exigir una rama específica.
 #
 # Variables opcionales:
-#   KEY_FILE   Ruta al .pem (default: ~/vockey.pem)
+#   KEY_FILE   Ruta al .pem (por defecto: vockey.pem en el repo o en el directorio personal)
 #   AWS_REGION Región AWS (default: us-east-1)
-#   KNOWN_HOSTS_FILE Claves públicas acreditadas; nunca la clave privada
+#   KNOWN_HOSTS_FILE Clave pública preacreditada opcional. Por defecto se obtiene por SSM.
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
@@ -37,6 +37,9 @@ INSTANCE_NAME="${PROJECT}-bastion"
 INSTANCE_TYPE="m4.large"
 VOLUME_SIZE_GB=50
 KEY_NAME="vockey"
+if [[ -z "${KEY_FILE:-}" && -f "${REPO_DIR}/vockey.pem" ]]; then
+  KEY_FILE="${REPO_DIR}/vockey.pem"
+fi
 KEY_FILE="${KEY_FILE:-${HOME}/vockey.pem}"
 REGION="${AWS_REGION:-us-east-1}"
 # LabRole es el rol preexistente en AWS Academy (ver rag/infrastructure/iam.tf);
@@ -47,7 +50,6 @@ SSH_USER="ubuntu"
 KNOWN_HOSTS_FILE="${KNOWN_HOSTS_FILE:-}"
 SSH_OPTS=()
 BOOTSTRAP_ONLY="${BOOTSTRAP_ONLY:-0}"
-DEPLOY_BRANCH="${DEPLOY_BRANCH:-}"
 
 # ── Colores / helpers ──────────────────────────────────────────────────────
 bold='\033[1m'; green='\033[0;32m'; yellow='\033[1;33m'; red='\033[0;31m'; reset='\033[0m'
@@ -71,8 +73,9 @@ command -v session-manager-plugin >/dev/null 2>&1 || fail "Instala el complement
 
 # Both checks precede the first AWS operation. Ignored local credentials do
 # not select code; only a clean, published commit of the selected branch can be deployed.
+DEPLOY_BRANCH="${DEPLOY_BRANCH:-$(git -C "${REPO_DIR}" branch --show-current)}"
 DEPLOY_COMMIT="$(corpus_release_published_head "${REPO_DIR}" "${REPO_URL}" "${DEPLOY_BRANCH}")" \
-  || fail "Define DEPLOY_BRANCH como main o corpus y usa una copia local limpia y publicada de esa rama."
+  || fail "Usa una copia limpia de una rama publicada en el repositorio de ATLAS."
 corpus_release_check_local "${REPO_DIR}" || fail "El respaldo Gold fijado no pasó la comprobación local."
 if [[ "${BOOTSTRAP_ONLY}" == "0" && ! -s "${REPO_DIR}/data/seed_users.sql" ]]; then
   fail "Falta la semilla versionada de las cuentas de prueba."
@@ -83,10 +86,11 @@ ok "Código de ${DEPLOY_BRANCH} fijado: ${DEPLOY_COMMIT}; respaldo ${CORPUS_RELE
 chmod 400 "${KEY_FILE}"
 
 RAG_ENV="${REPO_DIR}/rag/.env"
-[[ -f "${RAG_ENV}" ]] || fail "No se encontró ${RAG_ENV}."
-
-OPENAI_API_KEY="$(corpus_release_read_openai_key "${RAG_ENV}")" \
-  || fail "OPENAI_API_KEY debe tener una única asignación simple y válida en rag/.env."
+DEPLOY_OPENAI_KEY="$(corpus_release_read_openai_key "${RAG_ENV}")" \
+  || fail "Proporciona una OPENAI_API_KEY válida en el entorno o como asignación única en rag/.env."
+# Keep the provider credential out of unrelated local subprocess environments.
+export -n DEPLOY_OPENAI_KEY
+unset OPENAI_API_KEY
 
 ok "Prerrequisitos OK (key pair, OPENAI_API_KEY presentes)"
 
@@ -190,13 +194,19 @@ aws ec2 wait instance-running --instance-ids "${INSTANCE_ID}" --region "${REGION
 
 verify_bastion_association || fail "Asociación del bastion no acreditada."
 
-# A fresh host can be provisioned without a pin, but never contacted or given
-# credentials. Rerun with its independently confirmed public key after this gate.
-[[ -n "${KNOWN_HOSTS_FILE}" ]] || fail "Bastion ${INSTANCE_ID} preparado. Acredita su clave pública desde Session Manager y reejecuta con KNOWN_HOSTS_FILE; no se inició SSH ni se transfirieron secretos."
+# Obtain the public host key over the authenticated AWS API before opening SSH.
+if [[ -z "${KNOWN_HOSTS_FILE}" ]]; then
+  KNOWN_HOSTS_DIR="$(mktemp -d "$(cd /tmp && pwd -P)/atlas-bastion.XXXXXXXX")"
+  KNOWN_HOSTS_FILE="${KNOWN_HOSTS_DIR}/known_hosts"
+  trap 'rm -f -- "${KNOWN_HOSTS_FILE}"; rmdir -- "${KNOWN_HOSTS_DIR}"' EXIT
+  (umask 077; python3 -I -S -B "${SCRIPT_DIR}/bastion_host_key.py" \
+    --region "${REGION}" --instance-id "${INSTANCE_ID}" > "${KNOWN_HOSTS_FILE}") \
+    || fail "No se pudo verificar la clave pública del bastion por Session Manager."
+fi
 SSH_ALIAS="$(python3 -I -S -B "${SCRIPT_DIR}/private_vector_access.py" host-key \
   --known-hosts "${KNOWN_HOSTS_FILE}" --instance-id "${INSTANCE_ID}")" \
   || fail "La identidad SSH no está acreditada; no se envían credenciales."
-SSH_OPTS=(-F /dev/null -o StrictHostKeyChecking=yes -o UpdateHostKeys=no \
+SSH_OPTS=(-F /dev/null -o StrictHostKeyChecking=yes -o UpdateHostKeys=no -o HostKeyAlgorithms=ssh-ed25519 \
   -o "UserKnownHostsFile=${KNOWN_HOSTS_FILE}" -o GlobalKnownHostsFile=/dev/null \
   -o "HostKeyAlias=${SSH_ALIAS}" -o IdentitiesOnly=yes -o IdentityAgent=none \
   -o ForwardAgent=no -o BatchMode=yes -o ConnectTimeout=10 -i "${KEY_FILE}"
@@ -227,7 +237,7 @@ FRESH_BASTION_CHECK
 # ── 6. Copiar API key de OpenAI al bastion ──────────────────────────────
 step "Copiando OPENAI_API_KEY al bastion sin exponerla en logs"
 
-printf '%s' "${OPENAI_API_KEY}" | ssh "${SSH_OPTS[@]}" "${SSH_USER}@${INSTANCE_ID}" \
+printf '%s' "${DEPLOY_OPENAI_KEY}" | ssh "${SSH_OPTS[@]}" "${SSH_USER}@${INSTANCE_ID}" \
   'umask 077; cat > ~/.openai_api_key'
 ok "OPENAI_API_KEY transferida"
 
@@ -236,7 +246,8 @@ ok "Gold y la semilla se obtienen del commit fijado."
 # ── 7. Bootstrap remoto: instalar dependencias y desplegar ────────────────
 step "Ejecutando bootstrap y despliegue remoto en la EC2 (esto tarda varios minutos)"
 
-ssh "${SSH_OPTS[@]}" "${SSH_USER}@${INSTANCE_ID}" "REPO_URL='${REPO_URL}' DEPLOY_BRANCH='${DEPLOY_BRANCH}' DEPLOY_COMMIT='${DEPLOY_COMMIT}' BOOTSTRAP_ONLY='${BOOTSTRAP_ONLY}' TF_VAR_bastion_security_group_id='${SG_ID}' AWS_REGION='${REGION}' bash -s" <<'REMOTE_SCRIPT'
+DEPLOY_BRANCH_SSH="$(corpus_release_shell_quote "${DEPLOY_BRANCH}")"
+ssh "${SSH_OPTS[@]}" "${SSH_USER}@${INSTANCE_ID}" "REPO_URL='${REPO_URL}' DEPLOY_BRANCH=${DEPLOY_BRANCH_SSH} DEPLOY_COMMIT='${DEPLOY_COMMIT}' BOOTSTRAP_ONLY='${BOOTSTRAP_ONLY}' TF_VAR_bastion_security_group_id='${SG_ID}' AWS_REGION='${REGION}' bash -s" <<'REMOTE_SCRIPT'
 set -euo pipefail
 export TF_VAR_bastion_security_group_id AWS_REGION
 if [[ -e "${HOME}/playas" || -L "${HOME}/playas" ]]; then
@@ -317,7 +328,7 @@ fi
 
 step "Desplegando infraestructura vectorial - README paso 1 (ChromaDB + Ollama)"
 cd ~/playas
-./vector-infraestructura/scripts/deploy.sh --auto-approve
+ATLAS_FULL_DEPLOY=1 ./vector-infraestructura/scripts/deploy.sh --auto-approve
 
 step "Configurando OPENAI_API_KEY - README paso 2"
 TFVARS="${HOME}/playas/rag/infrastructure/terraform.tfvars"
@@ -360,4 +371,4 @@ REMOTE_SCRIPT
 echo ""
 step "Resumen"
 ok "Bastion EC2 por Session Manager: ${INSTANCE_ID}"
-ok "Para conectar, conserva KEY_FILE, KNOWN_HOSTS_FILE y el alias acreditado ${SSH_ALIAS}; consulta la guía de acceso SSH estricto."
+ok "Para administrar el bastion, usa Session Manager desde la consola de Academy."

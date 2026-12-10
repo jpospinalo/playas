@@ -40,6 +40,7 @@ class CorpusDeploymentContracts(unittest.TestCase):
             CORPUS_CONTRACT_LOG=str(self.log),
             CORPUS_FORBIDDEN_LOG=str(self.forbidden),
             CORPUS_TEST_HEAD=HEAD,
+            CORPUS_TEST_REAL_GIT=shutil.which("git") or "/usr/bin/git",
             CORPUS_TEST_REMOTE_HEAD=HEAD,
             PYTHONDONTWRITEBYTECODE="1",
             PYTHONNOUSERSITE="1",
@@ -55,6 +56,8 @@ args = sys.argv[1:]
 with open(os.environ['CORPUS_CONTRACT_LOG'], 'a') as f:
     f.write(json.dumps({'program': 'git', 'args': args}) + '\\n')
 command = args[2:] if args[:1] == ['-C'] else args
+if command[:1] == ['check-ref-format']:
+    os.execv(os.environ['CORPUS_TEST_REAL_GIT'], ['git', *command])
 if command[:1] == ['ls-files']:
     raise SystemExit(int(os.environ.get('CORPUS_TEST_UNTRACKED', '0')))
 if command[:2] == ['branch', '--show-current']:
@@ -389,7 +392,8 @@ esac
         calls = [row["args"] for row in self.calls("git")]
         selected_call = next(args for args in calls if "ls-files" in args)
         paths = selected_call[selected_call.index("--") + 1 :]
-        self.assertEqual(len(paths), 17)
+        self.assertEqual(len(paths), 18)
+        self.assertIn("scripts/bastion_host_key.py", paths)
         self.assertIn("scripts/private_vector_access.py", paths)
         self.assertIn("scripts/private_vector_access.sh", paths)
         self.assertIn("vector-infraestructura/access.tf", paths)
@@ -416,8 +420,29 @@ esac
             ["ls-remote", "--exit-code", "https://example.invalid/source.git", "refs/heads/main"],
         )
 
+    def test_published_feature_branch_and_remote_shell_quoting(self):
+        for branch in ("feature/citas", "feature/citas'$(false);$USER"):
+            with self.subTest(branch=branch):
+                self.env["CORPUS_TEST_BRANCH"] = branch
+                result = self.bash(
+                    'corpus_release_published_head "$@"',
+                    self.repo,
+                    "https://example.invalid/source.git",
+                    branch,
+                )
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual(result.stdout.strip(), HEAD)
+                self.assertEqual(self.calls("git")[-1]["args"][-1], "refs/heads/" + branch)
+                result = self.bash(
+                    'quoted="$(corpus_release_shell_quote "$1")"; '
+                    'sh -c "DEPLOY_BRANCH=${quoted} printenv DEPLOY_BRANCH"',
+                    branch,
+                )
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual(result.stdout, branch + "\n")
+
     def test_aborts_if_deploy_branch_is_missing_or_invalid(self):
-        for branch in ("", "feature/huella", "main; echo unexpected"):
+        for branch in ("", "feature/*", "-not-a-branch", "main; echo unexpected"):
             with self.subTest(branch=branch):
                 result = self.bash(
                     'corpus_release_published_head "$@"',
@@ -427,7 +452,7 @@ esac
                 )
                 self.assertNotEqual(result.returncode, 0)
                 self.assertIn("DEPLOY_BRANCH", result.stderr)
-                self.assertEqual(self.calls(), [])
+                self.assertFalse(any("ls-remote" in row["args"] for row in self.calls("git")))
 
     def test_unpublished_dirty_untracked_or_wrong_branch_stops(self):
         for key, value in (
@@ -493,6 +518,25 @@ esac
         self.assertIn('connection.request("GET", "/api/tags"', source)
         self.assertNotIn("/api/embeddings", source)
         self.assertNotIn("/api/generate", source)
+
+    def test_openai_key_reader_prefers_environment_without_requiring_dotenv(self):
+        path = self.work / "optional.env"
+        token = "sk-proj-env-synthetic"
+        self.env["OPENAI_API_KEY"] = token
+        for file_exists in (False, True):
+            with self.subTest(file_exists=file_exists):
+                if file_exists:
+                    path.write_text("OPENAI_API_KEY=sk-proj-file-synthetic\n")
+                result = self.bash('corpus_release_read_openai_key "$@"', path)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual(result.stdout, token + "\n")
+
+        invalid = token + ";echo"
+        self.env["OPENAI_API_KEY"] = invalid
+        result = self.bash('corpus_release_read_openai_key "$@"', path)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertEqual(result.stdout, "")
+        self.assertNotIn(invalid, result.stderr)
 
     def test_openai_key_reader_accepts_literal_dotenv_formats(self):
         path = self.work / "synthetic.env"
@@ -588,11 +632,14 @@ esac
             ),
             first_aws,
         )
-        self.assertIn("DEPLOY_BRANCH='${DEPLOY_BRANCH}'", source)
+        self.assertIn(
+            'DEPLOY_BRANCH_SSH="$(corpus_release_shell_quote "${DEPLOY_BRANCH}")"', source
+        )
+        self.assertIn("DEPLOY_BRANCH=${DEPLOY_BRANCH_SSH} DEPLOY_COMMIT=", source)
         self.assertLess(source.index('corpus_release_check_local "${REPO_DIR}"'), first_aws)
         self.assertLess(source.index('corpus_release_read_openai_key "${RAG_ENV}"'), first_aws)
         fresh_end = source.index("\nFRESH_BASTION_CHECK", source.index("<<'FRESH_BASTION_CHECK'"))
-        self.assertLess(fresh_end, source.index("printf '%s' \"${OPENAI_API_KEY}\""))
+        self.assertLess(fresh_end, source.index("printf '%s' \"${DEPLOY_OPENAI_KEY}\""))
         self.assertNotIn("~/seed_data/seed_users.sql", source)
         self.assertNotIn("SEED_NEW_DATABASE", source)
         remote = source.split("<<'REMOTE_SCRIPT'\n", 1)[1].split("\nREMOTE_SCRIPT", 1)[0]
@@ -609,6 +656,13 @@ esac
         self.assertNotIn("ls -t", source)
         self.assertNotIn("LATEST_EXPORT", source)
         self.assertNotIn("import_to_chromadb.py", source)
+        self.assertIn(
+            "ATLAS_FULL_DEPLOY=1 ./vector-infraestructura/scripts/deploy.sh --auto-approve",
+            remote,
+        )
+        vector = (ROOT / "vector-infraestructura/scripts/deploy.sh").read_text()
+        manual = vector.split('if [[ "${ATLAS_FULL_DEPLOY:-0}" != "1" ]]; then', 1)[1]
+        self.assertIn("configura una clave de LLM", manual.split("\nfi", 1)[0])
 
     def test_seed_always_runs_and_requires_confirmed_execution(self):
         source = (ROOT / "rag/infrastructure/scripts/deploy.sh").read_text()
@@ -835,42 +889,79 @@ sleep() { SECONDS=$((SECONDS + 600)); }
         self.assertIn('"${SSH_USER}@${INSTANCE_ID}"', source)
         pin = source.index("host-key")
         self.assertLess(pin, source.index("for i in $(seq"))
-        self.assertLess(pin, source.index("printf '%s' \"${OPENAI_API_KEY}\""))
+        self.assertLess(pin, source.index("printf '%s' \"${DEPLOY_OPENAI_KEY}\""))
         create_group = source.index("aws ec2 create-security-group")
         self.assertLess(source.index("verify_bastion_association || fail"), create_group)
         self.assertLess(source.index("aws ec2 describe-network-interfaces"), create_group)
         self.assertLess(source.index("bastion-ingress"), source.index("aws ec2 run-instances"))
 
-    def test_fresh_bastion_without_admin_ip_stops_before_ssh_until_host_is_accredited(self):
+    def test_fresh_bastion_checks_ssm_identity_before_ssh_and_secrets(self):
         scripts = self.repo / "scripts"
         scripts.mkdir()
         for name in (
             "deploy_bastion_ec2.sh",
+            "bastion_host_key.py",
             "private_vector_access.sh",
             "private_vector_access.py",
         ):
             shutil.copyfile(ROOT / "scripts" / name, scripts / name)
-        (scripts / "corpus_release.sh").write_text(
-            "CORPUS_RELEASE_PACKAGE=synthetic\n"
-            'corpus_release_published_head() { printf "%s\\n" "$CORPUS_TEST_HEAD"; }\n'
-            "corpus_release_check_local() { return 0; }\n"
-            "corpus_release_read_openai_key() { echo synthetic-test-only; }\n"
+        with (scripts / "corpus_release.sh").open("w") as helper:
+            helper.write(HELPER.read_text())
+            helper.write(
+                '\ncorpus_release_published_head() { test "$3" = "$CORPUS_TEST_BRANCH" && '
+                'printf "%s\\n" "$CORPUS_TEST_HEAD"; }\n'
+                "corpus_release_check_local() { return 0; }\n"
+            )
+        (self.repo / "vockey.pem").touch()
+        (self.repo / "data").mkdir()
+        (self.repo / "data/seed_users.sql").write_text("-- synthetic seed\n")
+        self.env.update(
+            CORPUS_TEST_BRANCH="feature/citas",
+            OPENAI_API_KEY="sk-proj-env-synthetic",
+            TEST_INSTANCE="i-0123456789abcdef0",
+            TEST_COMMAND="01234567-89ab-cdef-0123-456789abcdef",
+            TEST_HOST_KEY="AAAAC3NzaC1lZDI1NTE5AAAAIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
         )
-        (self.repo / "rag").mkdir()
-        (self.repo / "rag" / ".env").touch()
-        key_file = self.work / "vockey.pem"
-        key_file.touch()
-        self.env.update(KEY_FILE=str(key_file), BOOTSTRAP_ONLY="1", DEPLOY_BRANCH="main")
         self.executable(self.bin / "session-manager-plugin", "#!/bin/sh\nexit 0\n")
         self.executable(
             self.bin / "aws",
             f"#!{sys.executable}\n"
             + """import json, os, sys
+assert "OPENAI_API_KEY" not in os.environ
+assert "DEPLOY_OPENAI_KEY" not in os.environ
 args = sys.argv[1:]
 with open(os.environ["CORPUS_CONTRACT_LOG"],"a") as log:
     log.write(json.dumps({"program":"aws","args":args})+"\\n")
 command = args[1]
-if command == "describe-vpcs":
+instance = os.environ["TEST_INSTANCE"]
+invocation_id = os.environ["TEST_COMMAND"]
+mode = os.environ["HOST_MODE"]
+if command == "get-connection-status":
+    assert args[args.index("--target")+1] == instance
+    print(json.dumps({"Target": instance, "Status": "connected"}))
+elif command == "send-command":
+    assert args[args.index("--instance-ids")+1] == instance
+    assert args[args.index("--document-name")+1] == "AWS-RunShellScript"
+    assert json.loads(args[args.index("--parameters")+1])["commands"] == [
+        "cat /etc/ssh/ssh_host_ed25519_key.pub"
+    ]
+    if mode == "denied":
+        sys.stderr.write("(AccessDeniedException) when calling SendCommand\\n")
+        raise SystemExit(254)
+    print(json.dumps({"Command":{
+        "InstanceIds":[instance], "CommandId":invocation_id, "DocumentName":"AWS-RunShellScript"
+    }}))
+elif command == "get-command-invocation":
+    assert args[args.index("--instance-id")+1] == instance
+    assert args[args.index("--command-id")+1] == invocation_id
+    key = "ssh-ed25519 " + os.environ["TEST_HOST_KEY"]
+    print(json.dumps({
+        "InstanceId": "i-9876543210fedcba0" if mode == "wrong-target" else instance,
+        "CommandId": invocation_id, "Status":"Success", "ResponseCode":0,
+        "StandardOutputContent":key + "\\n" + (key if mode == "ambiguous" else ""),
+        "StandardErrorContent":"",
+    }))
+elif command == "describe-vpcs":
     print("vpc-0123456789abcdef0")
 elif command == "describe-security-groups":
     print('{"IpPermissions":[]}' if "--group-ids" in args else "None")
@@ -887,19 +978,58 @@ elif command != "wait":
     raise SystemExit("Unexpected mutation: " + repr(args))
 """,
         )
-        result = subprocess.run(
-            ["/bin/bash", str(scripts / "deploy_bastion_ec2.sh")],
-            env=self.env,
-            text=True,
-            capture_output=True,
-            timeout=12,
-            check=False,
+        self.executable(
+            self.bin / "ssh",
+            f"#!{sys.executable}\n"
+            + """import json, os, stat, sys
+from pathlib import Path
+assert "OPENAI_API_KEY" not in os.environ
+args = sys.argv[1:]
+assert "StrictHostKeyChecking=yes" in args
+assert "HostKeyAlgorithms=ssh-ed25519" in args
+assert "GlobalKnownHostsFile=/dev/null" in args
+path = Path(next(arg.split("=", 1)[1] for arg in args if arg.startswith("UserKnownHostsFile=")))
+assert stat.S_IMODE(path.stat().st_mode) == 0o600
+assert path.read_text().strip() == " ".join((
+    os.environ["TEST_INSTANCE"], "ssh-ed25519", os.environ["TEST_HOST_KEY"],
+))
+with open(os.environ["CORPUS_CONTRACT_LOG"], "a") as log:
+    log.write(json.dumps({"program":"ssh","args":args,"known_hosts":str(path)})+"\\n")
+if args[-1] == "true":
+    raise SystemExit(0)
+assert args[-1] == "bash -s" and "checkout de despliegue ya existe" in sys.stdin.read()
+raise SystemExit(91)
+""",
         )
-        self.assertNotEqual(result.returncode, 0)
-        self.assertIn("i-0123456789abcdef0 preparado", result.stdout)
-        self.assertIn("con KNOWN_HOSTS_FILE", result.stdout)
-        launch = next(row["args"] for row in self.calls("aws") if row["args"][1] == "run-instances")
-        self.assertEqual(launch[launch.index("--key-name") + 1], "vockey")
+        for mode in ("denied", "wrong-target", "ambiguous", "valid"):
+            with self.subTest(mode=mode):
+                self.env["HOST_MODE"] = mode
+                start = len(self.calls())
+                result = subprocess.run(
+                    ["/bin/bash", str(scripts / "deploy_bastion_ec2.sh")],
+                    env=self.env,
+                    text=True,
+                    capture_output=True,
+                    timeout=15,
+                    check=False,
+                )
+                self.assertNotIn(self.env["OPENAI_API_KEY"], result.stderr + result.stdout)
+                rows = self.calls()[start:]
+                launches = [row["args"] for row in rows if row["args"][1:2] == ["run-instances"]]
+                self.assertEqual(len(launches), 1, result.stderr)
+                self.assertEqual(launches[0][launches[0].index("--key-name") + 1], "vockey")
+                attempts = [row for row in rows if row["args"][1:2] == ["send-command"]]
+                self.assertEqual(len(attempts), 1, result.stderr)
+                ssh = [row for row in rows if row["program"] == "ssh"]
+                if mode == "valid":
+                    self.assertEqual(result.returncode, 91, result.stderr)
+                    self.assertEqual([row["args"][-1] for row in ssh], ["true", "bash -s"])
+                    self.assertFalse(Path(ssh[0]["known_hosts"]).exists())
+                    self.assertFalse(Path(ssh[0]["known_hosts"]).parent.exists())
+                else:
+                    self.assertEqual(result.returncode, 1, result.stderr)
+                    self.assertIn("No se pudo verificar la clave pública", result.stdout)
+                    self.assertEqual(ssh, [])
 
     def test_aws_entrypoints_validate_private_context_before_contact_or_mutation(self):
         vector = (ROOT / "vector-infraestructura/scripts/deploy.sh").read_text()

@@ -30,43 +30,55 @@ corpus_release_check_local() {
 corpus_release_read_openai_key() {
   local path="$1"
   python3 -I -S -B - "${path}" <<'PY'
+import os
 from pathlib import Path
 import re
 import sys
 
-try:
-    with Path(sys.argv[1]).open(encoding="utf-8") as stream:
-        text = stream.read(65537)
-except (OSError, UnicodeError):
-    raise SystemExit("Unable to read the selected OpenAI credential") from None
-if len(text) > 65536:
-    raise SystemExit("Unsupported credential file size")
-values = []
-for line in text.splitlines():
-    match = re.fullmatch(r"\s*(?:export\s+)?OPENAI_API_KEY\s*=(.*)", line)
-    if match:
-        values.append(match.group(1).strip())
-if len(values) != 1:
-    raise SystemExit("Exactly one OpenAI credential assignment is required")
-value = values[0]
-if value[:1] in ("'", '"'):
-    if len(value) < 2 or value[-1] != value[0]:
-        raise SystemExit("Unsupported OpenAI credential quoting")
-    value = value[1:-1].strip()
+value = os.environ.get("OPENAI_API_KEY")
+if not value:
+    try:
+        with Path(sys.argv[1]).open(encoding="utf-8") as stream:
+            text = stream.read(65537)
+    except (OSError, UnicodeError):
+        raise SystemExit("Unable to read the selected OpenAI credential") from None
+    if len(text) > 65536:
+        raise SystemExit("Unsupported credential file size")
+    values = []
+    for line in text.splitlines():
+        match = re.fullmatch(r"\s*(?:export\s+)?OPENAI_API_KEY\s*=(.*)", line)
+        if match:
+            values.append(match.group(1).strip())
+    if len(values) != 1:
+        raise SystemExit("Exactly one OpenAI credential assignment is required")
+    value = values[0]
+    if value[:1] in ("'", '"'):
+        if len(value) < 2 or value[-1] != value[0]:
+            raise SystemExit("Unsupported OpenAI credential quoting")
+        value = value[1:-1].strip()
 if not re.fullmatch(r"[A-Za-z0-9_-]+", value):
     raise SystemExit("Empty or unsupported OpenAI credential format")
 print(value)
 PY
 }
 
+# SSH hands its command to the remote login shell. Protect Git ref names
+# that contain shell metacharacters, including single quotes.
+corpus_release_shell_quote() {
+  local apostrophe="'" escaped="'\\''"
+  printf "'%s'" "${1//"${apostrophe}"/${escaped}}"
+}
+
 corpus_release_published_head() {
   local repo="$1" remote="$2" expected_branch="${3:-}" branch commit published
-  case "${expected_branch}" in
-    main|corpus) ;;
-    *) echo "Set DEPLOY_BRANCH explicitly to main or corpus before deployment." >&2; return 1 ;;
-  esac
+  if [[ "${expected_branch}" == -* ]] ||
+    ! git check-ref-format "refs/heads/${expected_branch}"; then
+    echo "DEPLOY_BRANCH must be a valid branch name. Check out a branch before deployment." >&2
+    return 1
+  fi
   local selected=(scripts/corpus_release.sh data/restore_gold_release.py
-    scripts/deploy_bastion_ec2.sh scripts/private_vector_access.sh scripts/private_vector_access.py
+    scripts/deploy_bastion_ec2.sh scripts/bastion_host_key.py
+    scripts/private_vector_access.sh scripts/private_vector_access.py
     vector-infraestructura/access.tf
     vector-infraestructura/scripts/deploy.sh
     vector-infraestructura/scripts/ec2_chroma_db.sh vector-infraestructura/scripts/ec2_ollama_embeddings.sh
