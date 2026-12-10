@@ -15,36 +15,59 @@ function isEscaped(text: string, index: number): boolean {
 	return (index - start) % 2 !== 0;
 }
 
-// Prefijo que el parser retira al inicio de cada línea de continuación:
-// sangría y marcadores `>` de citas en bloque.
-const LINE_PREFIX = /^[ \t>]*/;
-// Espacios que el parser retira al final de cada línea.
-const LINE_SUFFIX = /[ \t]*$/;
-
 interface LiteralMarker {
 	number: number;
 	text: string;
 	offset: number;
 }
 
+// El parser retira, al inicio de cada línea de continuación, la sangría y los
+// marcadores `>` de las citas en bloque, y al final de cada línea, los espacios.
+function isLinePrefixChar(char: string | undefined): boolean {
+	return char === " " || char === "\t" || char === ">";
+}
+
+function isLineSuffixChar(char: string | undefined): boolean {
+	return char === " " || char === "\t";
+}
+
+function leadingRun(text: string, isRunChar: (char: string | undefined) => boolean): number {
+	let length = 0;
+	while (length < text.length && isRunChar(text[length])) length += 1;
+	return length;
+}
+
+function trailingRun(text: string, isRunChar: (char: string | undefined) => boolean): number {
+	let length = 0;
+	while (length < text.length && isRunChar(text[text.length - 1 - length])) length += 1;
+	return length;
+}
+
 /**
- * Ubica cada línea visible dentro de su línea fuente. Devuelve el tramo
- * fuente solo si una única combinación de prefijo y sufijo retirados
- * reconstruye la línea visible; si no, la alineación es ambigua.
+ * Ubica una línea visible dentro de su línea fuente en tiempo lineal.
+ *
+ * Los caracteres de prefijo y sufijo se decodifican a sí mismos, así que la
+ * línea visible solo puede ser `P + decode(núcleo) + S`, donde P es un final
+ * del prefijo fuente y S un inicio del sufijo fuente. El núcleo contiene un
+ * carácter que no es de prefijo, lo que fija de forma única la longitud de P
+ * y la de S. Si esa única combinación no reconstruye la línea visible, la
+ * alineación es ambigua y se devuelve null.
  */
 function alignLine(source: string, visible: string): string | null {
-	const maxStart = LINE_PREFIX.exec(source)?.[0].length ?? 0;
-	const minEnd = source.length - (LINE_SUFFIX.exec(source)?.[0].length ?? 0);
-	let match: string | null = null;
-	for (let a = 0; a <= maxStart; a += 1) {
-		for (let b = Math.max(a, minEnd); b <= source.length; b += 1) {
-			const segment = source.slice(a, b);
-			if (decodeString(segment) !== visible) continue;
-			if (match !== null) return null;
-			match = segment;
-		}
-	}
-	return match;
+	const coreStart = leadingRun(source, isLinePrefixChar);
+	const coreEnd = Math.max(coreStart, source.length - trailingRun(source, isLineSuffixChar));
+	const core = decodeString(source.slice(coreStart, coreEnd));
+	const coreLead = leadingRun(core, isLinePrefixChar);
+	if (coreLead === core.length) return null;
+
+	const keptPrefix = leadingRun(visible, isLinePrefixChar) - coreLead;
+	const keptSuffix = trailingRun(visible, isLineSuffixChar) - trailingRun(core, isLineSuffixChar);
+	if (keptPrefix < 0 || keptPrefix > coreStart) return null;
+	if (keptSuffix < 0 || keptSuffix > source.length - coreEnd) return null;
+	if (keptPrefix + core.length + keptSuffix !== visible.length) return null;
+
+	const segment = source.slice(coreStart - keptPrefix, coreEnd + keptSuffix);
+	return decodeString(segment) === visible ? segment : null;
 }
 
 /**
@@ -68,10 +91,16 @@ function literalMarkers(original: string, visible: string): LiteralMarker[] {
 	for (const [index, visibleLine] of visibleLines.entries()) {
 		const segment = whole ? sourceLines[index] : alignLine(sourceLines[index], visibleLine);
 		if (segment !== null) {
+			// Decodifica por tramos entre marcas para no repetir el prefijo.
+			let consumed = 0;
+			let decodedLength = 0;
 			for (const marker of segment.matchAll(CITATION_MARKER)) {
 				const number = Number(marker[1]);
 				if (isEscaped(segment, marker.index) || !Number.isSafeInteger(number)) continue;
-				const offset = decodeString(segment.slice(0, marker.index)).length;
+				decodedLength += decodeString(segment.slice(consumed, marker.index)).length;
+				consumed = marker.index + marker[0].length;
+				const offset = decodedLength;
+				decodedLength += marker[0].length;
 				if (!visibleLine.startsWith(marker[0], offset)) continue;
 				markers.push({ number, text: marker[0], offset: lineOffset + offset });
 			}
