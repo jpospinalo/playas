@@ -10,7 +10,7 @@
 # instancia.
 #
 # Requisitos locales:
-#   - AWS CLI configurado (usa las credenciales de sesión del Learner Lab)
+#   - AWS CLI y Session Manager plugin (credenciales del Learner Lab)
 #   - Git y Python >= 3.11; rama elegida limpia y HEAD publicado antes de modificar AWS
 #   - Key pair "vockey" ya creado en EC2 y el archivo vockey.pem disponible localmente
 #   - rag/.env con OPENAI_API_KEY configurada (se usa para el paso 2 del README)
@@ -22,7 +22,6 @@
 # Variables opcionales:
 #   KEY_FILE   Ruta al .pem (default: ~/vockey.pem)
 #   AWS_REGION Región AWS (default: us-east-1)
-#   ADMIN_SSH_CIDR Origen administrativo IPv4/32 confirmado (obligatorio)
 #   KNOWN_HOSTS_FILE Claves públicas acreditadas; nunca la clave privada
 set -euo pipefail
 
@@ -45,7 +44,6 @@ REGION="${AWS_REGION:-us-east-1}"
 IAM_INSTANCE_PROFILE="LabInstanceProfile"
 REPO_URL="https://github.com/jpospinalo/playas.git"
 SSH_USER="ubuntu"
-ADMIN_SSH_CIDR="${ADMIN_SSH_CIDR:-}"
 KNOWN_HOSTS_FILE="${KNOWN_HOSTS_FILE:-}"
 SSH_OPTS=()
 BOOTSTRAP_ONLY="${BOOTSTRAP_ONLY:-0}"
@@ -68,8 +66,7 @@ command -v aws >/dev/null 2>&1 || fail "aws CLI no está instalado."
 command -v git >/dev/null 2>&1 || fail "git no está instalado."
 command -v python3 >/dev/null 2>&1 || fail "Python 3 es necesario para las guardas de acceso."
 private_vector_require_region "${REGION}" || fail "Región no admitida."
-ADMIN_SSH_CIDR="$(python3 -I -S -B "${SCRIPT_DIR}/private_vector_access.py" admin-cidr \
-  --cidr "${ADMIN_SSH_CIDR}")" || fail "Define ADMIN_SSH_CIDR con tu origen administrativo IPv4/32 confirmado."
+command -v session-manager-plugin >/dev/null 2>&1 || fail "Instala el complemento de Session Manager."
 [[ "${BOOTSTRAP_ONLY}" == "0" || "${BOOTSTRAP_ONLY}" == "1" ]] || fail "BOOTSTRAP_ONLY debe ser 0 o 1."
 
 # Both checks precede the first AWS operation. Ignored local credentials do
@@ -93,8 +90,8 @@ OPENAI_API_KEY="$(corpus_release_read_openai_key "${RAG_ENV}")" \
 
 ok "Prerrequisitos OK (key pair, OPENAI_API_KEY presentes)"
 
-# ── 2. Security group SSH ──────────────────────────────────────────────────
-step "Buscando/creando security group para SSH"
+# ── 2. Grupo del bastion ──────────────────────────────────────────────────
+step "Buscando o creando el grupo del bastion"
 
 VPC_ID=$(aws ec2 describe-vpcs --filters "Name=isDefault,Values=true" \
   --query 'Vpcs[0].VpcId' --output text --region "${REGION}")
@@ -104,7 +101,7 @@ SG_ID=$(aws ec2 describe-security-groups \
   --filters "Name=vpc-id,Values=${VPC_ID}" "Name=group-name,Values=${INSTANCE_NAME}-sg" \
   --query 'SecurityGroups[0].GroupId' --output text --region "${REGION}")
 
-# Discover and validate an existing bastion before changing shared SSH rules.
+# Discover and validate existing resources before creating anything.
 # A stopped bastion is not a request to create another instance with its name.
 INSTANCE_ID=$(aws ec2 describe-instances \
   --filters "Name=tag:Name,Values=${INSTANCE_NAME}" "Name=instance-state-name,Values=pending,running,stopping,stopped" \
@@ -141,7 +138,7 @@ fi
 if [[ -z "${SG_ID}" || "${SG_ID}" == "None" ]]; then
   SG_ID=$(aws ec2 create-security-group \
     --group-name "${INSTANCE_NAME}-sg" \
-    --description "SSH para bastion de despliegue de ${PROJECT}" \
+    --description "Bastion de despliegue de ${PROJECT} por Session Manager" \
     --vpc-id "${VPC_ID}" \
     --query 'GroupId' --output text --region "${REGION}")
   ok "Security group creado: ${SG_ID}"
@@ -150,32 +147,11 @@ else
 fi
 [[ "${SG_ID}" =~ ^sg-[0-9a-f]+$ ]] || fail "ID del grupo bastion inválido."
 
-# Only isolated SSH/CIDR rules can be reconciled here. Mixed/all-traffic rules
-# require diagnosis; never remove unrelated permissions as a side effect.
-bastion_ssh_policy() {
-  aws ec2 describe-security-group-rules --filters "Name=group-id,Values=${SG_ID}" \
-    --region "${REGION}" --output json | python3 -I -S -B -c '
-import json,re,sys
-d=json.load(sys.stdin); cidr=sys.argv[1]; present=False; old=[]
-for r in d["SecurityGroupRules"]:
-    if r.get("IsEgress"): continue
-    if r.get("IpProtocol")!="tcp" or r.get("FromPort")!=22 or r.get("ToPort")!=22:
-        raise SystemExit("El grupo bastion tiene reglas no acotadas a SSH22; requiere diagnóstico.")
-    if not (r.get("CidrIpv4") or r.get("CidrIpv6")):
-        raise SystemExit("El grupo bastion tiene un origen SSH no previsto; requiere diagnóstico.")
-    rid=r.get("SecurityGroupRuleId", "")
-    if not re.fullmatch(r"sgr-[0-9a-f]+",rid): raise SystemExit("Identidad de regla inválida")
-    if r.get("CidrIpv4")==cidr: present=True
-    else: old.append(rid)
-print("present" if present else "missing")
-for rid in old: print(rid)
-' "${ADMIN_SSH_CIDR}"
-}
-SSH_POLICY="$(bastion_ssh_policy)" || fail "No se pudo acreditar la política SSH existente."
-if [[ "${SSH_POLICY%%$'\n'*}" == missing ]]; then
-  aws ec2 authorize-security-group-ingress --group-id "${SG_ID}" --protocol tcp \
-    --port 22 --cidr "${ADMIN_SSH_CIDR}" --region "${REGION}" >/dev/null
-fi
+# New groups have no ingress. Keep existing, restricted SSH rules intact.
+aws ec2 describe-security-groups --group-ids "${SG_ID}" --region "${REGION}" \
+  --query 'SecurityGroups[0]' --output json \
+  | python3 -I -S -B "${SCRIPT_DIR}/private_vector_access.py" bastion-ingress \
+  || fail "No se pudo acreditar el grupo del bastion."
 
 # ── 3. AMI Ubuntu 24.04 ─────────────────────────────────────────────────────
 step "Buscando AMI Ubuntu 24.04 LTS"
@@ -212,54 +188,35 @@ log_wait() { echo -e "${bold}… $*${reset}"; }
 log_wait "Esperando a que la instancia esté 'running'..."
 aws ec2 wait instance-running --instance-ids "${INSTANCE_ID}" --region "${REGION}"
 
-PUBLIC_IP=$(aws ec2 describe-instances --instance-ids "${INSTANCE_ID}" \
-  --query 'Reservations[0].Instances[0].PublicIpAddress' --output text --region "${REGION}")
-ok "Instancia running — IP pública: ${PUBLIC_IP}"
-
 verify_bastion_association || fail "Asociación del bastion no acreditada."
 
 # A fresh host can be provisioned without a pin, but never contacted or given
 # credentials. Rerun with its independently confirmed public key after this gate.
-[[ -n "${KNOWN_HOSTS_FILE}" ]] || fail "Bastion ${INSTANCE_ID} (${PUBLIC_IP}) preparado. Acredita su clave pública y reejecuta con KNOWN_HOSTS_FILE; no se inició SSH ni se transfirieron secretos."
+[[ -n "${KNOWN_HOSTS_FILE}" ]] || fail "Bastion ${INSTANCE_ID} preparado. Acredita su clave pública desde Session Manager y reejecuta con KNOWN_HOSTS_FILE; no se inició SSH ni se transfirieron secretos."
 SSH_ALIAS="$(python3 -I -S -B "${SCRIPT_DIR}/private_vector_access.py" host-key \
-  --known-hosts "${KNOWN_HOSTS_FILE}" --host "${PUBLIC_IP}" --instance-id "${INSTANCE_ID}")" \
+  --known-hosts "${KNOWN_HOSTS_FILE}" --instance-id "${INSTANCE_ID}")" \
   || fail "La identidad SSH no está acreditada; no se envían credenciales."
 SSH_OPTS=(-F /dev/null -o StrictHostKeyChecking=yes -o UpdateHostKeys=no \
   -o "UserKnownHostsFile=${KNOWN_HOSTS_FILE}" -o GlobalKnownHostsFile=/dev/null \
   -o "HostKeyAlias=${SSH_ALIAS}" -o IdentitiesOnly=yes -o IdentityAgent=none \
-  -o ForwardAgent=no -o BatchMode=yes -o ConnectTimeout=10 -i "${KEY_FILE}")
+  -o ForwardAgent=no -o BatchMode=yes -o ConnectTimeout=10 -i "${KEY_FILE}"
+  -o "ProxyCommand=aws ssm start-session --region ${REGION} --target %h --document-name AWS-StartSSHSession --parameters portNumber=%p")
 
 # ── 5. Esperar SSH disponible ──────────────────────────────────────────────
-step "Esperando a que SSH esté disponible en ${PUBLIC_IP}"
+step "Esperando SSH por Session Manager en ${INSTANCE_ID}"
 
 for i in $(seq 1 30); do
-  if ssh "${SSH_OPTS[@]}" -o BatchMode=yes "${SSH_USER}@${PUBLIC_IP}" "true" 2>/dev/null; then
+  if ssh "${SSH_OPTS[@]}" -o BatchMode=yes "${SSH_USER}@${INSTANCE_ID}" "true" 2>/dev/null; then
     ok "SSH disponible"
     break
   fi
-  [[ "${i}" == "30" ]] && fail "SSH no respondió tras 5 minutos."
+  [[ "${i}" == "30" ]] && fail "SSH por Session Manager no respondió. Comprueba que el agente esté Online, y los permisos para AWS-StartSSHSession y la vockey."
   echo -n "."
   sleep 10
 done
 
-# Confirm that the current encrypted connection really originates at the
-# approved address before withdrawing the old SSH rule; then recheck access.
-SSH_PEER="$(ssh "${SSH_OPTS[@]}" "${SSH_USER}@${PUBLIC_IP}" 'printf "%s\n" "${SSH_CONNECTION%% *}"')" \
-  || fail "No se pudo acreditar el origen administrativo de la conexión."
-python3 -I -S -B -c 'import ipaddress,sys; assert ipaddress.ip_address(sys.argv[1]) in ipaddress.ip_network(sys.argv[2],strict=True)' \
-  "${SSH_PEER}" "${ADMIN_SSH_CIDR}" || fail "ADMIN_SSH_CIDR no corresponde al origen de esta conexión; no se retiran reglas."
-OLD_SSH_RULE_IDS="$(printf '%s\n' "${SSH_POLICY}" | sed -n '2,$p')"
-while IFS= read -r rule_id; do
-  [[ -n "${rule_id}" ]] || continue
-  aws ec2 revoke-security-group-ingress --group-id "${SG_ID}" \
-    --security-group-rule-ids "${rule_id}" --region "${REGION}" >/dev/null
-done <<< "${OLD_SSH_RULE_IDS}"
-[[ "$(bastion_ssh_policy)" == present ]] || fail "La restricción SSH no quedó acreditada."
-ssh "${SSH_OPTS[@]}" "${SSH_USER}@${PUBLIC_IP}" true \
-  || fail "El acceso administrativo restringido no responde; no se continúa."
-
 # Preserve any prior checkout/state before transferring credentials or seeds.
-ssh "${SSH_OPTS[@]}" "${SSH_USER}@${PUBLIC_IP}" 'bash -s' <<'FRESH_BASTION_CHECK'
+ssh "${SSH_OPTS[@]}" "${SSH_USER}@${INSTANCE_ID}" 'bash -s' <<'FRESH_BASTION_CHECK'
 set -euo pipefail
 if [[ -e "${HOME}/playas" || -L "${HOME}/playas" ]]; then
   echo "El checkout de despliegue ya existe; resguárdelo y muévalo manualmente antes de continuar." >&2
@@ -270,7 +227,7 @@ FRESH_BASTION_CHECK
 # ── 6. Copiar API key de OpenAI al bastion ──────────────────────────────
 step "Copiando OPENAI_API_KEY al bastion sin exponerla en logs"
 
-printf '%s' "${OPENAI_API_KEY}" | ssh "${SSH_OPTS[@]}" "${SSH_USER}@${PUBLIC_IP}" \
+printf '%s' "${OPENAI_API_KEY}" | ssh "${SSH_OPTS[@]}" "${SSH_USER}@${INSTANCE_ID}" \
   'umask 077; cat > ~/.openai_api_key'
 ok "OPENAI_API_KEY transferida"
 
@@ -279,7 +236,7 @@ ok "Gold y la semilla se obtienen del commit fijado."
 # ── 7. Bootstrap remoto: instalar dependencias y desplegar ────────────────
 step "Ejecutando bootstrap y despliegue remoto en la EC2 (esto tarda varios minutos)"
 
-ssh "${SSH_OPTS[@]}" "${SSH_USER}@${PUBLIC_IP}" "REPO_URL='${REPO_URL}' DEPLOY_BRANCH='${DEPLOY_BRANCH}' DEPLOY_COMMIT='${DEPLOY_COMMIT}' BOOTSTRAP_ONLY='${BOOTSTRAP_ONLY}' TF_VAR_bastion_security_group_id='${SG_ID}' AWS_REGION='${REGION}' bash -s" <<'REMOTE_SCRIPT'
+ssh "${SSH_OPTS[@]}" "${SSH_USER}@${INSTANCE_ID}" "REPO_URL='${REPO_URL}' DEPLOY_BRANCH='${DEPLOY_BRANCH}' DEPLOY_COMMIT='${DEPLOY_COMMIT}' BOOTSTRAP_ONLY='${BOOTSTRAP_ONLY}' TF_VAR_bastion_security_group_id='${SG_ID}' AWS_REGION='${REGION}' bash -s" <<'REMOTE_SCRIPT'
 set -euo pipefail
 export TF_VAR_bastion_security_group_id AWS_REGION
 if [[ -e "${HOME}/playas" || -L "${HOME}/playas" ]]; then
@@ -402,5 +359,5 @@ REMOTE_SCRIPT
 
 echo ""
 step "Resumen"
-ok "Bastion EC2: ${INSTANCE_ID} (${PUBLIC_IP})"
+ok "Bastion EC2 por Session Manager: ${INSTANCE_ID}"
 ok "Para conectar, conserva KEY_FILE, KNOWN_HOSTS_FILE y el alias acreditado ${SSH_ALIAS}; consulta la guía de acceso SSH estricto."
