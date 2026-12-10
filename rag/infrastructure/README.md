@@ -245,23 +245,27 @@ incluso cuando fija `null`. En ausencia de la asignación, el bastion transporta
 el valor literal de `TF_VAR_*`. Para una entrega nueva, el lanzador rechaza
 los digests manuales de backend y frontend en el archivo y en el entorno.
 
-El lanzador requiere también `ADMIN_SSH_CIDR`, la IPv4 administrativa
-confirmada con sufijo `/32`, y `KNOWN_HOSTS_FILE`, un archivo de claves
-**públicas** de host verificadas por un canal independiente. No es el `.pem`.
-La identidad SSH acreditada es obligatoria antes de transmitir las referencias.
+Para ejecutar el lanzador desde casa o la Universidad, instala el complemento
+de Session Manager para AWS CLI. Las credenciales de Academy deben permitir
+`ssm:StartSession` con el documento `AWS-StartSSHSession`. El túnel usa la
+`vockey` del lab y no requiere una IP de administración. El bastion nuevo se
+crea sin reglas de entrada.
 
-Desde la raíz del repositorio:
+En un lab nuevo, ejecuta primero el lanzador sin definir `KNOWN_HOSTS_FILE`.
+El lanzador prepara el bastion y se detiene antes de iniciar SSH o enviar
+configuración. En la consola autenticada de EC2, abre
+**Conectar → Session Manager** y ejecuta `cat /etc/ssh/ssh_host_ed25519_key.pub`.
+Desde tu equipo, guarda esa clave pública en un archivo `known_hosts_atlas`
+con el ID de la instancia como primer campo, seguido de `ssh-ed25519` y los
+datos de la clave. Reejecuta el lanzador desde la raíz del repositorio:
 
 ```bash
-DEPLOY_BRANCH=corpus ADMIN_SSH_CIDR='IP_ADMIN/32' KNOWN_HOSTS_FILE=/ruta/a/known_hosts \
+DEPLOY_BRANCH=main KNOWN_HOSTS_FILE=/ruta/a/known_hosts_atlas \
   KEY_FILE=/ruta/a/vockey.pem ./scripts/deploy_bastion_ec2.sh
 ```
 
-Sustituir `IP_ADMIN` por el origen confirmado. En un laboratorio nuevo, si
-todavía falta la identidad del host, el lanzador puede crear/identificar el
-bastion y detenerse antes del primer SSH y del envío de referencias. Obtener la
-huella desde una consola autenticada, preparar el archivo público y reejecutar
-para reutilizar la instancia. `BOOTSTRAP_ONLY` no sustituye esa comprobación.
+Usa `DEPLOY_BRANCH=corpus` para la rama de desarrollo. La comprobación de
+la clave del bastion se hace antes de iniciar el túnel.
 Para llegar después a servidores vectoriales privados, acreditar la misma
 clave de host con su identidad de instancia o destino privado. No copiar el
 `.pem` al bastion ni habilitar reenvío de agente por defecto.

@@ -313,8 +313,12 @@ class PrivateContextTests(unittest.TestCase):
         self.groups[BG]["IpPermissions"][0]["IpRanges"][0]["CidrIp"] = "0.0.0.0/0"
         self.reject()
 
-    def test_missing_bastion_ingress_is_not_an_administration_path(self):
+    def test_session_manager_accepts_bastion_with_no_ingress(self):
         self.groups[BG]["IpPermissions"] = []
+        self.assertEqual(guard.context(self.options)["bastion_id"], BID)
+
+    def test_unknown_bastion_ingress_is_rejected(self):
+        del self.groups[BG]["IpPermissions"]
         self.reject()
 
     def test_partial_or_ambiguous_vector_inventory_is_rejected(self):
@@ -541,7 +545,7 @@ class InputAndTransportTests(unittest.TestCase):
             self.assertEqual(run.call_args_list[0].args[0][2], BID)
             self.assertFalse(any("keyscan" in str(c) for c in run.call_args_list))
 
-    def test_instance_alias_is_preferred_without_host_key_changes(self):
+    def test_instance_alias_works_without_a_public_address(self):
         with tempfile.TemporaryDirectory() as temporary:
             path = Path(temporary).resolve() / "known_hosts_current"
             path.write_text("synthetic public identities\n")
@@ -550,7 +554,7 @@ class InputAndTransportTests(unittest.TestCase):
                 [], 0, (BID + " ssh-ed25519 AAAAC3NzaSynthetic\n").encode(), b""
             )
             with patch.object(guard.subprocess, "run", return_value=present) as run:
-                self.assertEqual(guard.host_key(str(path), "198.51.100.8", BID), BID)
+                self.assertEqual(guard.host_key(str(path), None, BID), BID)
             run.assert_called_once()
 
     def test_unsafe_or_missing_identity_never_starts_ssh_or_reads_private_key(self):

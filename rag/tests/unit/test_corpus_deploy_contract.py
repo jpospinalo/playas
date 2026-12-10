@@ -1059,89 +1059,91 @@ sleep() { SECONDS=$((SECONDS + 600)); }
                 self.assertFalse(self.forbidden.exists())
                 self.assertEqual(self.calls(), [])
 
-    def test_bastion_requires_admin_source_and_trusted_host_before_secrets(self):
+    def test_bastion_uses_session_manager_with_trusted_host_before_secrets(self):
         source = (ROOT / "scripts/deploy_bastion_ec2.sh").read_text()
         first_aws = source.index("aws ec2 describe-vpcs")
-        self.assertLess(source.index("admin-cidr"), first_aws)
-        self.assertNotIn("--cidr 0.0.0.0/0", source)
-        self.assertIn("describe-security-group-rules", source)
+        self.assertLess(source.index("command -v session-manager-plugin"), first_aws)
+        for forbidden in (
+            "ADMIN_SSH_CIDR",
+            "PublicIpAddress",
+            "authorize-security-group-ingress",
+            "revoke-security-group-ingress",
+            "StrictHostKeyChecking=accept-new",
+        ):
+            self.assertNotIn(forbidden, source)
         self.assertIn("KNOWN_HOSTS_FILE", source)
         self.assertIn("StrictHostKeyChecking=yes", source)
         self.assertIn("UpdateHostKeys=no", source)
-        self.assertNotIn("StrictHostKeyChecking=accept-new", source)
+        self.assertIn("ssm start-session", source)
+        self.assertIn("--target %h --document-name AWS-StartSSHSession", source)
+        self.assertIn('"${SSH_USER}@${INSTANCE_ID}"', source)
         pin = source.index("host-key")
         self.assertLess(pin, source.index("for i in $(seq"))
         self.assertLess(pin, source.index("ECS_REFERENCES_B64='${ECS_REFERENCES_B64}'"))
-        association = source.index("verify_bastion_association || fail")
-        members = source.index("aws ec2 describe-network-interfaces")
-        for mutation in (
-            "aws ec2 create-security-group",
-            "aws ec2 authorize-security-group-ingress",
+        create_group = source.index("aws ec2 create-security-group")
+        self.assertLess(source.index("verify_bastion_association || fail"), create_group)
+        self.assertLess(source.index("aws ec2 describe-network-interfaces"), create_group)
+        self.assertLess(source.index("bastion-ingress"), source.index("aws ec2 run-instances"))
+
+    def test_fresh_bastion_without_admin_ip_stops_before_ssh_until_host_is_accredited(self):
+        scripts = self.repo / "scripts"
+        scripts.mkdir()
+        for name in (
+            "deploy_bastion_ec2.sh",
+            "private_vector_access.sh",
+            "private_vector_access.py",
         ):
-            self.assertLess(association, source.index(mutation))
-            self.assertLess(members, source.index(mutation))
-
-    def test_bastion_policy_characterizes_only_read_only_ssh_rules(self):
-        source = (ROOT / "scripts/deploy_bastion_ec2.sh").read_text()
-        policy = source[source.index("bastion_ssh_policy() {") :].split("\nSSH_POLICY=", 1)[0]
-        prefix = r"""
-REGION=us-east-1
-SG_ID=sg-0123456789abcdef0
-ADMIN_SSH_CIDR=203.0.113.10/32
-aws() {
-  if [[ "$1" == ec2 && "$2" == describe-security-group-rules ]]; then
-    /bin/cat "$POLICY_JSON"
-  else
-    printf '%s\n' "$*" >> "$CORPUS_FORBIDDEN_LOG"
-    return 97
-  fi
-}
-"""
-
-        def rule(rid, **values):
-            return {
-                "SecurityGroupRuleId": rid,
-                "IsEgress": False,
-                "IpProtocol": "tcp",
-                "FromPort": 22,
-                "ToPort": 22,
-                **values,
-            }
-
-        exact = rule("sgr-01", CidrIpv4="203.0.113.10/32")
-        public = rule("sgr-02", CidrIpv4="0.0.0.0/0")
-        cases = (
-            ("empty", [], "missing\n"),
-            ("exact", [exact], "present\n"),
-            ("public", [public], "missing\nsgr-02\n"),
-            ("exact_public", [exact, public], "present\nsgr-02\n"),
-            ("all_protocols", [rule("sgr-03", IpProtocol="-1", CidrIpv4="0.0.0.0/0")], None),
-            (
-                "other_port",
-                [rule("sgr-04", FromPort=8080, ToPort=8080, CidrIpv4="0.0.0.0/0")],
-                None,
-            ),
-            (
-                "group_source",
-                [rule("sgr-05", ReferencedGroupInfo={"GroupId": "sg-12345678"})],
-                None,
-            ),
-            (
-                "egress",
-                [rule("sgr-06", IsEgress=True, IpProtocol="-1", CidrIpv4="0.0.0.0/0")],
-                "missing\n",
-            ),
+            shutil.copyfile(ROOT / "scripts" / name, scripts / name)
+        (scripts / "corpus_release.sh").write_text(
+            "CORPUS_RELEASE_PACKAGE=synthetic\n"
+            'corpus_release_published_head() { printf "%s\\n" "$CORPUS_TEST_HEAD"; }\n'
+            "corpus_release_check_local() { return 0; }\n"
+            "corpus_release_read_openai_key() { echo synthetic-test-only; }\n"
         )
-        path = self.work / "synthetic-policy.json"
-        self.env["POLICY_JSON"] = str(path)
-        for name, rows, expected in cases:
-            with self.subTest(case=name):
-                path.write_text(json.dumps({"SecurityGroupRules": rows}))
-                result = self.bash(prefix + policy + "\nbastion_ssh_policy\n")
-                self.assertEqual(result.returncode == 0, expected is not None, result.stderr)
-                if expected is not None:
-                    self.assertEqual(result.stdout, expected)
-                self.assertFalse(self.forbidden.exists())
+        (self.repo / "rag").mkdir()
+        (self.repo / "rag" / ".env").touch()
+        key_file = self.work / "vockey.pem"
+        key_file.touch()
+        self.env.update(KEY_FILE=str(key_file), BOOTSTRAP_ONLY="1", DEPLOY_BRANCH="main")
+        self.executable(self.bin / "session-manager-plugin", "#!/bin/sh\nexit 0\n")
+        self.executable(
+            self.bin / "aws",
+            f"#!{sys.executable}\n"
+            + """import json, os, sys
+args = sys.argv[1:]
+with open(os.environ["CORPUS_CONTRACT_LOG"],"a") as log:
+    log.write(json.dumps({"program":"aws","args":args})+"\\n")
+command = args[1]
+if command == "describe-vpcs":
+    print("vpc-0123456789abcdef0")
+elif command == "describe-security-groups":
+    print('{"IpPermissions":[]}' if "--group-ids" in args else "None")
+elif command == "describe-instances":
+    print('[{"vpc":"vpc-0123456789abcdef0","groups":["sg-0123456789abcdef0"],"state":"running"}]'
+          if "--instance-ids" in args else "None")
+elif command == "create-security-group":
+    print("sg-0123456789abcdef0")
+elif command == "describe-images":
+    print("ami-0123456789abcdef0")
+elif command == "run-instances":
+    print("i-0123456789abcdef0")
+elif command != "wait":
+    raise SystemExit("Unexpected mutation: " + repr(args))
+""",
+        )
+        result = subprocess.run(
+            ["/bin/bash", str(scripts / "deploy_bastion_ec2.sh")],
+            env=self.env,
+            text=True,
+            capture_output=True,
+            timeout=12,
+            check=False,
+        )
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("i-0123456789abcdef0 preparado", result.stdout)
+        self.assertIn("con KNOWN_HOSTS_FILE", result.stdout)
+        launch = next(row["args"] for row in self.calls("aws") if row["args"][1] == "run-instances")
+        self.assertEqual(launch[launch.index("--key-name") + 1], "vockey")
 
     def test_aws_entrypoints_validate_private_context_before_contact_or_mutation(self):
         vector = (ROOT / "vector-infraestructura/scripts/deploy.sh").read_text()

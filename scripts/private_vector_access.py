@@ -287,8 +287,8 @@ def backend_members(region: str, group: str, required: bool = False) -> None:
 
 
 def restricted_bastion(group: dict) -> None:
-    rules = group.get("IpPermissions", [])
-    check(bool(rules), "Bastion administration ingress is missing")
+    rules = group.get("IpPermissions")
+    check(isinstance(rules, list), "Bastion ingress could not be verified")
     for rule in rules:
         check(
             rule.get("IpProtocol") == "tcp" and rule.get("FromPort") == rule.get("ToPort") == 22,
@@ -460,9 +460,8 @@ def context(options: argparse.Namespace) -> dict:
     )
 
 
-def host_key(path: str, host: str, instance: str) -> str:
+def host_key(path: str, host: str | None, instance: str) -> str:
     try:
-        address = str(ipaddress.IPv4Address(host))
         p = Path(path).expanduser()
         check(
             p.name.startswith("known_hosts") and p.suffix not in (".pem", ".key"),
@@ -485,7 +484,10 @@ def host_key(path: str, host: str, instance: str) -> str:
             re.fullmatch(r"i-[0-9a-f]{8}(?:[0-9a-f]{9})?", instance) is not None,
             "Invalid SSH instance identity",
         )
-        for alias in (instance, address):
+        aliases = (
+            (instance,) if host is None else (instance, str(ipaddress.IPv4Address(host)))
+        )
+        for alias in aliases:
             result = subprocess.run(
                 ["ssh-keygen", "-F", alias, "-f", str(p)],
                 capture_output=True,
@@ -521,13 +523,19 @@ def main() -> int:
     ctx.add_argument("--format", choices=("json", "tsv"), default="json")
     cidr = commands.add_parser("admin-cidr")
     cidr.add_argument("--cidr", required=True)
+    commands.add_parser("bastion-ingress")
     key = commands.add_parser("host-key")
-    for name in ("known-hosts", "host", "instance-id"):
-        key.add_argument("--" + name, required=True)
+    key.add_argument("--known-hosts", required=True)
+    key.add_argument("--instance-id", required=True)
+    key.add_argument("--host")
     options = parser.parse_args()
     try:
         if options.command == "admin-cidr":
             print(admin_cidr(options.cidr))
+        elif options.command == "bastion-ingress":
+            group = json.load(sys.stdin)
+            check(isinstance(group, dict), "Expected one bastion security group")
+            restricted_bastion(group)
         elif options.command == "host-key":
             print(host_key(options.known_hosts, options.host, options.instance_id))
         else:
