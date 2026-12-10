@@ -243,6 +243,8 @@ def test_construir_traduce_posiciones_y_verifica_gold(entorno: Any) -> None:
 
 def test_referencia_versionada_es_coherente() -> None:
     ref = cr.cargar_referencia(cr.REFERENCIA_POR_DEFECTO)
+    assert cr.huella_referencia(ref) == cr.HUELLA_REFERENCIA_769A
+    assert ref["gold"]["paquete"] == "gold-a-769a847f096b"
     casos = ref["casos"]
     assert len(casos) == 58
     assert sum(c["clase"] == "normativa" for c in casos) == 18

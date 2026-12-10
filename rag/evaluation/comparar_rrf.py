@@ -61,6 +61,16 @@ RAIZ_REPO = RAIZ_RAG.parent
 RELEASES = RAIZ_REPO / "data" / "chroma-releases"
 REFERENCIA_POR_DEFECTO = Path(__file__).resolve().parent / "data" / "rrf-referencia-v1.json"
 FORMATO = "rrf-referencia-v1"
+# Huella canónica (JSON con claves ordenadas, sin espacios) de la referencia histórica
+# de 769a. Fija su contenido: si alguien la regenera o la edita, la prueba lo detecta.
+HUELLA_REFERENCIA_769A = "8aec24bcd9f598b9b4a453134aa8ea1bea13f3e32059081c73316d07a2253028"
+
+
+def huella_referencia(datos: dict[str, Any]) -> str:
+    serial = json.dumps(datos, sort_keys=True, ensure_ascii=False, separators=(",", ":"))
+    return hashlib.sha256(serial.encode()).hexdigest()
+
+
 CLASES = ("normativa", "jurisprudencia")
 
 _firma = inspect.signature(get_ensemble_retriever)
@@ -485,6 +495,7 @@ def _cmd_comparar(args: argparse.Namespace) -> int:
     ruta_gold = args.gold or RELEASES / referencia["gold"]["paquete"]
     gold = cargar_gold(ruta_gold)
     verificar_gold(referencia, gold)
+    print(f"Referencia: {args.referencia.name} (huella {huella_referencia(referencia)[:12]}…)")
     print(f"Gold: {gold.nombre} (huella {gold.huella[:12]}…)")
     control: list[dict[str, Any]] = []
     if "control_bm25" in referencia:
