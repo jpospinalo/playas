@@ -25,7 +25,11 @@ Para desarrollo local, empezar por el README del componente. Ver
 
 ## Operación en AWS
 
-Los pasos de despliegue, encendido, apagado y respaldo de PostgreSQL están
-reunidos en [Infraestructura RAG](rag/infrastructure/README.md).
+Para desplegar la versión estable en AWS Academy, usa una copia de `main`
+publicada y sigue la [guía de despliegue por Session Manager](rag/infrastructure/README.md#desplegar-desde-un-bastion).
+El lanzador usa la `vockey` del lab, sin pedir una IP administrativa fija.
+Para un despliegue de desarrollo desde `corpus`, utiliza la guía y la
+configuración de esa rama. La [guía de infraestructura de `main`](rag/infrastructure/README.md)
+también documenta el encendido, el apagado y el respaldo de PostgreSQL.
 La [recuperación de Gold A](data/chroma-releases/README.md) describe el
 paquete, el perfil de embeddings y la verificación de la colección.

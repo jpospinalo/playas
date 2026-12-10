@@ -3,7 +3,10 @@
 Stack: FastAPI + Next.js + PostgreSQL + Nginx, orquestado con Docker Compose.
 Servicios externos requeridos: ChromaDB y Ollama (embeddings) en EC2.
 
-Para el despliegue en AWS ECS Fargate (alternativa a este stack de un solo host) ver [`infrastructure/README.md`](../infrastructure/README.md). Para la arquitectura del sistema ver [`ARCHITECTURE.md`](ARCHITECTURE.md).
+Para desplegar la versión estable en AWS Academy, sigue la [guía de
+`main` por Session Manager](../infrastructure/README.md#desplegar-desde-un-bastion).
+Para un despliegue de desarrollo, consulta la guía de infraestructura de la
+rama que vas a desplegar. Consulta también la [arquitectura del sistema](ARCHITECTURE.md).
 
 ## Usar Gold A en ATLAS
 
@@ -22,12 +25,12 @@ o recuperarla desde el paquete versionado.
 
 ## Conectar el RAG a Gold A
 
-El código y el paquete Gold A se entregan en `corpus`. Solicitar los
-endpoints autorizados de Chroma y Ollama y las credenciales del proveedor LLM.
-Para una evaluación, registrar el commit, la entrega Gold y el modelo de
-generación utilizados.
+Usa el paquete Gold A correspondiente a la copia desde la que ejecutas
+ATLAS. Solicita los endpoints autorizados de Chroma y Ollama y las credenciales
+del proveedor LLM. Para una evaluación, registra el commit, la entrega Gold y
+el modelo de generación utilizados.
 
-En el despliegue AWS de `corpus`, Chroma y Ollama usan IP privadas y solo
+En el despliegue en AWS, Chroma y Ollama usan IP privadas y sus APIs solo
 admiten al backend y al bastion acreditados. Seguir el
 [contrato de acceso y operación](../infrastructure/README.md#red-privada-y-migraciones).
 La conexión desde otro equipo requiere una sesión en el bastion o un túnel
@@ -78,8 +81,11 @@ perfil optativo.
 
 ## 1. Clonar el repositorio y ubicarse en `rag/`
 
+Usa `main` para la versión estable. Para probar cambios en desarrollo,
+usa `corpus` o la rama de trabajo correspondiente.
+
 ```bash
-git clone --branch corpus --single-branch https://github.com/jpospinalo/playas.git
+git clone --branch main --single-branch https://github.com/jpospinalo/playas.git
 cd playas/rag
 ```
 
@@ -144,7 +150,7 @@ Para un entorno ya preparado, usar la
 con los mismos endpoints configurados en el backend. Esperar
 `REUSED_VERIFIED`, 5.862 registros y `Chroma_writes: 0`.
 Si falta la colección, el responsable puede
-[restaurar el paquete](../../data/chroma-releases/README.md#restaurador-del-despliegue-de-corpus).
+[restaurar el paquete](../../data/chroma-releases/README.md#restaurador-del-despliegue).
 
 ---
 

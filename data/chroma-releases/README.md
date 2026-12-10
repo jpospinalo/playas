@@ -2,8 +2,8 @@
 
 Los paquetes contienen documentos, metadata adaptada y vectores de respaldo.
 `gold-a-c0f00d37730b` corresponde al Gold documental actualizado. Los scripts
-de despliegue y el restaurador de `corpus` siguen seleccionando
-`gold-a-cc7bf44b54a9` y `rag_playas_gold_a_cc7bf44b54a9`.
+de despliegue y el restaurador seleccionan `gold-a-cc7bf44b54a9` y la
+colección `rag_playas_gold_a_cc7bf44b54a9` en `main` y `corpus`.
 Agregar un respaldo al repositorio no lo importa ni lo activa en Chroma.
 La selección operativa del nuevo paquete requiere un cambio separado.
 
@@ -83,12 +83,13 @@ aprobada aparte; este lote no modifica el modelo ni la política P1–P3.
 
 ## Obtener y comprobar el respaldo seleccionado por el despliegue
 
-Trabajar en una copia nueva de `corpus`, registrar el commit recibido y elegir la carpeta exacta del paquete:
+Trabaja en una copia de la rama que vas a desplegar y registra el commit.
+Este ejemplo usa la versión estable de `main`.
 
 ```sh
-git clone --branch corpus --single-branch https://github.com/jpospinalo/playas.git playas-corpus
-git -C playas-corpus rev-parse HEAD
-python3 -I -S -B playas-corpus/data/chroma-releases/gold-a-cc7bf44b54a9/verificar_paquete.py
+git clone --branch main --single-branch https://github.com/jpospinalo/playas.git playas-main
+git -C playas-main rev-parse HEAD
+python3 -I -S -B playas-main/data/chroma-releases/gold-a-cc7bf44b54a9/verificar_paquete.py
 ```
 
 El verificador usa Python 3.11 o posterior y solo su biblioteca estándar.
@@ -170,11 +171,10 @@ Los números JSON fuente, su transporte Float32 little-endian/Base64 y el readba
 
 El bootstrap [deploy_bastion_ec2.sh](../../scripts/deploy_bastion_ec2.sh),
 [el despliegue vectorial](../../vector-infraestructura/scripts/deploy.sh) y
-[el despliegue ECS](../../rag/infrastructure/scripts/deploy.sh) de `corpus`
-comparten la selección de cc7. La colección anterior
-`rag_playas`, el export de julio y el paquete padre se conservan como históricos.
-No se renombran ni se migran automáticamente. `main` conserva su propio código
-de despliegue hasta una integración aprobada aparte.
+[el despliegue ECS](../../rag/infrastructure/scripts/deploy.sh) comparten
+la selección de cc7. Sigue la configuración de infraestructura de la rama
+elegida. La colección anterior `rag_playas`, el export de julio y el paquete
+padre se conservan como históricos.
 
 [import_to_chromadb.py](../import_to_chromadb.py) puede leer el formato del gzip, pero permite reutilizar una colección, borrarla con `--recreate` y continuar después de errores por lote. La cabecera de este paquete no fija host, puerto o colección: sin argumentos operativos explícitos el importador utiliza sus valores predeterminados. No ofrece las garantías de la recuperación supervisada acreditada.
 
@@ -185,6 +185,21 @@ detiene ante diferencias. Estas consultas no acreditan paralelismo, tamaños de
 lote ni la identidad completa del runtime histórico. Consultar también
 [Despliegue del RAG](../../rag/docs/DESPLIEGUE.md) y
 [Scripts operacionales](../../rag/docs/SCRIPTS.md).
+
+## Anexos de validación
+
+Solicita estos anexos al responsable de datos. Se custodian fuera del
+repositorio y las huellas permiten comprobar la copia recibida.
+
+| Entrega | Archivo de referencia | SHA-256 |
+| --- | --- | --- |
+| `cc7bf44b54a9` | `archivo-validacion-gold-cc7bf44b54a9/validation.json` | `e7f18773ad45c4cc953cf4e25bd46dcf739b7acff735b14cb753b1f68c61a41b` |
+| `c0f00d37730b` | `entrega-gold-a-c0f00d37730b-20261128-v1.0/EVIDENCIA_VALIDACION.json` | `4889e7347e48bd7494c9a5107d6d7db87e5bda97a9f666b16c9ff06d4e7b186c` |
+
+El anexo de cc7 conserva las trazas en `evidence.jsonl.gz` junto a
+`validation.json`. La entrega de c0 incluye `SELLO_ENTREGA.sha256` para
+cotejar el resto de sus archivos. Para el paquete padre `769a847f096b`,
+la copia de referencia sigue en Git.
 
 ## Evidencia operativa histórica de cc7bf44b54a9
 

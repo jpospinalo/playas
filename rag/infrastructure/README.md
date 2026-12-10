@@ -33,7 +33,7 @@ usar el rol `LabRole`. El
 [README de infraestructura vectorial](../../vector-infraestructura/README.md#requisitos-previos)
 describe cómo cargar las credenciales y preparar el par de claves.
 
-En `corpus`, `scripts/deploy.sh` verifica Gold A y el modelo antes de aplicar
+`scripts/deploy.sh` verifica Gold A y el modelo antes de aplicar
 Terraform y selecciona `rag_playas_gold_a_cc7bf44b54a9`, incluso si el archivo
 de variables conserva otro nombre. Debe haberse completado el paso vectorial;
 ECS solo verifica y no restaura datos. Antes de contactar esos endpoints,
