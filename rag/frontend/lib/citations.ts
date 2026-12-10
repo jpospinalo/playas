@@ -15,6 +15,72 @@ function isEscaped(text: string, index: number): boolean {
 	return (index - start) % 2 !== 0;
 }
 
+// Prefijo que el parser retira al inicio de cada línea de continuación:
+// sangría y marcadores `>` de citas en bloque.
+const LINE_PREFIX = /^[ \t>]*/;
+// Espacios que el parser retira al final de cada línea.
+const LINE_SUFFIX = /[ \t]*$/;
+
+interface LiteralMarker {
+	number: number;
+	text: string;
+	offset: number;
+}
+
+/**
+ * Ubica cada línea visible dentro de su línea fuente. Devuelve el tramo
+ * fuente solo si una única combinación de prefijo y sufijo retirados
+ * reconstruye la línea visible; si no, la alineación es ambigua.
+ */
+function alignLine(source: string, visible: string): string | null {
+	const maxStart = LINE_PREFIX.exec(source)?.[0].length ?? 0;
+	const minEnd = source.length - (LINE_SUFFIX.exec(source)?.[0].length ?? 0);
+	let match: string | null = null;
+	for (let a = 0; a <= maxStart; a += 1) {
+		for (let b = Math.max(a, minEnd); b <= source.length; b += 1) {
+			const segment = source.slice(a, b);
+			if (decodeString(segment) !== visible) continue;
+			if (match !== null) return null;
+			match = segment;
+		}
+	}
+	return match;
+}
+
+/**
+ * Marcas escritas literalmente en el Markdown, con su posición en el texto
+ * visible del nodo. Las marcas producidas por entidades o escapes no son
+ * literales y quedan como texto. Una línea sin alineación única tampoco
+ * aporta marcas.
+ */
+function literalMarkers(original: string, visible: string): LiteralMarker[] {
+	// Sin normalización de espacios, el nodo completo se decodifica como un
+	// solo tramo. Si no, se alinea línea por línea.
+	const whole = original === visible || decodeString(original) === visible;
+	const sourceLines = whole ? [original] : original.split("\n");
+	const visibleLines = whole ? [visible] : visible.split("\n");
+	// Una entidad que produce un salto de línea impide emparejar las líneas:
+	// la alineación es ambigua y todas las marcas del nodo quedan como texto.
+	if (sourceLines.length !== visibleLines.length) return [];
+
+	const markers: LiteralMarker[] = [];
+	let lineOffset = 0;
+	for (const [index, visibleLine] of visibleLines.entries()) {
+		const segment = whole ? sourceLines[index] : alignLine(sourceLines[index], visibleLine);
+		if (segment !== null) {
+			for (const marker of segment.matchAll(CITATION_MARKER)) {
+				const number = Number(marker[1]);
+				if (isEscaped(segment, marker.index) || !Number.isSafeInteger(number)) continue;
+				const offset = decodeString(segment.slice(0, marker.index)).length;
+				if (!visibleLine.startsWith(marker[0], offset)) continue;
+				markers.push({ number, text: marker[0], offset: lineOffset + offset });
+			}
+		}
+		lineOffset += visibleLine.length + 1;
+	}
+	return markers;
+}
+
 function markCitations(tree: MarkdownTree, markdown: string): ReadonlySet<number> {
 	const indices = new Set<number>();
 
@@ -29,39 +95,15 @@ function markCitations(tree: MarkdownTree, markdown: string): ReadonlySet<number
 			const start = node.position?.start.offset;
 			const end = node.position?.end.offset;
 			if (start === undefined || end === undefined) continue;
-			let original = markdown.slice(start, end);
+			const original = markdown.slice(start, end);
 			if (original.search(CITATION_MARKER) < 0) continue;
 
-			let decoded = original === node.value ? original : decodeString(original);
-			if (decoded !== node.value) {
-				// Usar la sangría normalizada solo si reconstruye todo el texto visible.
-				const withoutIndent = original.replace(/\n[ \t]+/g, "\n");
-				if (withoutIndent !== original && decodeString(withoutIndent) === node.value) {
-					original = withoutIndent;
-					decoded = node.value;
-				}
-			}
-
-			const markers = [...original.matchAll(CITATION_MARKER)];
-			const offsetsMatch = original === node.value;
-			const canDecode = decoded === node.value;
-			const visibleMarkers = canDecode ? [] : [...node.value.matchAll(CITATION_MARKER)];
-			if (!canDecode && markers.length !== visibleMarkers.length) continue;
+			const markers = literalMarkers(original, node.value);
+			if (markers.length === 0) continue;
 
 			const replacement: MarkdownNode[] = [];
 			let cursor = 0;
-			for (const [index, marker] of markers.entries()) {
-				const number = Number(marker[1]);
-				if (isEscaped(original, marker.index) || !Number.isSafeInteger(number)) continue;
-
-				let offset = marker.index;
-				if (!offsetsMatch) {
-					offset = canDecode
-						? decodeString(original.slice(0, offset)).length
-						: visibleMarkers[index].index;
-				}
-				if (!node.value.startsWith(marker[0], offset)) continue;
-
+			for (const { number, text, offset } of markers) {
 				if (cursor < offset) {
 					replacement.push({ type: "text", value: node.value.slice(cursor, offset) });
 				}
@@ -69,12 +111,11 @@ function markCitations(tree: MarkdownTree, markdown: string): ReadonlySet<number
 					type: "link",
 					url: "#docref",
 					data: { hProperties: { "data-atlas-citation": number } },
-					children: [{ type: "text", value: marker[0] }],
+					children: [{ type: "text", value: text }],
 				});
 				indices.add(number);
-				cursor = offset + marker[0].length;
+				cursor = offset + text.length;
 			}
-			if (replacement.length === 0) continue;
 			if (cursor < node.value.length) {
 				replacement.push({ type: "text", value: node.value.slice(cursor) });
 			}

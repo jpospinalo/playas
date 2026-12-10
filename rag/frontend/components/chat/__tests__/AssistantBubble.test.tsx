@@ -450,3 +450,46 @@ it.each([9, 1])("reconoce solo la cita literal tras la sangría junto a la entid
 	expect(screen.getAllByRole("button", { name: "Ver fuente 1" })).toHaveLength(1);
 	expect(screen.getByRole("button", { name: "1 fragmento citado" })).toBeInTheDocument();
 });
+
+describe("AssistantBubble — alineación por línea de citas literales", () => {
+	it.each([
+		["espacio al final de la línea", "Ejemplo &#91;doc9] \n[doc1] fin", "Ejemplo [doc9]\n1 fin"],
+		["espacio final y sangría", "Ejemplo &#91;doc9] \n   [doc1] fin", "Ejemplo [doc9]\n1 fin"],
+		["prefijo > en cada línea", "> Ejemplo &#91;doc9]\n> [doc1] fin", "Ejemplo [doc9]\n1 fin"],
+		["prefijo > anidado con sangría", "> > Ejemplo &#91;doc9]  \n> >   [doc1] fin", "Ejemplo [doc9]\n1 fin"],
+	])("recupera la cita literal con %s", (_, text, visible) => {
+		const { container } = setup(text);
+
+		expect(citedIndices(text)).toEqual(new Set([1]));
+		expect(container.querySelector(".rag-prose")).toHaveTextContent(visible, { normalizeWhitespace: false });
+		expect(screen.getAllByRole("button", { name: "Ver fuente 1" })).toHaveLength(1);
+		expect(screen.getByRole("button", { name: "1 fragmento citado" })).toBeInTheDocument();
+	});
+
+	it.each([
+		["entidad primero, espacio final", "Ejemplo &#91;doc1] \n[doc1] fin", "Ejemplo [doc1]\n", " fin"],
+		["cita literal primero, espacio final", "Evidencia [doc1] \n&#91;doc1] ejemplo", "Evidencia ", "\n[doc1] ejemplo"],
+		["entidad primero, prefijo >", "> Ejemplo &#91;doc1]\n> [doc1] fin", "Ejemplo [doc1]\n", " fin"],
+		["cita literal primero, prefijo >", "> Evidencia [doc1]\n> &#91;doc1] ejemplo", "Evidencia ", "\n[doc1] ejemplo"],
+	])("con el mismo número, solo la cita literal abre la fuente: %s", (_, text, before, after) => {
+		setup(text);
+
+		expect(citedIndices(text)).toEqual(new Set([1]));
+		expect(screen.getAllByRole("button", { name: "Ver fuente 1" })).toHaveLength(1);
+		// El botón ocupa la posición de la cita literal; la entidad queda como texto.
+		const badge = screen.getByRole("button", { name: "Ver fuente 1" });
+		expect(badge.previousSibling?.textContent).toBe(before);
+		expect(badge.nextSibling?.textContent).toBe(after);
+		expect(screen.getByRole("button", { name: "1 fragmento citado" })).toBeInTheDocument();
+	});
+
+	it("deja como texto las marcas de un nodo cuya alineación es ambigua", () => {
+		const text = "Ejemplo &#10;salto\n   [doc1] fin";
+		const { container } = setup(text);
+
+		expect(citedIndices(text)).toEqual(new Set());
+		expect(container.querySelector(".rag-prose")).toHaveTextContent("[doc1] fin");
+		expect(screen.queryByRole("button", { name: "Ver fuente 1" })).not.toBeInTheDocument();
+		expect(screen.getByRole("button", { name: "1 fragmento consultado" })).toBeInTheDocument();
+	});
+});
