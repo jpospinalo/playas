@@ -4,7 +4,7 @@ Referencia de scripts de despliegue, SageMaker, pruebas de carga, utilidades Chr
 
 Los scripts de infraestructura ECS Fargate (`deploy.sh`, `push_images.sh`, `start.sh`, `stop.sh`, `export_postgres.sh`) están documentados en [`../infrastructure/README.md`](../infrastructure/README.md), no aquí.
 
-La colección Gold de `corpus` se restaura y verifica con
+La colección Gold A se restaura y verifica con
 `data/restore_gold_release.py`. La versión del paquete, el perfil de embeddings
 y las instrucciones están en [versiones y recuperación](../../data/chroma-releases/README.md).
 

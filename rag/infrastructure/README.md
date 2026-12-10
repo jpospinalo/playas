@@ -40,7 +40,7 @@ salvo la opción explícita para la [cuenta Academy](#referencias-de-secretos-de
 El [README de infraestructura vectorial](../../vector-infraestructura/README.md#requisitos-previos)
 describe cómo cargar las credenciales y preparar el par de claves.
 
-En `corpus`, `scripts/deploy.sh` verifica Gold A y el modelo antes de aplicar
+`scripts/deploy.sh` verifica Gold A y el modelo antes de aplicar
 Terraform y selecciona `rag_playas_gold_a_cc7bf44b54a9`, incluso si el archivo
 de variables conserva otro nombre. Debe haberse completado el paso vectorial;
 ECS solo verifica y no restaura datos. Antes de contactar esos endpoints,
@@ -196,6 +196,18 @@ solos** — son responsabilidad de quien los ejecuta:
 
 ## Despliegue en AWS
 
+La versión estable se despliega desde `main`, con su [guía de Academy por
+Session Manager](https://github.com/jpospinalo/playas/blob/main/rag/infrastructure/README.md#desplegar-desde-un-bastion)
+y `DEPLOY_BRANCH=main`. El lanzador de la versión estable publicada lee
+`OPENAI_API_KEY` de `rag/.env`. Para su vía manual, el
+[`terraform.tfvars.example` de `main`](https://github.com/jpospinalo/playas/blob/main/rag/infrastructure/terraform.tfvars.example)
+documenta los valores que espera, como `postgres_password` y `jwt_secret_key`.
+
+La receta que sigue corresponde a `corpus` y usa referencias de Secrets
+Manager en `terraform.tfvars`. En Academy se utiliza el `LabRole` de la
+cuenta acreditada. Prepara los archivos y ejecuta el lanzador desde la
+misma rama.
+
 ### Referencias de secretos de ECS
 
 En `terraform.tfvars`, declarar ARN base de Secrets Manager de la misma cuenta
@@ -260,12 +272,11 @@ con el ID de la instancia como primer campo, seguido de `ssh-ed25519` y los
 datos de la clave. Reejecuta el lanzador desde la raíz del repositorio:
 
 ```bash
-DEPLOY_BRANCH=main KNOWN_HOSTS_FILE=/ruta/a/known_hosts_atlas \
+DEPLOY_BRANCH=corpus KNOWN_HOSTS_FILE=/ruta/a/known_hosts_atlas \
   KEY_FILE=/ruta/a/vockey.pem ./scripts/deploy_bastion_ec2.sh
 ```
 
-Usa `DEPLOY_BRANCH=corpus` para la rama de desarrollo. La comprobación de
-la clave del bastion se hace antes de iniciar el túnel.
+El lanzador comprueba la clave del bastion antes de iniciar el túnel.
 Para llegar después a servidores vectoriales privados, acreditar la misma
 clave de host con su identidad de instancia o destino privado. No copiar el
 `.pem` al bastion ni habilitar reenvío de agente por defecto.
