@@ -165,6 +165,7 @@ async def test_current_user_refreshes_profile_from_database() -> None:
                 id="user-1",
                 email="actual@example.com",
                 display_name="Usuario actual",
+                user_type="researcher",
                 password_hash="hash",
                 role="admin",
             )
@@ -173,11 +174,13 @@ async def test_current_user_refreshes_profile_from_database() -> None:
 
     async with session_factory() as session:
         result = await get_current_user(
-            {"sub": "user-1", "email": "old@example.com", "role": "user"}, session
+            {"sub": "user-1", "email": "old@example.com", "role": "user", "user_type": "old"},
+            session,
         )
 
     assert result["email"] == "actual@example.com"
     assert result["display_name"] == "Usuario actual"
+    assert result["user_type"] == "researcher"
     assert result["role"] == "admin"
 
 
@@ -308,12 +311,8 @@ def test_endpoint_with_its_own_session_dependency_reuses_get_current_users_sessi
         user: dict = Depends(get_current_user),
         session: AsyncSession = Depends(get_session),
     ) -> dict:
-        # La sesión que el endpoint recibe debe ser la misma que
-        # get_current_user ya usó — lo confirma indirectamente el contador
-        # de aperturas de abajo, pero también se verifica aquí que sigue
-        # siendo una AsyncSession utilizable (no fue cerrada prematuramente
-        # por compartirse).
-        assert isinstance(session, AsyncSession)
+        assert session.in_transaction()
+        assert (await session.execute(text("SELECT 1"))).scalar_one() == 1
         return {"user_id": user["sub"], "role": user["role"]}
 
     app.dependency_overrides[get_optional_user] = lambda: {

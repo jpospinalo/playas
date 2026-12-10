@@ -21,20 +21,26 @@ import httpx
 import jwt
 import pytest
 from langchain_core.documents import Document
-from langchain_core.messages import AIMessage
+from langchain_core.messages import AIMessage, HumanMessage
 from langchain_core.runnables import RunnableLambda
 from sqlalchemy import select
-from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
+from sqlalchemy.ext.asyncio import (
+    AsyncEngine,
+    AsyncSession,
+    async_sessionmaker,
+    create_async_engine,
+)
+from starlette.types import Message as ASGIMessage
 
 import rag.api.database as database_module
 import rag.api.main as main_module
 import rag.api.rate_limit as rate_limit_module
 import rag.api.routes.admin as admin_module
 import rag.api.routes.auth as auth_routes
+import rag.api.routes.conversations as conversation_routes
 import rag.core.agent as agent_module
 from rag.api.auth import create_access_token
 from rag.api.conversation_lock import ConversationLockRegistry
-from rag.api.database import get_session
 from rag.api.models import Base, Conversation, Message, User
 from rag.api.query_support import _make_config
 from rag.api.rate_limit import ConcurrencyBackpressure, SlidingWindowRateLimiter
@@ -66,6 +72,7 @@ class _QueryAPI:
     sessions: async_sessionmaker[AsyncSession]
     graph: Any
     checkpoint_read: AsyncMock
+    engine: AsyncEngine
     analysis: list[tuple[str, str]] = field(default_factory=list)
     retrieval: list[str] = field(default_factory=list)
     prompts: list[str] = field(default_factory=list)
@@ -112,11 +119,14 @@ class _QueryAPI:
 
 
 @pytest.fixture
-async def query_api(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> AsyncIterator[_QueryAPI]:
+async def query_api(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, request: pytest.FixtureRequest
+) -> AsyncIterator[_QueryAPI]:
     monkeypatch.setenv("JWT_SECRET_KEY", _SECRET)
     engine = create_async_engine(
         f"sqlite+aiosqlite:///{tmp_path / 'query-authorization.sqlite'}",
         connect_args={"timeout": 1},
+        **({"pool_size": 1, "max_overflow": 0} if getattr(request, "param", False) else {}),
     )
     sessions = async_sessionmaker(engine, expire_on_commit=False)
     analysis: list[tuple[str, str]] = []
@@ -172,12 +182,8 @@ async def query_api(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> AsyncIte
     )
     monkeypatch.setattr(database_module, "async_session_factory", sessions)
 
-    async def local_session() -> AsyncIterator[AsyncSession]:
-        async with sessions() as session:
-            yield session
-
-    # Remove possible unrelated test overrides temporarily, never bypass auth.
-    monkeypatch.setattr(main_module.app, "dependency_overrides", {get_session: local_session})
+    # Keep the real dependency tree while routing all SQL to the fixture.
+    monkeypatch.setattr(main_module.app, "dependency_overrides", {})
     now = datetime(2026, 1, 1, tzinfo=UTC)
     try:
         async with engine.begin() as connection:
@@ -252,7 +258,9 @@ async def query_api(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> AsyncIte
         async with httpx.AsyncClient(
             transport=httpx.ASGITransport(app=main_module.app), base_url="http://query.test"
         ) as client:
-            yield _QueryAPI(client, sessions, graph, checkpoint_read, analysis, retrieval, prompts)
+            yield _QueryAPI(
+                client, sessions, graph, checkpoint_read, engine, analysis, retrieval, prompts
+            )
     finally:
         await engine.dispose()
 
@@ -453,6 +461,109 @@ async def test_same_client_thread_is_isolated_for_two_users_in_cold_and_warm_tur
     assert main_module.CONVERSATION_LOCKS._entries == {}
 
 
+async def _post_sse_until_disconnect(api: _QueryAPI, body: dict, disconnect: asyncio.Event) -> None:
+    headers = {
+        **api.headers("owner"),
+        "Content-Type": "application/json",
+    }
+    request = [{"type": "http.request", "body": json.dumps(body).encode()}]
+
+    async def receive() -> ASGIMessage:
+        if request:
+            return request.pop()
+        await disconnect.wait()
+        return {"type": "http.disconnect"}
+
+    async def send(message: ASGIMessage) -> None:
+        if message["type"] == "http.response.start":
+            assert message["status"] == 200
+
+    await main_module.app(
+        {
+            "type": "http",
+            "asgi": {"spec_version": "2.3"},
+            "method": "POST",
+            "path": "/api/query/stream",
+            "headers": [(key.lower().encode(), value.encode()) for key, value in headers.items()],
+            "query_string": b"",
+        },
+        receive,
+        send,
+    )
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize("query_api", [True], indirect=True, ids=["one-sql-connection"])
+@pytest.mark.parametrize(
+    ("path", "disconnect"),
+    [
+        pytest.param("/api/query", False, id="json"),
+        pytest.param("/api/query/stream", False, id="sse"),
+        pytest.param("/api/query/stream", True, id="sse-disconnect"),
+    ],
+)
+async def test_query_releases_auth_connection_before_generation(
+    query_api: _QueryAPI, path: str, disconnect: bool, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    generating, resume, disconnected = asyncio.Event(), asyncio.Event(), asyncio.Event()
+
+    async def generate(prompt: Any) -> AIMessage:
+        if "HOLD_FIRST_QUERY" in prompt.to_string():
+            generating.set()
+            await resume.wait()
+        return AIMessage(content=_ANSWER)
+
+    monkeypatch.setattr(agent_module, "get_generation_llm", lambda: RunnableLambda(generate))
+    first_body = {"question": _question("HOLD_FIRST_QUERY"), "thread_id": "first"}
+    first = asyncio.create_task(
+        _post_sse_until_disconnect(query_api, first_body, disconnected)
+        if disconnect
+        else query_api.post(path, "owner", first_body)
+    )
+    try:
+        await asyncio.wait_for(generating.wait(), timeout=_WAIT)
+        assert query_api.engine.pool.checkedout() == 0, "Authentication holds the SQL connection"
+        second = await query_api.post(
+            path, "other", {"question": _question("SECOND_QUERY"), "thread_id": "second"}
+        )
+        _answer(second)
+        assert not first.done()
+        if disconnect:
+            disconnected.set()
+        else:
+            resume.set()
+        result = await asyncio.wait_for(first, timeout=_WAIT)
+        if result is not None:
+            _answer(result)
+    finally:
+        if not first.done():
+            first.cancel()
+        await asyncio.gather(first, return_exceptions=True)
+    assert query_api.engine.pool.checkedout() == 0
+    assert main_module.ACTIVE_QUERIES.count == 0
+    assert main_module.backpressure.in_flight == 0
+    if disconnect:
+        _answer(
+            await query_api.post(
+                path, "other", {"question": _question("AFTER_DISCONNECT"), "thread_id": "third"}
+            )
+        )
+        assert query_api.engine.pool.checkedout() == 0
+
+
+@pytest.mark.anyio
+async def test_admin_route_uses_current_database_role(query_api: _QueryAPI) -> None:
+    stale = create_access_token("owner", "owner@example.invalid", "admin")
+    denied = await query_api.client.get(
+        "/api/admin/users", headers={"Authorization": f"Bearer {stale}"}
+    )
+    assert denied.status_code == 403
+    assert query_api.engine.pool.checkedout() == 0
+    allowed = await query_api.client.get("/api/admin/users", headers=query_api.headers("admin"))
+    assert allowed.status_code == 200
+    assert allowed.json()["total"] == len(_ROLES)
+
+
 @pytest.mark.anyio
 @pytest.mark.parametrize("path", _PATHS)
 async def test_password_reset_revokes_prior_tokens_on_the_next_query(
@@ -474,6 +585,7 @@ async def test_password_reset_revokes_prior_tokens_on_the_next_query(
 
     rejected = await query_api.post(path, "owner", body, headers=previous)
     assert rejected.status_code == 401
+    assert query_api.engine.pool.checkedout() == 0
     assert query_api.analysis == query_api.retrieval == query_api.prompts == []
     query_api.checkpoint_read.assert_not_awaited()
     _answer(await query_api.post(path, "other", body, headers=other))
@@ -613,6 +725,7 @@ async def test_failed_write_discards_unsaved_turn_and_allows_retry(
         assert '"type": "error"' in response.text and "[DONE]" not in response.text
     else:
         assert response.status_code == 500
+    assert query_api.engine.pool.checkedout() == 0
     assert await query_api.sql_snapshot() == baseline
     assert not query_api.checkpoint_snapshot()["storage"]
     assert main_module.persist_answer is persist
@@ -636,3 +749,83 @@ async def test_closing_sse_during_progress_preserves_question_and_allows_same_tu
     assert await query_api.sql_snapshot() == baseline
     assert not query_api.checkpoint_snapshot()["storage"]
     assert _answer(await query_api.post("/api/query/stream", "owner", body))["assistant_message_id"]
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize("query_api", [True], indirect=True, ids=["one-sql-connection"])
+@pytest.mark.parametrize("mutation", ["none", "rename", "delete"])
+async def test_title_releases_sql_during_generation_and_preserves_concurrent_changes(
+    query_api: _QueryAPI, monkeypatch: pytest.MonkeyPatch, mutation: str
+) -> None:
+    generating, resume = asyncio.Event(), asyncio.Event()
+
+    async def generate(messages: list[HumanMessage]) -> AIMessage:
+        if "PRIMER_TITULO" in messages[0].content:
+            generating.set()
+            await resume.wait()
+            return AIMessage(content="Título generado")
+        return AIMessage(content="Título paralelo")
+
+    llm = SimpleNamespace(ainvoke=generate)
+    monkeypatch.setattr(
+        conversation_routes, "get_provider", lambda: SimpleNamespace(create_llm=lambda **_: llm)
+    )
+    monkeypatch.setattr(
+        main_module.app.state, "conversation_locks", main_module.CONVERSATION_LOCKS, raising=False
+    )
+    owner = query_api.headers("owner")
+    title_path = "/api/conversations/generate-title"
+    conversation_path = "/api/conversations/conv-owner"
+    first = asyncio.create_task(
+        query_api.client.post(
+            title_path,
+            headers=owner,
+            json={"first_message": "PRIMER_TITULO", "conversation_id": "conv-owner"},
+        )
+    )
+    expected_title = "Título generado"
+    try:
+        await asyncio.wait_for(generating.wait(), timeout=_WAIT)
+        assert query_api.engine.pool.checkedout() == 0, "La generación de títulos retiene SQL"
+        second = await asyncio.wait_for(
+            query_api.client.post(
+                title_path,
+                headers=query_api.headers("other"),
+                json={"first_message": "OTRO_TITULO", "conversation_id": "conv-other"},
+            ),
+            timeout=_WAIT,
+        )
+        assert second.status_code == 200
+        assert second.json() == {"title": "Título paralelo"}
+        assert not first.done()
+        if mutation == "rename":
+            expected_title = "Título manual"
+            rename = await asyncio.wait_for(
+                query_api.client.patch(
+                    conversation_path, headers=owner, json={"title": expected_title}
+                ),
+                timeout=_WAIT,
+            )
+            assert rename.status_code == 200
+        elif mutation == "delete":
+            delete = await asyncio.wait_for(
+                query_api.client.delete(conversation_path, headers=owner), timeout=_WAIT
+            )
+            assert delete.status_code == 204
+        resume.set()
+        result = await asyncio.wait_for(first, timeout=_WAIT)
+    finally:
+        if not first.done():
+            first.cancel()
+        await asyncio.gather(first, return_exceptions=True)
+
+    assert query_api.engine.pool.checkedout() == 0
+    async with query_api.sessions() as session:
+        conversation = await session.get(Conversation, "conv-owner")
+    if mutation == "delete":
+        assert result.status_code == 404
+        assert conversation is None
+    else:
+        assert result.status_code == 200
+        assert result.json() == {"title": expected_title}
+        assert conversation is not None and conversation.title == expected_title

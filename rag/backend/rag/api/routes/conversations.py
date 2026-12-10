@@ -19,7 +19,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from rag.api.auth import get_current_user
-from rag.api.database import get_session
+from rag.api.database import close_session, get_session, turn_session
 from rag.api.models import Conversation, Message
 from rag.api.query_support import _conversation_thread_id
 from rag.api.rate_limit import get_title_user
@@ -485,6 +485,9 @@ async def generate_title(
             detail="Conversación no encontrada.",
         )
 
+    original_title = conv.title
+    await close_session(session)
+
     provider = get_provider()
     llm = provider.create_llm(temperature=0.3, use_case="title-generation")
 
@@ -501,7 +504,30 @@ async def generate_title(
             detail="No fue posible generar el título.",
         ) from exc
 
-    conv.title = title
-    await session.commit()
+    owned_conversation = (
+        Conversation.id == request.conversation_id,
+        Conversation.user_id == user["sub"],
+    )
+    async with turn_session() as write_session:
+        # An explicit rename may have arrived while the model was running.
+        result = await write_session.execute(
+            update(Conversation)
+            .where(*owned_conversation, Conversation.title == original_title)
+            .values(title=title)
+            .execution_options(synchronize_session=False)
+        )
+        if cast(CursorResult[Any], result).rowcount == 1:
+            await write_session.commit()
+        else:
+            current = await write_session.execute(
+                select(Conversation.title).where(*owned_conversation)
+            )
+            row = current.one_or_none()
+            if row is None:
+                raise HTTPException(
+                    status_code=status.HTTP_404_NOT_FOUND,
+                    detail="Conversación no encontrada.",
+                )
+            title = row[0] or ""
 
     return GenerateTitleResponse(title=title)
