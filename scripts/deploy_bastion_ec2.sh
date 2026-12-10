@@ -11,12 +11,13 @@
 #
 # Requisitos locales:
 #   - AWS CLI configurado (usa las credenciales de sesión del Learner Lab)
-#   - Git y Python >= 3.11; corpus limpio y HEAD publicado antes de modificar AWS
+#   - Git y Python >= 3.11; rama elegida limpia y HEAD publicado antes de modificar AWS
 #   - Key pair "vockey" ya creado en EC2 y el archivo vockey.pem disponible localmente
 #   - rag/.env con OPENAI_API_KEY configurada (se usa para el paso 2 del README)
 #
 # Uso:
-#   ./scripts/deploy_bastion_ec2.sh
+#   DEPLOY_BRANCH=main ./scripts/deploy_bastion_ec2.sh
+#   DEPLOY_BRANCH es obligatorio: main o corpus, según la rama local.
 #
 # Variables opcionales:
 #   KEY_FILE   Ruta al .pem (default: ~/vockey.pem)
@@ -48,6 +49,7 @@ ADMIN_SSH_CIDR="${ADMIN_SSH_CIDR:-}"
 KNOWN_HOSTS_FILE="${KNOWN_HOSTS_FILE:-}"
 SSH_OPTS=()
 BOOTSTRAP_ONLY="${BOOTSTRAP_ONLY:-0}"
+DEPLOY_BRANCH="${DEPLOY_BRANCH:-}"
 
 # ── Colores / helpers ──────────────────────────────────────────────────────
 bold='\033[1m'; green='\033[0;32m'; yellow='\033[1;33m'; red='\033[0;31m'; reset='\033[0m'
@@ -71,14 +73,14 @@ ADMIN_SSH_CIDR="$(python3 -I -S -B "${SCRIPT_DIR}/private_vector_access.py" admi
 [[ "${BOOTSTRAP_ONLY}" == "0" || "${BOOTSTRAP_ONLY}" == "1" ]] || fail "BOOTSTRAP_ONLY debe ser 0 o 1."
 
 # Both checks precede the first AWS operation. Ignored local credentials do
-# not select code; only a clean, published corpus commit can be deployed.
-DEPLOY_COMMIT="$(corpus_release_published_head "${REPO_DIR}" "${REPO_URL}")" \
-  || fail "La copia local debe estar limpia y publicada en corpus."
+# not select code; only a clean, published commit of the selected branch can be deployed.
+DEPLOY_COMMIT="$(corpus_release_published_head "${REPO_DIR}" "${REPO_URL}" "${DEPLOY_BRANCH}")" \
+  || fail "Define DEPLOY_BRANCH como main o corpus y usa una copia local limpia y publicada de esa rama."
 corpus_release_check_local "${REPO_DIR}" || fail "El respaldo Gold fijado no pasó la comprobación local."
 if [[ "${BOOTSTRAP_ONLY}" == "0" && ! -s "${REPO_DIR}/data/seed_users.sql" ]]; then
   fail "Falta la semilla versionada de las cuentas de prueba."
 fi
-ok "Código corpus fijado: ${DEPLOY_COMMIT}; respaldo ${CORPUS_RELEASE_PACKAGE}"
+ok "Código de ${DEPLOY_BRANCH} fijado: ${DEPLOY_COMMIT}; respaldo ${CORPUS_RELEASE_PACKAGE}"
 
 [[ -f "${KEY_FILE}" ]] || fail "No se encontró el key pair local en ${KEY_FILE} (usa KEY_FILE=/ruta/vockey.pem)."
 chmod 400 "${KEY_FILE}"
@@ -277,7 +279,7 @@ ok "Gold y la semilla se obtienen del commit fijado."
 # ── 7. Bootstrap remoto: instalar dependencias y desplegar ────────────────
 step "Ejecutando bootstrap y despliegue remoto en la EC2 (esto tarda varios minutos)"
 
-ssh "${SSH_OPTS[@]}" "${SSH_USER}@${PUBLIC_IP}" "REPO_URL='${REPO_URL}' DEPLOY_COMMIT='${DEPLOY_COMMIT}' BOOTSTRAP_ONLY='${BOOTSTRAP_ONLY}' TF_VAR_bastion_security_group_id='${SG_ID}' AWS_REGION='${REGION}' bash -s" <<'REMOTE_SCRIPT'
+ssh "${SSH_OPTS[@]}" "${SSH_USER}@${PUBLIC_IP}" "REPO_URL='${REPO_URL}' DEPLOY_BRANCH='${DEPLOY_BRANCH}' DEPLOY_COMMIT='${DEPLOY_COMMIT}' BOOTSTRAP_ONLY='${BOOTSTRAP_ONLY}' TF_VAR_bastion_security_group_id='${SG_ID}' AWS_REGION='${REGION}' bash -s" <<'REMOTE_SCRIPT'
 set -euo pipefail
 export TF_VAR_bastion_security_group_id AWS_REGION
 if [[ -e "${HOME}/playas" || -L "${HOME}/playas" ]]; then
@@ -341,11 +343,11 @@ sudo dpkg -i /tmp/session-manager-plugin.deb
 ok "session-manager-plugin instalado"
 
 step "Clonando el repositorio"
-git clone --branch corpus --single-branch "${REPO_URL}" ~/playas
+git clone --branch "${DEPLOY_BRANCH}" --single-branch "${REPO_URL}" ~/playas
 cd ~/playas
 git checkout --detach "${DEPLOY_COMMIT}"
 [[ "$(git rev-parse HEAD)" == "${DEPLOY_COMMIT}" ]] || {
-  echo "El checkout remoto no coincide con el commit corpus aprobado." >&2
+  echo "El checkout remoto no coincide con el commit aprobado de ${DEPLOY_BRANCH}." >&2
   exit 1
 }
 ok "Repositorio clonado y fijado en ~/playas (${DEPLOY_COMMIT})"

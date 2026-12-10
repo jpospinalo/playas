@@ -2,7 +2,6 @@
 # Defaults and local checks shared by the corpus deployment entrypoints.
 # Sourcing this file does not connect to AWS, Chroma or Ollama.
 
-CORPUS_RELEASE_BRANCH="corpus"
 CORPUS_RELEASE_PACKAGE="gold-a-cc7bf44b54a9"
 CORPUS_RELEASE_COLLECTION="rag_playas_gold_a_cc7bf44b54a9"
 CORPUS_RELEASE_MODEL="embeddinggemma:latest"
@@ -61,7 +60,11 @@ PY
 }
 
 corpus_release_published_head() {
-  local repo="$1" remote="$2" branch commit published
+  local repo="$1" remote="$2" expected_branch="${3:-}" branch commit published
+  case "${expected_branch}" in
+    main|corpus) ;;
+    *) echo "Set DEPLOY_BRANCH explicitly to main or corpus before deployment." >&2; return 1 ;;
+  esac
   local selected=(scripts/corpus_release.sh data/restore_gold_release.py
     scripts/deploy_bastion_ec2.sh scripts/private_vector_access.sh scripts/private_vector_access.py
     vector-infraestructura/access.tf
@@ -77,8 +80,8 @@ corpus_release_published_head() {
     return 1
   }
   branch="$(git -C "${repo}" branch --show-current)" || return 1
-  [[ "${branch}" == "${CORPUS_RELEASE_BRANCH}" ]] || {
-    echo "Deployment must start from the corpus branch." >&2
+  [[ "${branch}" == "${expected_branch}" ]] || {
+    echo "Deployment must start from the selected branch: ${expected_branch}." >&2
     return 1
   }
   git -C "${repo}" diff --quiet -- || {
@@ -91,9 +94,9 @@ corpus_release_published_head() {
   }
   commit="$(git -C "${repo}" rev-parse HEAD)" || return 1
   [[ "${commit}" =~ ^[0-9a-f]{40}$ ]] || return 1
-  published="$(git ls-remote --exit-code "${remote}" "refs/heads/${CORPUS_RELEASE_BRANCH}")" || return 1
-  [[ "${published}" == "${commit}"$'\t'"refs/heads/${CORPUS_RELEASE_BRANCH}" ]] || {
-    echo "Local HEAD must equal the published corpus HEAD before AWS changes." >&2
+  published="$(git ls-remote --exit-code "${remote}" "refs/heads/${expected_branch}")" || return 1
+  [[ "${published}" == "${commit}"$'\t'"refs/heads/${expected_branch}" ]] || {
+    echo "Local HEAD must equal the published ${expected_branch} HEAD before AWS changes." >&2
     return 1
   }
   printf '%s\n' "${commit}"

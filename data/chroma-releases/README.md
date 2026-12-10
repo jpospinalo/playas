@@ -96,11 +96,12 @@ Comprueba localmente archivos, registros, IDs, textos, metadata, vectores y
 procedencia. Conservar los nombres y bytes de los cinco archivos al copiar el
 paquete. Resolver cualquier error del verificador antes de restaurar.
 
-## Restaurador del despliegue de corpus
+## Restaurador del despliegue
 
 El punto de entrada es [deploy_bastion_ec2.sh](../../scripts/deploy_bastion_ec2.sh).
-Exige una copia limpia y publicada de `corpus`, comprueba el paquete antes de
-crear recursos y clona esa rama verificando el commit. La entrega se obtiene
+Exige declarar `DEPLOY_BRANCH` (`main` o `corpus`) y usar una copia limpia
+de esa rama cuyo `HEAD` coincida con el publicado. Comprueba el paquete antes
+de crear recursos y clona la rama verificando el commit. La entrega se obtiene
 del repositorio: no se copian automáticamente exports locales antiguos.
 
 [restore_gold_release.py](../restore_gold_release.py) verifica y restaura la

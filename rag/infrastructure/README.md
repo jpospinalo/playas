@@ -194,9 +194,11 @@ solos** — son responsabilidad de quien los ejecuta:
 El [script de bastion](../../scripts/deploy_bastion_ec2.sh) instala las
 herramientas en una EC2 y coordina el aprovisionamiento vectorial y ECS.
 Requiere AWS CLI, Git y Python 3.11 o posterior en el equipo local, un par de
-claves EC2 y el archivo `.pem` correspondiente. Ejecutarlo desde una copia
-limpia y publicada de `corpus` con una sola asignación `OPENAI_API_KEY` en
-`rag/.env`. La clave se transfiere por stdin.
+claves EC2 y el archivo `.pem` correspondiente. Elegir `DEPLOY_BRANCH=main`
+para producción o `DEPLOY_BRANCH=corpus` para desarrollo. Ejecutarlo desde
+una copia limpia de la rama elegida cuyo `HEAD` coincida con el publicado.
+El bastion clona esa rama y fija el commit comprobado. Configurar una sola
+asignación `OPENAI_API_KEY` en `rag/.env`. La clave se transfiere por stdin.
 
 El lanzador requiere también `ADMIN_SSH_CIDR`, la IPv4 administrativa
 confirmada con sufijo `/32`, y `KNOWN_HOSTS_FILE`, un archivo de claves
@@ -207,7 +209,7 @@ del proveedor antes de comprobar la identidad SSH.
 Desde la raíz del repositorio:
 
 ```bash
-ADMIN_SSH_CIDR='IP_ADMIN/32' KNOWN_HOSTS_FILE=/ruta/a/known_hosts \
+DEPLOY_BRANCH=main ADMIN_SSH_CIDR='IP_ADMIN/32' KNOWN_HOSTS_FILE=/ruta/a/known_hosts \
   KEY_FILE=/ruta/a/vockey.pem ./scripts/deploy_bastion_ec2.sh
 ```
 

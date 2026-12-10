@@ -66,7 +66,7 @@ elif command[:2] == ['rev-parse', 'HEAD']:
     print(os.environ['CORPUS_TEST_HEAD'])
 elif command[:2] == ['ls-remote', '--exit-code']:
     if os.environ.get('CORPUS_TEST_REMOTE_ERROR'): raise SystemExit(128)
-    print(os.environ['CORPUS_TEST_REMOTE_HEAD'] + '\\trefs/heads/corpus')
+    print(os.environ['CORPUS_TEST_REMOTE_HEAD'] + '\\t' + command[-1])
 else:
     raise SystemExit('unexpected git arguments: ' + repr(command))
 """,
@@ -320,10 +320,10 @@ esac
 
     def test_sourcing_is_inert_and_defaults_are_one_release(self):
         result = self.bash(
-            'printf "%s|%s|%s|%s" "$CORPUS_RELEASE_BRANCH" "$CORPUS_RELEASE_PACKAGE" "$CORPUS_RELEASE_COLLECTION" "$CORPUS_RELEASE_MODEL"'
+            'printf "%s|%s|%s" "$CORPUS_RELEASE_PACKAGE" "$CORPUS_RELEASE_COLLECTION" "$CORPUS_RELEASE_MODEL"'
         )
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(result.stdout, "|".join(("corpus", PACKAGE, COLLECTION, MODEL)))
+        self.assertEqual(result.stdout, "|".join((PACKAGE, COLLECTION, MODEL)))
         self.assertEqual(self.calls(), [])
 
     def test_check_uses_fixed_package_and_cannot_fall_back_to_newest_legacy(self):
@@ -377,9 +377,12 @@ esac
         failed = self.bash('corpus_release_restore "$@"', *arguments)
         self.assertEqual(failed.returncode, 17)
 
-    def test_published_corpus_head_and_selected_inputs_are_explicit(self):
+    def test_published_head_and_selected_inputs_are_explicit(self):
         result = self.bash(
-            'corpus_release_published_head "$@"', self.repo, "https://example.invalid/source.git"
+            'corpus_release_published_head "$@"',
+            self.repo,
+            "https://example.invalid/source.git",
+            "corpus",
         )
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(result.stdout.strip(), HEAD)
@@ -399,6 +402,32 @@ esac
             calls[-1],
             ["ls-remote", "--exit-code", "https://example.invalid/source.git", "refs/heads/corpus"],
         )
+        self.env["CORPUS_TEST_BRANCH"] = "main"
+        result = self.bash(
+            'corpus_release_published_head "$@"',
+            self.repo,
+            "https://example.invalid/source.git",
+            "main",
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout.strip(), HEAD)
+        self.assertEqual(
+            self.calls("git")[-1]["args"],
+            ["ls-remote", "--exit-code", "https://example.invalid/source.git", "refs/heads/main"],
+        )
+
+    def test_aborts_if_deploy_branch_is_missing_or_invalid(self):
+        for branch in ("", "feature/huella", "main; echo unexpected"):
+            with self.subTest(branch=branch):
+                result = self.bash(
+                    'corpus_release_published_head "$@"',
+                    self.repo,
+                    "https://example.invalid/source.git",
+                    branch,
+                )
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn("DEPLOY_BRANCH", result.stderr)
+                self.assertEqual(self.calls(), [])
 
     def test_unpublished_dirty_untracked_or_wrong_branch_stops(self):
         for key, value in (
@@ -417,6 +446,7 @@ esac
                         'corpus_release_published_head "$@"',
                         self.repo,
                         "https://example.invalid/source.git",
+                        "corpus",
                     )
                     self.assertNotEqual(result.returncode, 0)
                 finally:
@@ -552,7 +582,13 @@ esac
     def test_bastion_checks_before_aws_and_clones_the_published_commit(self):
         source = (ROOT / "scripts/deploy_bastion_ec2.sh").read_text()
         first_aws = source.index("aws ec2 describe-vpcs")
-        self.assertLess(source.index('corpus_release_published_head "${REPO_DIR}"'), first_aws)
+        self.assertLess(
+            source.index(
+                'corpus_release_published_head "${REPO_DIR}" "${REPO_URL}" "${DEPLOY_BRANCH}"'
+            ),
+            first_aws,
+        )
+        self.assertIn("DEPLOY_BRANCH='${DEPLOY_BRANCH}'", source)
         self.assertLess(source.index('corpus_release_check_local "${REPO_DIR}"'), first_aws)
         self.assertLess(source.index('corpus_release_read_openai_key "${RAG_ENV}"'), first_aws)
         fresh_end = source.index("\nFRESH_BASTION_CHECK", source.index("<<'FRESH_BASTION_CHECK'"))
@@ -566,7 +602,7 @@ esac
         )
         self.assertNotIn("rm -rf ~/playas", source)
         self.assertNotIn("grep -E '^OPENAI_API_KEY='", source)
-        self.assertIn('git clone --branch corpus --single-branch "${REPO_URL}"', source)
+        self.assertIn('git clone --branch "${DEPLOY_BRANCH}" --single-branch "${REPO_URL}"', remote)
         self.assertIn('git checkout --detach "${DEPLOY_COMMIT}"', source)
         self.assertIn("git rev-parse HEAD", source)
         self.assertRegex(source, r"DEPLOY_COMMIT=.*DEPLOY_COMMIT")
