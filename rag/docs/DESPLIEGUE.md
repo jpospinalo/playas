@@ -7,10 +7,9 @@ ChromaDB y Ollama en local con el perfil `local` — ver
 [§8](#8-desarrollo-local-sin-aws-perfil-local).
 
 Para desplegar la versión estable en AWS Academy, sigue la [guía de
-`main` por Session Manager](https://github.com/jpospinalo/playas/blob/main/rag/infrastructure/README.md#desplegar-desde-un-bastion).
-Para ECS en desarrollo, consulta la [guía de infraestructura de tu
-rama](../infrastructure/README.md). La [arquitectura del sistema](ARCHITECTURE.md)
-describe los dos entornos.
+`main` por Session Manager](../infrastructure/README.md#desplegar-desde-un-bastion).
+Para un despliegue de desarrollo, consulta la guía de infraestructura de la
+rama que vas a desplegar. Consulta también la [arquitectura del sistema](ARCHITECTURE.md).
 
 Para ejecutar el backend y el frontend directamente, seguir la
 [configuración local y la creación de la primera cuenta](../README.md#configuración-local).

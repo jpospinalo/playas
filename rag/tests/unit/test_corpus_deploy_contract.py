@@ -6,7 +6,6 @@ Runtime configuration lives in disposable paths.
 
 from __future__ import annotations
 
-import base64
 import hashlib
 import json
 import os
@@ -24,13 +23,6 @@ PACKAGE = "gold-a-cc7bf44b54a9"
 COLLECTION = "rag_playas_gold_a_cc7bf44b54a9"
 MODEL = "embeddinggemma:latest"
 HEAD = "a" * 40
-ECS_REFERENCE_FIXTURE = (
-    'backend_execution_role_arn = "arn:aws:iam::123456789012:role/AtlasExecution"\n'
-    'postgres_secret_arn = "arn:aws:secretsmanager:us-east-1:123456789012:secret:atlas/postgres-Abc123"\n'
-    'postgres_secret_version_id = "12345678-9012-1234-1234-123456789012"\n'
-    'jwt_secret_arn = "arn:aws:secretsmanager:us-east-1:123456789012:secret:atlas/jwt-Abc123"\n'
-    'openai_api_key_secret_arn = "arn:aws:secretsmanager:us-east-1:123456789012:secret:atlas/openai-Abc123"\n'
-)
 
 
 class CorpusDeploymentContracts(unittest.TestCase):
@@ -48,6 +40,7 @@ class CorpusDeploymentContracts(unittest.TestCase):
             CORPUS_CONTRACT_LOG=str(self.log),
             CORPUS_FORBIDDEN_LOG=str(self.forbidden),
             CORPUS_TEST_HEAD=HEAD,
+            CORPUS_TEST_REAL_GIT=shutil.which("git") or "/usr/bin/git",
             CORPUS_TEST_REMOTE_HEAD=HEAD,
             PYTHONDONTWRITEBYTECODE="1",
             PYTHONNOUSERSITE="1",
@@ -63,6 +56,8 @@ args = sys.argv[1:]
 with open(os.environ['CORPUS_CONTRACT_LOG'], 'a') as f:
     f.write(json.dumps({'program': 'git', 'args': args}) + '\\n')
 command = args[2:] if args[:1] == ['-C'] else args
+if command[:1] == ['check-ref-format']:
+    os.execv(os.environ['CORPUS_TEST_REAL_GIT'], ['git', *command])
 if command[:1] == ['ls-files']:
     raise SystemExit(int(os.environ.get('CORPUS_TEST_UNTRACKED', '0')))
 if command[:2] == ['branch', '--show-current']:
@@ -74,8 +69,7 @@ elif command[:2] == ['rev-parse', 'HEAD']:
     print(os.environ['CORPUS_TEST_HEAD'])
 elif command[:2] == ['ls-remote', '--exit-code']:
     if os.environ.get('CORPUS_TEST_REMOTE_ERROR'): raise SystemExit(128)
-    ref = os.environ.get('CORPUS_TEST_REMOTE_REF', command[-1])
-    print(os.environ['CORPUS_TEST_REMOTE_HEAD'] + '\\t' + ref)
+    print(os.environ['CORPUS_TEST_REMOTE_HEAD'] + '\\t' + command[-1])
 else:
     raise SystemExit('unexpected git arguments: ' + repr(command))
 """,
@@ -478,9 +472,8 @@ printf '%s: digest: %s size: 100\n' "${2##*:}" "$digest"
         calls = [row["args"] for row in self.calls("git")]
         selected_call = next(args for args in calls if "ls-files" in args)
         paths = selected_call[selected_call.index("--") + 1 :]
-        self.assertEqual(len(paths), 19)
-        self.assertIn("scripts/ecs_secret_refs.py", paths)
-        self.assertIn("rag/infrastructure/ecs.tf", paths)
+        self.assertEqual(len(paths), 18)
+        self.assertIn("scripts/bastion_host_key.py", paths)
         self.assertIn("scripts/private_vector_access.py", paths)
         self.assertIn("scripts/private_vector_access.sh", paths)
         self.assertIn("vector-infraestructura/access.tf", paths)
@@ -506,42 +499,48 @@ printf '%s: digest: %s size: 100\n' "${2##*:}" "$digest"
             self.calls("git")[-1]["args"],
             ["ls-remote", "--exit-code", "https://example.invalid/source.git", "refs/heads/main"],
         )
-        self.env["CORPUS_TEST_BRANCH"] = "admin"
-        result = self.bash(
-            'corpus_release_published_head "$@"',
-            self.repo,
-            "https://example.invalid/source.git",
-            "admin",
-        )
-        self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(result.stdout.strip(), HEAD)
-        self.assertEqual(
-            self.calls("git")[-1]["args"],
-            ["ls-remote", "--exit-code", "https://example.invalid/source.git", "refs/heads/admin"],
-        )
 
-    def test_absent_or_invalid_deploy_branch_stops_before_git(self):
-        for branches in ((), ("",), ("develop",), ("corpus; echo unexpected",)):
-            with self.subTest(branches=branches):
+    def test_published_feature_branch_and_remote_shell_quoting(self):
+        for branch in ("feature/citas", "feature/citas'$(false);$USER"):
+            with self.subTest(branch=branch):
+                self.env["CORPUS_TEST_BRANCH"] = branch
                 result = self.bash(
                     'corpus_release_published_head "$@"',
                     self.repo,
                     "https://example.invalid/source.git",
-                    *branches,
+                    branch,
+                )
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual(result.stdout.strip(), HEAD)
+                self.assertEqual(self.calls("git")[-1]["args"][-1], "refs/heads/" + branch)
+                result = self.bash(
+                    'quoted="$(corpus_release_shell_quote "$1")"; '
+                    'sh -c "DEPLOY_BRANCH=${quoted} printenv DEPLOY_BRANCH"',
+                    branch,
+                )
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual(result.stdout, branch + "\n")
+
+    def test_aborts_if_deploy_branch_is_missing_or_invalid(self):
+        for branch in ("", "feature/*", "-not-a-branch", "main; echo unexpected"):
+            with self.subTest(branch=branch):
+                result = self.bash(
+                    'corpus_release_published_head "$@"',
+                    self.repo,
+                    "https://example.invalid/source.git",
+                    branch,
                 )
                 self.assertNotEqual(result.returncode, 0)
                 self.assertIn("DEPLOY_BRANCH", result.stderr)
-                self.assertEqual(self.calls(), [])
+                self.assertFalse(any("ls-remote" in row["args"] for row in self.calls("git")))
 
     def test_unpublished_dirty_untracked_or_wrong_branch_stops(self):
         for key, value in (
             ("CORPUS_TEST_BRANCH", "main"),
-            ("CORPUS_TEST_BRANCH", ""),
             ("CORPUS_TEST_DIRTY", "1"),
             ("CORPUS_TEST_STAGED", "1"),
             ("CORPUS_TEST_UNTRACKED", "1"),
             ("CORPUS_TEST_REMOTE_HEAD", "b" * 40),
-            ("CORPUS_TEST_REMOTE_REF", "refs/heads/main"),
             ("CORPUS_TEST_REMOTE_ERROR", "1"),
         ):
             with self.subTest(key=key):
@@ -600,181 +599,65 @@ printf '%s: digest: %s size: 100\n' "${2##*:}" "$digest"
         self.assertNotIn("/api/embeddings", source)
         self.assertNotIn("/api/generate", source)
 
-    def ecs_secret_refs(self, action, path, **environment):
-        return subprocess.run(
-            [
-                sys.executable,
-                "-I",
-                "-S",
-                "-B",
-                str(ROOT / "scripts/ecs_secret_refs.py"),
-                action,
-                str(path),
-                "--region",
-                "us-east-1",
-            ],
-            env=self.env | environment,
-            text=True,
-            capture_output=True,
-            timeout=5,
-            check=False,
-        )
+    def test_openai_key_reader_prefers_environment_without_requiring_dotenv(self):
+        path = self.work / "optional.env"
+        token = "sk-proj-env-synthetic"
+        self.env["OPENAI_API_KEY"] = token
+        for file_exists in (False, True):
+            with self.subTest(file_exists=file_exists):
+                if file_exists:
+                    path.write_text("OPENAI_API_KEY=sk-proj-file-synthetic\n")
+                result = self.bash('corpus_release_read_openai_key "$@"', path)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual(result.stdout, token + "\n")
 
-    def test_ecs_reference_profile_round_trip_preserves_pins_and_permissions(self):
-        local = self.work / "local.tfvars"
-        remote = self.work / "remote.tfvars"
-        profile = (
-            ECS_REFERENCE_FIXTURE.replace(
-                "openai_api_key_secret_arn", "openrouter_api_key_secret_arn"
-            ).replace("atlas/openai", "atlas/router")
-            + 'openrouter_model = "openai/gpt-4o-mini"\ngemini_model = "gemini-2.5-flash"\n'
-        )
-        local_text = profile + 'chroma_host = "192.0.2.7"\n'
-        local.write_text(local_text)
-        environment = {
-            "TF_VAR_openai_model": "gpt-4o-mini",
-            "TF_VAR_openrouter_model": "unused-pin",
-            "TF_VAR_gemini_model": "unused-pin",
-        }
-        packed = self.ecs_secret_refs("pack", local, **environment)
-        self.assertEqual(packed.returncode, 0, packed.stderr)
-        expected = profile.replace(
-            "openrouter_model =", 'openai_model = "gpt-4o-mini"\nopenrouter_model =', 1
-        )
-        account, payload = packed.stdout.split()
-        self.assertEqual(account, "123456789012")
-        self.assertEqual(base64.b64decode(payload).decode(), expected)
-        installed = self.ecs_secret_refs("install", remote, ECS_REFERENCES_B64=payload)
-        self.assertEqual(installed.returncode, 0, installed.stderr)
-        self.assertEqual(remote.read_text(), expected)
-        self.assertEqual(remote.stat().st_mode & 0o777, 0o600)
-        self.assertNotEqual(
-            self.ecs_secret_refs("install", remote, ECS_REFERENCES_B64=payload).returncode,
-            0,
-        )
-        self.assertEqual(local.read_text(), local_text)
-        self.assertEqual(remote.read_text(), expected)
-        local.write_text(
-            local_text.replace('gemini_model = "gemini-2.5-flash"', "gemini_model = null")
-        )
-        packed = self.ecs_secret_refs("pack", local, **environment)
-        self.assertEqual(packed.returncode, 0, packed.stderr)
-        self.assertIn("gemini_model = null\n", base64.b64decode(packed.stdout.split()[1]).decode())
-        self.assertEqual(self.ecs_secret_refs("check", local, **environment).returncode, 0)
-        self.assertEqual(self.calls(), [])
-
-    def test_bastion_projection_preserves_postgres_digest_and_rejects_app_image_pins(self):
-        local = self.work / "terraform.tfvars"
-        digest_file = "sha256:" + "a" * 64
-        digest_env = "sha256:" + "b" * 64
-        for literal, expected in (
-            (None, f'"{digest_env}"'),
-            ("null", "null"),
-            (f'"{digest_file}"', f'"{digest_file}"'),
-        ):
-            with self.subTest(postgres=literal):
-                source = ECS_REFERENCE_FIXTURE
-                if literal is not None:
-                    source += f"postgres_image_digest = {literal}\n"
-                local.write_text(source)
-                packed = self.ecs_secret_refs(
-                    "pack", local, TF_VAR_postgres_image_digest=digest_env
-                )
-                self.assertEqual(packed.returncode, 0, packed.stderr)
-                profile = base64.b64decode(packed.stdout.split()[1]).decode()
-                self.assertIn(f"postgres_image_digest = {expected}\n", profile)
-                self.assertEqual(local.read_text(), source)
-        local.write_text(ECS_REFERENCE_FIXTURE)
-        self.assertNotEqual(
-            self.ecs_secret_refs("pack", local, TF_VAR_postgres_image_digest="invalid").returncode,
-            0,
-        )
-        for key in ("backend_image_digest", "frontend_image_digest"):
-            with self.subTest(app=key):
-                local.write_text(ECS_REFERENCE_FIXTURE + f'{key} = "{digest_file}"\n')
-                packed = self.ecs_secret_refs("pack", local)
-                self.assertNotEqual(packed.returncode, 0)
-                self.assertIn("pins manuales", packed.stderr)
-                self.assertEqual(packed.stdout, "")
-                local.write_text(ECS_REFERENCE_FIXTURE)
-                packed = self.ecs_secret_refs("pack", local, **{f"TF_VAR_{key}": digest_env})
-                self.assertNotEqual(packed.returncode, 0)
-                self.assertIn("pins manuales", packed.stderr)
-                self.assertEqual(packed.stdout, "")
-        self.assertEqual(self.calls(), [])
-
-    def test_academy_lab_role_requires_the_declared_account_through_transport(self):
-        local = self.work / "terraform.tfvars"
-        remote = self.work / "remote.tfvars"
-        profile = ECS_REFERENCE_FIXTURE.replace("AtlasExecution", "LabRole")
-        academy = 'academy_lab_account_id = "123456789012"\n'
-        local.write_text(profile + academy)
-
-        packed = self.ecs_secret_refs("pack", local)
-        self.assertEqual(packed.returncode, 0, packed.stderr)
-        account, payload = packed.stdout.split()
-        self.assertEqual(account, "123456789012")
-        installed = self.ecs_secret_refs("install", remote, ECS_REFERENCES_B64=payload)
-        self.assertEqual(installed.returncode, 0, installed.stderr)
-        self.assertIn(academy, remote.read_text())
-        self.assertEqual(self.ecs_secret_refs("check", remote).stdout.strip(), account)
-
-        for invalid in (
-            profile,
-            profile + academy.replace("123456789012", "999999999999"),
-            profile + "academy_lab_account_id = true\n",
-            profile.replace("role/LabRole", "role/path/LabRole") + academy,
-            profile.replace("LabRole", "AtlasExecution") + academy,
-            profile.replace("123456789012:secret:atlas/jwt", "999999999999:secret:atlas/jwt")
-            + academy,
-        ):
-            with self.subTest(profile=invalid):
-                local.write_text(invalid)
-                self.assertNotEqual(self.ecs_secret_refs("pack", local).returncode, 0)
-
-        local.write_text(profile)
-        override = self.ecs_secret_refs("pack", local, TF_VAR_academy_lab_account_id="123456789012")
-        self.assertNotEqual(override.returncode, 0)
-        unscoped_payload = base64.b64encode(profile.encode()).decode()
-        unscoped = self.work / "unscoped.tfvars"
-        result = self.ecs_secret_refs("install", unscoped, ECS_REFERENCES_B64=unscoped_payload)
+        invalid = token + ";echo"
+        self.env["OPENAI_API_KEY"] = invalid
+        result = self.bash('corpus_release_read_openai_key "$@"', path)
         self.assertNotEqual(result.returncode, 0)
-        self.assertFalse(unscoped.exists())
+        self.assertEqual(result.stdout, "")
+        self.assertNotIn(invalid, result.stderr)
 
-    def test_ecs_reference_profile_rejects_invalid_inputs_without_disclosure(self):
-        path = self.work / "terraform.tfvars"
-        profile = ECS_REFERENCE_FIXTURE
-        invalid_cases = (
-            profile.replace("AtlasExecution", "LabRole"),
-            profile.replace("12345678-9012-1234-1234-123456789012", "AWSCURRENT"),
-            profile.replace("us-east-1", "us-west-2"),
-            profile.replace("123456789012:secret:atlas/openai", "999999999999:secret:atlas/openai"),
-            profile.replace("atlas/openai", "atlas/jwt"),
-            profile.rsplit("openai_api_key_secret_arn", 1)[0],
-            profile + 'openai_api_key = "synthetic-private"\n',
-            profile + 'openai_model = "${file("synthetic-private")}"\n',
-            profile + "openai_model = <<MARK\nvalue\nMARK\n",
-        )
-        for index, text in enumerate(invalid_cases):
-            with self.subTest(index=index):
-                path.write_text(text)
-                result = self.ecs_secret_refs("check", path)
-                self.assertNotEqual(result.returncode, 0)
-                self.assertEqual(result.stdout, "")
-                self.assertNotIn("synthetic-private", result.stderr)
-        path.write_text(profile)
-        for override in (
-            "TF_VAR_postgres_secret_arn",
-            "TF_VAR_backend_execution_role_arn",
-            "TF_VAR_openai_api_key",
+    def test_openai_key_reader_accepts_literal_dotenv_formats(self):
+        path = self.work / "synthetic.env"
+        token = "sk-proj-synthetic_A9-z"
+        for assignment in (
+            f"OPENAI_API_KEY={token}\n",
+            f"  OPENAI_API_KEY = '{token}'  \n",
+            f'\tOPENAI_API_KEY = "{token}"\t\n',
         ):
-            with self.subTest(override=override):
-                result = self.ecs_secret_refs(
-                    "pack", path, **{override: "arn:aws:iam::999999999999:role/Other"}
-                )
+            with self.subTest(assignment=assignment):
+                path.write_text("# synthetic configuration\nOTHER=value\n" + assignment)
+                result = self.bash('corpus_release_read_openai_key "$@"', path)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual(result.stdout, token + "\n")
+                self.assertEqual(result.stderr, "")
+        self.assertEqual(self.calls(), [])
+
+    def test_openai_key_reader_rejects_ambiguous_or_unsafe_values_without_disclosure(self):
+        path = self.work / "synthetic.env"
+        token = "sk-proj-synthetic_A9-z"
+        invalid = (
+            "OTHER=value\n",
+            "OPENAI_API_KEY=\n",
+            "OPENAI_API_KEY = ''\n",
+            'OPENAI_API_KEY = ""\n',
+            f"OPENAI_API_KEY={token}\nOPENAI_API_KEY={token}\n",
+            f"OPENAI_API_KEY='{token}\n",
+            f'OPENAI_API_KEY="{token}" trailing\n',
+            f"OPENAI_API_KEY={token} unsafe\n",
+            f"OPENAI_API_KEY={token};echo\n",
+            f"OPENAI_API_KEY='{token}$(printf injected)'\n",
+            f"OPENAI_API_KEY={token}\x00\n",
+        )
+        for assignment in invalid:
+            with self.subTest(assignment=assignment):
+                path.write_text(assignment)
+                result = self.bash('corpus_release_read_openai_key "$@"', path)
                 self.assertNotEqual(result.returncode, 0)
-                self.assertNotIn("999999999999", result.stderr)
                 self.assertEqual(result.stdout, "")
+                self.assertNotIn(token, result.stderr)
+                self.assertNotIn("injected", result.stderr)
         self.assertEqual(self.calls(), [])
 
     def test_fresh_checkout_guard_preserves_existing_files_directories_and_symlinks(self):
@@ -829,14 +712,14 @@ printf '%s: digest: %s size: 100\n' "${2##*:}" "$digest"
             ),
             first_aws,
         )
-        self.assertIn("DEPLOY_BRANCH='${DEPLOY_BRANCH}'", source)
-        self.assertLess(source.index('corpus_release_check_local "${REPO_DIR}"'), first_aws)
-        self.assertLess(
-            source.index('ecs_secret_refs.py" pack'),
-            source.index("aws sts get-caller-identity"),
+        self.assertIn(
+            'DEPLOY_BRANCH_SSH="$(corpus_release_shell_quote "${DEPLOY_BRANCH}")"', source
         )
+        self.assertIn("DEPLOY_BRANCH=${DEPLOY_BRANCH_SSH} DEPLOY_COMMIT=", source)
+        self.assertLess(source.index('corpus_release_check_local "${REPO_DIR}"'), first_aws)
+        self.assertLess(source.index('corpus_release_read_openai_key "${RAG_ENV}"'), first_aws)
         fresh_end = source.index("\nFRESH_BASTION_CHECK", source.index("<<'FRESH_BASTION_CHECK'"))
-        self.assertLess(fresh_end, source.index("ECS_REFERENCES_B64='${ECS_REFERENCES_B64}'"))
+        self.assertLess(fresh_end, source.index("printf '%s' \"${DEPLOY_OPENAI_KEY}\""))
         self.assertNotIn("~/seed_data/seed_users.sql", source)
         self.assertNotIn("SEED_NEW_DATABASE", source)
         remote = source.split("<<'REMOTE_SCRIPT'\n", 1)[1].split("\nREMOTE_SCRIPT", 1)[0]
@@ -845,20 +728,7 @@ printf '%s: digest: %s size: 100\n' "${2##*:}" "$digest"
             remote.index("apt-get update"),
         )
         self.assertNotIn("rm -rf ~/playas", source)
-        self.assertNotIn(".openai_api_key", source)
-        self.assertNotIn("corpus_release_read_openai_key", source)
-        self.assertLess(
-            remote.index('if [[ "${BOOTSTRAP_ONLY:-0}" == "1" ]]'),
-            remote.index("ecs_secret_refs.py install"),
-        )
-        self.assertLess(
-            remote.index("ecs_secret_refs.py install"),
-            remote.index("vector-infraestructura/scripts/deploy.sh"),
-        )
-        self.assertLess(
-            remote.index("La cuenta del bastion no coincide"),
-            remote.index("vector-infraestructura/scripts/deploy.sh"),
-        )
+        self.assertNotIn("grep -E '^OPENAI_API_KEY='", source)
         self.assertIn('git clone --branch "${DEPLOY_BRANCH}" --single-branch "${REPO_URL}"', remote)
         self.assertIn('git checkout --detach "${DEPLOY_COMMIT}"', source)
         self.assertIn("git rev-parse HEAD", source)
@@ -866,6 +736,13 @@ printf '%s: digest: %s size: 100\n' "${2##*:}" "$digest"
         self.assertNotIn("ls -t", source)
         self.assertNotIn("LATEST_EXPORT", source)
         self.assertNotIn("import_to_chromadb.py", source)
+        self.assertIn(
+            "ATLAS_FULL_DEPLOY=1 ./vector-infraestructura/scripts/deploy.sh --auto-approve",
+            remote,
+        )
+        vector = (ROOT / "vector-infraestructura/scripts/deploy.sh").read_text()
+        manual = vector.split('if [[ "${ATLAS_FULL_DEPLOY:-0}" != "1" ]]; then', 1)[1]
+        self.assertIn("configura una clave de LLM", manual.split("\nfi", 1)[0])
 
     def test_seed_always_runs_and_requires_confirmed_execution(self):
         source = (ROOT / "rag/infrastructure/scripts/deploy.sh").read_text()
@@ -1092,42 +969,79 @@ sleep() { SECONDS=$((SECONDS + 600)); }
         self.assertIn('"${SSH_USER}@${INSTANCE_ID}"', source)
         pin = source.index("host-key")
         self.assertLess(pin, source.index("for i in $(seq"))
-        self.assertLess(pin, source.index("ECS_REFERENCES_B64='${ECS_REFERENCES_B64}'"))
+        self.assertLess(pin, source.index("printf '%s' \"${DEPLOY_OPENAI_KEY}\""))
         create_group = source.index("aws ec2 create-security-group")
         self.assertLess(source.index("verify_bastion_association || fail"), create_group)
         self.assertLess(source.index("aws ec2 describe-network-interfaces"), create_group)
         self.assertLess(source.index("bastion-ingress"), source.index("aws ec2 run-instances"))
 
-    def test_fresh_bastion_without_admin_ip_stops_before_ssh_until_host_is_accredited(self):
+    def test_fresh_bastion_checks_ssm_identity_before_ssh_and_secrets(self):
         scripts = self.repo / "scripts"
         scripts.mkdir()
         for name in (
             "deploy_bastion_ec2.sh",
+            "bastion_host_key.py",
             "private_vector_access.sh",
             "private_vector_access.py",
         ):
             shutil.copyfile(ROOT / "scripts" / name, scripts / name)
-        (scripts / "corpus_release.sh").write_text(
-            "CORPUS_RELEASE_PACKAGE=synthetic\n"
-            'corpus_release_published_head() { printf "%s\\n" "$CORPUS_TEST_HEAD"; }\n'
-            "corpus_release_check_local() { return 0; }\n"
-            "corpus_release_read_openai_key() { echo synthetic-test-only; }\n"
+        with (scripts / "corpus_release.sh").open("w") as helper:
+            helper.write(HELPER.read_text())
+            helper.write(
+                '\ncorpus_release_published_head() { test "$3" = "$CORPUS_TEST_BRANCH" && '
+                'printf "%s\\n" "$CORPUS_TEST_HEAD"; }\n'
+                "corpus_release_check_local() { return 0; }\n"
+            )
+        (self.repo / "vockey.pem").touch()
+        (self.repo / "data").mkdir()
+        (self.repo / "data/seed_users.sql").write_text("-- synthetic seed\n")
+        self.env.update(
+            CORPUS_TEST_BRANCH="feature/citas",
+            OPENAI_API_KEY="sk-proj-env-synthetic",
+            TEST_INSTANCE="i-0123456789abcdef0",
+            TEST_COMMAND="01234567-89ab-cdef-0123-456789abcdef",
+            TEST_HOST_KEY="AAAAC3NzaC1lZDI1NTE5AAAAIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
         )
-        (self.repo / "rag").mkdir()
-        (self.repo / "rag" / ".env").touch()
-        key_file = self.work / "vockey.pem"
-        key_file.touch()
-        self.env.update(KEY_FILE=str(key_file), BOOTSTRAP_ONLY="1", DEPLOY_BRANCH="main")
         self.executable(self.bin / "session-manager-plugin", "#!/bin/sh\nexit 0\n")
         self.executable(
             self.bin / "aws",
             f"#!{sys.executable}\n"
             + """import json, os, sys
+assert "OPENAI_API_KEY" not in os.environ
+assert "DEPLOY_OPENAI_KEY" not in os.environ
 args = sys.argv[1:]
 with open(os.environ["CORPUS_CONTRACT_LOG"],"a") as log:
     log.write(json.dumps({"program":"aws","args":args})+"\\n")
 command = args[1]
-if command == "describe-vpcs":
+instance = os.environ["TEST_INSTANCE"]
+invocation_id = os.environ["TEST_COMMAND"]
+mode = os.environ["HOST_MODE"]
+if command == "get-connection-status":
+    assert args[args.index("--target")+1] == instance
+    print(json.dumps({"Target": instance, "Status": "connected"}))
+elif command == "send-command":
+    assert args[args.index("--instance-ids")+1] == instance
+    assert args[args.index("--document-name")+1] == "AWS-RunShellScript"
+    assert json.loads(args[args.index("--parameters")+1])["commands"] == [
+        "cat /etc/ssh/ssh_host_ed25519_key.pub"
+    ]
+    if mode == "denied":
+        sys.stderr.write("(AccessDeniedException) when calling SendCommand\\n")
+        raise SystemExit(254)
+    print(json.dumps({"Command":{
+        "InstanceIds":[instance], "CommandId":invocation_id, "DocumentName":"AWS-RunShellScript"
+    }}))
+elif command == "get-command-invocation":
+    assert args[args.index("--instance-id")+1] == instance
+    assert args[args.index("--command-id")+1] == invocation_id
+    key = "ssh-ed25519 " + os.environ["TEST_HOST_KEY"]
+    print(json.dumps({
+        "InstanceId": "i-9876543210fedcba0" if mode == "wrong-target" else instance,
+        "CommandId": invocation_id, "Status":"Success", "ResponseCode":0,
+        "StandardOutputContent":key + "\\n" + (key if mode == "ambiguous" else ""),
+        "StandardErrorContent":"",
+    }))
+elif command == "describe-vpcs":
     print("vpc-0123456789abcdef0")
 elif command == "describe-security-groups":
     print('{"IpPermissions":[]}' if "--group-ids" in args else "None")
@@ -1144,19 +1058,58 @@ elif command != "wait":
     raise SystemExit("Unexpected mutation: " + repr(args))
 """,
         )
-        result = subprocess.run(
-            ["/bin/bash", str(scripts / "deploy_bastion_ec2.sh")],
-            env=self.env,
-            text=True,
-            capture_output=True,
-            timeout=12,
-            check=False,
+        self.executable(
+            self.bin / "ssh",
+            f"#!{sys.executable}\n"
+            + """import json, os, stat, sys
+from pathlib import Path
+assert "OPENAI_API_KEY" not in os.environ
+args = sys.argv[1:]
+assert "StrictHostKeyChecking=yes" in args
+assert "HostKeyAlgorithms=ssh-ed25519" in args
+assert "GlobalKnownHostsFile=/dev/null" in args
+path = Path(next(arg.split("=", 1)[1] for arg in args if arg.startswith("UserKnownHostsFile=")))
+assert stat.S_IMODE(path.stat().st_mode) == 0o600
+assert path.read_text().strip() == " ".join((
+    os.environ["TEST_INSTANCE"], "ssh-ed25519", os.environ["TEST_HOST_KEY"],
+))
+with open(os.environ["CORPUS_CONTRACT_LOG"], "a") as log:
+    log.write(json.dumps({"program":"ssh","args":args,"known_hosts":str(path)})+"\\n")
+if args[-1] == "true":
+    raise SystemExit(0)
+assert args[-1] == "bash -s" and "checkout de despliegue ya existe" in sys.stdin.read()
+raise SystemExit(91)
+""",
         )
-        self.assertNotEqual(result.returncode, 0)
-        self.assertIn("i-0123456789abcdef0 preparado", result.stdout)
-        self.assertIn("con KNOWN_HOSTS_FILE", result.stdout)
-        launch = next(row["args"] for row in self.calls("aws") if row["args"][1] == "run-instances")
-        self.assertEqual(launch[launch.index("--key-name") + 1], "vockey")
+        for mode in ("denied", "wrong-target", "ambiguous", "valid"):
+            with self.subTest(mode=mode):
+                self.env["HOST_MODE"] = mode
+                start = len(self.calls())
+                result = subprocess.run(
+                    ["/bin/bash", str(scripts / "deploy_bastion_ec2.sh")],
+                    env=self.env,
+                    text=True,
+                    capture_output=True,
+                    timeout=15,
+                    check=False,
+                )
+                self.assertNotIn(self.env["OPENAI_API_KEY"], result.stderr + result.stdout)
+                rows = self.calls()[start:]
+                launches = [row["args"] for row in rows if row["args"][1:2] == ["run-instances"]]
+                self.assertEqual(len(launches), 1, result.stderr)
+                self.assertEqual(launches[0][launches[0].index("--key-name") + 1], "vockey")
+                attempts = [row for row in rows if row["args"][1:2] == ["send-command"]]
+                self.assertEqual(len(attempts), 1, result.stderr)
+                ssh = [row for row in rows if row["program"] == "ssh"]
+                if mode == "valid":
+                    self.assertEqual(result.returncode, 91, result.stderr)
+                    self.assertEqual([row["args"][-1] for row in ssh], ["true", "bash -s"])
+                    self.assertFalse(Path(ssh[0]["known_hosts"]).exists())
+                    self.assertFalse(Path(ssh[0]["known_hosts"]).parent.exists())
+                else:
+                    self.assertEqual(result.returncode, 1, result.stderr)
+                    self.assertIn("No se pudo verificar la clave pública", result.stdout)
+                    self.assertEqual(ssh, [])
 
     def test_aws_entrypoints_validate_private_context_before_contact_or_mutation(self):
         vector = (ROOT / "vector-infraestructura/scripts/deploy.sh").read_text()
@@ -1194,11 +1147,8 @@ elif command != "wait":
         infra.mkdir(parents=True)
         (self.repo / "data").mkdir()
         (self.repo / "data/seed_users.sql").write_text("SELECT 'synthetic seed';\n")
-        scripts = self.repo / "scripts"
-        scripts.mkdir()
-        shutil.copyfile(ROOT / "scripts/ecs_secret_refs.py", scripts / "ecs_secret_refs.py")
         (infra / "terraform.tfvars").write_text(
-            ECS_REFERENCE_FIXTURE + 'chroma_host = "172.31.1.10"\n'
+            'chroma_host = "172.31.1.10"\n'
             'ollama_base_url = "http://172.31.1.11:11434"\n'
             'backend_vector_client_sg_id = "sg-0123456789abcdef0"\n'
         )
@@ -1216,7 +1166,6 @@ source "$1"
 REPO_DIR="$2"
 INFRA_DIR="${REPO_DIR}/rag/infrastructure"
 VECTOR_INFRA_DIR="${REPO_DIR}/vector-infraestructura"
-ECS_TFVARS="${INFRA_DIR}/terraform.tfvars"
 REGION=us-east-1
 TF_VAR_bastion_security_group_id=sg-0123456789abcdef0
 corpus_release_check_local() { return 0; }

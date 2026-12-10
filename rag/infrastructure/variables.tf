@@ -42,7 +42,7 @@ variable "backend_image_tag" {
 }
 
 variable "backend_image_digest" {
-  description = "Digest de la imagen del backend en ECR, obligatorio al planificar su tarea ECS"
+  description = "Digest efectivo del mismo backend para una migración sin reconstruir; null usa el tag"
   type        = string
   default     = null
 
@@ -69,73 +69,21 @@ variable "frontend_image_tag" {
   default     = "latest"
 }
 
-variable "frontend_image_digest" {
-  description = "Digest de la imagen del frontend en ECR, obligatorio al planificar su tarea ECS"
+# ── Base de datos ─────────────────────────────────────────────────────────────
+
+variable "postgres_password" {
+  description = "Contraseña de PostgreSQL"
   type        = string
-  default     = null
-
-  validation {
-    condition     = var.frontend_image_digest == null ? true : can(regex("^sha256:[0-9a-f]{64}$", var.frontend_image_digest))
-    error_message = "frontend_image_digest debe ser null o un digest sha256 válido."
-  }
-}
-
-# ── Referencias de secretos ECS ─────────────────────────────────────────────────────────────
-
-variable "backend_execution_role_arn" {
-  description = "ARN del rol de ejecución del backend. LabRole requiere declarar la cuenta Academy."
-  type        = string
-  default     = null
-}
-
-variable "academy_lab_account_id" {
-  description = "ID de la cuenta Academy acreditada para usar LabRole como rol de ejecución del backend"
-  type        = string
-  default     = null
-
-  validation {
-    condition     = var.academy_lab_account_id == null || can(regex("^[0-9]{12}$", var.academy_lab_account_id))
-    error_message = "academy_lab_account_id debe ser null o un ID de cuenta de 12 dígitos."
-  }
-}
-
-variable "postgres_secret_arn" {
-  description = "ARN base del secreto JSON de PostgreSQL"
-  type        = string
-  default     = null
-}
-
-variable "postgres_secret_version_id" {
-  description = "Versión exacta del secreto que comparten los dos contenedores"
-  type        = string
-  default     = null
-}
-
-variable "jwt_secret_arn" {
-  description = "ARN base del secreto JWT"
-  type        = string
-  default     = null
-}
-
-variable "openai_api_key_secret_arn" {
-  description = "ARN base de la clave de OpenAI, opcional"
-  type        = string
-  default     = null
-}
-
-variable "openrouter_api_key_secret_arn" {
-  description = "ARN base de la clave de OpenRouter, opcional"
-  type        = string
-  default     = null
-}
-
-variable "google_api_key_secret_arn" {
-  description = "ARN base de la clave de Google, opcional"
-  type        = string
-  default     = null
+  sensitive   = true
 }
 
 # ── Autenticación JWT ─────────────────────────────────────────────────────────
+
+variable "jwt_secret_key" {
+  description = "Clave secreta para firmar JWT"
+  type        = string
+  sensitive   = true
+}
 
 variable "jwt_algorithm" {
   description = "Algoritmo JWT"
@@ -144,35 +92,50 @@ variable "jwt_algorithm" {
 }
 
 variable "jwt_expire_minutes" {
-  description = "Vigencia de cada JWT en minutos; el frontend lo renueva mientras la sesión siga abierta"
-  type        = number
-  default     = 60
-}
-
-variable "jwt_session_max_minutes" {
-  description = "Tope absoluto de una sesión de usuario desde el login, en minutos; después ya no se renueva"
+  description = "Tiempo de expiración del JWT en minutos"
   type        = number
   default     = 10080
 }
 
 # ── LLM ──────────────────────────────────────────────────────────────────────
 
-variable "openai_model" {
-  description = "Modelo de OpenAI; null usa el valor por defecto del backend"
+variable "openai_api_key" {
+  description = "API key de OpenAI"
   type        = string
-  default     = null
+  sensitive   = true
+  default     = ""
+}
+
+variable "openai_model" {
+  description = "Modelo de OpenAI"
+  type        = string
+  default     = "gpt-4o-mini"
+}
+
+variable "openrouter_api_key" {
+  description = "API key de OpenRouter"
+  type        = string
+  sensitive   = true
+  default     = ""
 }
 
 variable "openrouter_model" {
-  description = "Modelo de OpenRouter; null usa el valor por defecto del backend"
+  description = "Modelo de OpenRouter"
   type        = string
-  default     = null
+  default     = "openai/gpt-4o-mini"
+}
+
+variable "google_api_key" {
+  description = "API key de Google (Gemini)"
+  type        = string
+  sensitive   = true
+  default     = ""
 }
 
 variable "gemini_model" {
-  description = "Modelo de Gemini; null usa el valor por defecto del backend"
+  description = "Modelo de Gemini"
   type        = string
-  default     = null
+  default     = "gemini-1.5-flash"
 }
 
 # ── ChromaDB ──────────────────────────────────────────────────────────────────
@@ -215,6 +178,12 @@ variable "ollama_embedding_model" {
   description = "Modelo de embeddings en Ollama"
   type        = string
   default     = "embeddinggemma:latest"
+}
+
+variable "ollama_reranker_model" {
+  description = "Modelo de reranking en Ollama"
+  type        = string
+  default     = "llama3.2:3b"
 }
 
 # ── Enriquecimiento ───────────────────────────────────────────────────────────

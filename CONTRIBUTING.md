@@ -7,12 +7,15 @@
   puede hacerse directamente en `corpus`; cada integrante también puede usar
   una rama de trabajo propia.
 - Si el trabajo se prepara en otra rama, revisa su diff contra la rama en la
-  que se va a integrar. Para llevarlo a `corpus`, se puede agrupar el trabajo
-  relacionado en un pull request (PR).
-- La promoción a `main` se revisa y autoriza por lotes. Antes de integrar,
-  revisa el diff y comprueba que pasen los trabajos de CI aplicables al cambio
-  y a la rama de destino. La [definición de CI](.github/workflows/ci.yml) de
-  cada rama indica los controles vigentes.
+  que se va a integrar. El equipo puede agrupar cambios relacionados en un
+  pull request (PR) hacia la rama acordada con quienes mantienen el
+  repositorio (por ejemplo, `corpus` para integración coordinada).
+- Quienes mantienen `main` revisan y autorizan las promociones por lotes.
+  Pueden publicarlas por avance directo. Antes de publicar, comprueba la
+  punta de `main` y el diff del lote. Coordina la publicación con quienes
+  estén desplegando desde esa rama y verifica después el CI del commit
+  publicado. La [definición de CI](.github/workflows/ci.yml) de cada rama
+  indica los controles vigentes.
 
 Retirar la rama de trabajo al completar la integración y confirmar que nadie la
 sigue utilizando.

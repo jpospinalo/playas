@@ -8,7 +8,7 @@
 #   Carga las cuentas de prueba faltantes al finalizar el despliegue.
 #
 # Requisitos:
-#   - rag/infrastructure/terraform.tfvars con los destinos y referencias ECS
+#   - rag/infrastructure/terraform.tfvars con todas las variables configuradas
 #   - Credenciales AWS exportadas en el entorno
 set -euo pipefail
 
@@ -49,7 +49,6 @@ CLIENT_GROUP="$(corpus_release_tfvar "${TFVARS}" backend_vector_client_sg_id)"
 TF_REGION="$(corpus_release_tfvar "${TFVARS}" aws_region us-east-1)"
 private_vector_require_region "${REGION}"
 private_vector_tf_profile "${TFVARS}" "${REGION}"
-ECS_REFERENCE_ACCOUNT="$(python3 -I -S -B "${REPO_DIR}/scripts/ecs_secret_refs.py" check "${TFVARS}" --region "${REGION}")"
 # El lanzador despliega una entrega nueva usando los digests que acaba de publicar.
 # Los pins manuales se reservan para planes de migración o reversión.
 BACKEND_PIN="$(corpus_release_tfvar "${TFVARS}" backend_image_digest __UNPINNED__)"
@@ -66,10 +65,6 @@ FRONTEND_PIN="$(corpus_release_tfvar "${TFVARS}" frontend_image_digest __UNPINNE
 private_vector_profile "${REPO_DIR}" "${REGION}" --require-vectors \
   --chroma-host "${CHROMA_HOST_VAL}" --ollama-base-url "${OLLAMA_URL_VAL}" \
   --client-group "${CLIENT_GROUP}"
-[[ "${VECTOR_ACCOUNT_ID}" == "${ECS_REFERENCE_ACCOUNT}" ]] || {
-  echo "La cuenta AWS no coincide con las referencias ECS." >&2
-  exit 1
-}
 corpus_release_wait_ollama "${REPO_DIR}" "${OLLAMA_URL_VAL}"
 RECEIPT_DIR="$(corpus_release_receipt_directory verify)"
 log "Verificando Gold y su modelo de consultas antes de activar la colección en ECS..."

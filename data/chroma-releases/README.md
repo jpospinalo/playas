@@ -100,10 +100,10 @@ paquete. Resolver cualquier error del verificador antes de restaurar.
 ## Restaurador del despliegue
 
 El punto de entrada es [deploy_bastion_ec2.sh](../../scripts/deploy_bastion_ec2.sh).
-Exige declarar `DEPLOY_BRANCH` (`main` o `corpus`) y usar una copia limpia
-de esa rama cuyo `HEAD` coincida con el publicado. Comprueba el paquete antes
-de crear recursos y clona la rama verificando el commit. La entrega se obtiene
-del repositorio: no se copian automáticamente exports locales antiguos.
+Usa la rama local, que debe estar limpia y tener el mismo `HEAD` publicado
+en el repositorio de ATLAS. Comprueba el paquete antes de crear recursos
+y clona la rama verificando el commit. La entrega se obtiene del repositorio
+a partir del paquete versionado.
 
 [restore_gold_release.py](../restore_gold_release.py) verifica y restaura la
 entrega fija con Python 3.11 o posterior. Desde la raíz del repositorio se

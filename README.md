@@ -26,10 +26,11 @@ Para desarrollo local, empezar por el README del componente. Ver
 ## Operación en AWS
 
 Para desplegar la versión estable en AWS Academy, usa una copia de `main`
-publicada y su [guía de despliegue por Session Manager](https://github.com/jpospinalo/playas/blob/main/rag/infrastructure/README.md#desplegar-desde-un-bastion).
+publicada y sigue la [guía de despliegue por Session Manager](rag/infrastructure/README.md#desplegar-desde-un-bastion).
 El lanzador usa la `vockey` del lab, sin pedir una IP administrativa fija.
-Cada rama tiene su propia configuración. Consulta la guía de [Infraestructura
-RAG](rag/infrastructure/README.md) de tu copia para el despliegue de desarrollo,
-el encendido, el apagado y el respaldo de PostgreSQL.
+Para probar una rama publicada en este repositorio, ejecuta el lanzador desde
+esa rama en un lab separado del despliegue estable. Usa la guía y la
+configuración que trae la rama. La [guía de infraestructura de `main`](rag/infrastructure/README.md)
+también documenta el encendido, el apagado y el respaldo de PostgreSQL.
 La [recuperación de Gold A](data/chroma-releases/README.md) describe el
 paquete, el perfil de embeddings y la verificación de la colección.
