@@ -177,7 +177,7 @@ describe("ConversationSidebar — secuencia entre la salida del panel móvil y l
 		const searchInput = within(searchDialog).getByPlaceholderText(
 			"Buscar conversaciones…",
 		);
-		expect(searchInput).toHaveFocus();
+		await waitFor(() => expect(searchInput).toHaveFocus());
 
 		// Shift+Tab desde el primer elemento enfocable envuelve al último,
 		// sin escaparse del panel (contrato genérico ya cubierto por
@@ -314,8 +314,9 @@ describe("ConversationSidebar — el fondo permanece bloqueado mientras el panel
 			).not.toBeInTheDocument();
 		});
 		expect(backdrop()).not.toBeInTheDocument();
-		expect(document.activeElement).toBe(openButton);
 		expect(openButton.isConnected).toBe(true);
+		// La restauración del foco ocurre en la limpieza del efecto.
+		await waitFor(() => expect(openButton).toHaveFocus());
 	});
 });
 
