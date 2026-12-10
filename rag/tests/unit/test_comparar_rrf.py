@@ -389,8 +389,12 @@ def test_control_bm25_con_el_gold_versionado() -> None:
     preguntas = {c["id"]: c["pregunta"] for c in load_ground_truth_v02()}
     filas = cr.control_bm25(ref, gold, preguntas)
     assert len(filas) == 66
-    empates = [f for f in filas if f["estado"] == "empate"]
-    assert [f["id"] for f in empates] == ["registro-047"]
-    assert not any(f["estado"] == "empate_en_corte" for f in filas)
-    assert empates[0]["posiciones"] == [28, 29]
+    # El orden entre empates de ``np.argsort`` (sin ``kind``) depende de la CPU: en
+    # unas máquinas registro-047 sale intercambiado en 28 ↔ 29 y en otras no. Ambos
+    # resultados son válidos mientras el empate quede fuera del corte de 8.
+    r047 = next(f for f in filas if f["id"] == "registro-047")
+    assert r047["estado"] in {"igual", "empate"}
+    if r047["estado"] == "empate":
+        assert r047["posiciones"] == [28, 29]
+    assert not any(f["estado"] in {"empate_en_corte", "distinto"} for f in filas)
     assert all(f["estado"] == "igual" for f in filas if f["id"] != "registro-047")
