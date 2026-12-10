@@ -2,6 +2,7 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { AssistantBubble } from "@/components/chat/AssistantBubble";
+import { citedIndices } from "@/lib/citations";
 import type { SourceGroup } from "@/lib/types";
 
 const sources: SourceGroup[] = [
@@ -347,4 +348,105 @@ it("muestra enlaces explícitos y automáticos como texto durante las actualizac
 	);
 	expect(prose).toHaveTextContent("Ver documento y https://example.test/fallo");
 	expect(prose?.querySelector("a")).toBeNull();
+});
+
+it("conserva intactas las marcas en código inline, cercado e indentado", () => {
+	const { container } = setup(
+		"Evidencia [Doc01] y ejemplo ``[doc2]``.\n\n" +
+			"~~~text\n[doc3]\n~~~\n\n    [doc4]",
+	);
+
+	expect([...container.querySelectorAll(".rag-prose code")].map((code) => code.textContent)).toEqual([
+		"[doc2]",
+		"[doc3]\n",
+		"[doc4]\n",
+	]);
+	expect(screen.getByRole("button", { name: "Ver fuente 1" })).toBeEnabled();
+	expect(screen.getByRole("button", { name: "1 fragmento citado" })).toBeInTheDocument();
+	expect(screen.queryByRole("button", { name: /Fuente [234] no disponible/ })).not.toBeInTheDocument();
+});
+
+it("avisa solo tras el cierre si se cita un fragmento que sigue ausente", () => {
+	const props = {
+		text: "Evidencia [doc1] y referencia [doc99] [Doc099].",
+		sources: [],
+		messageId: "msg-1",
+		isRated: false,
+		onRate: vi.fn().mockResolvedValue(undefined),
+	};
+	const { rerender } = render(<AssistantBubble {...props} />);
+	expect(screen.queryByText("1 cita sin fuente disponible.")).not.toBeInTheDocument();
+
+	rerender(<AssistantBubble {...props} sources={sources} />);
+	expect(screen.queryByText("1 cita sin fuente disponible.")).not.toBeInTheDocument();
+
+	rerender(<AssistantBubble {...props} sources={sources} assistantVerified queryRoute="in_scope" />);
+	expect(screen.getByText("1 cita sin fuente disponible.")).toBeInTheDocument();
+	expect(screen.getByRole("button", { name: "1 fragmento citado" })).toBeInTheDocument();
+});
+
+it("mantiene como texto los enlaces del modelo con etiquetas de cita", () => {
+	const { container } = setup(
+		"[doc1](#docref-1) [Doc01](https://example.test/) " +
+			"[doc1][referencia]\n\n[referencia]: #docref-1\n\n" +
+			"Un ejemplo \\[doc1] y una entidad &#91;doc1].",
+	);
+
+	expect(container.querySelector(".rag-prose")).toHaveTextContent("Un ejemplo [doc1] y una entidad [doc1].");
+	expect(screen.queryByRole("link")).not.toBeInTheDocument();
+	expect(screen.queryByRole("button", { name: "Ver fuente 1" })).not.toBeInTheDocument();
+	expect(screen.getByRole("button", { name: "1 fragmento consultado" })).toBeInTheDocument();
+});
+
+it("avisa de una cita ausente en una respuesta histórica recargada", () => {
+	render(
+		<AssistantBubble
+			text="Respuesta archivada [doc99]."
+			sources={[]}
+			messageId="archived"
+			isRated={false}
+			assistantVerified={false}
+			onRate={vi.fn()}
+		/>,
+	);
+
+	expect(screen.getByRole("status")).toHaveTextContent("1 cita sin fuente disponible.");
+	expect(screen.getByText("Respuesta histórica sin procedencia registrada.")).toBeInTheDocument();
+});
+
+it.each(["needs_clarification", "out_of_scope", "conversation"] as const)(
+	"omite el aviso de citas en la ruta %s",
+	(queryRoute) => {
+		render(
+			<AssistantBubble
+				text="Respuesta [doc99]."
+				sources={[]}
+				messageId="msg-1"
+				isRated={false}
+				assistantVerified
+				queryRoute={queryRoute}
+				onRate={vi.fn()}
+			/>,
+		);
+		expect(screen.queryByText("1 cita sin fuente disponible.")).not.toBeInTheDocument();
+	},
+);
+
+it("conserva una cita literal junto a una marca escrita con una entidad", () => {
+	const { container } = setup("Ejemplo &#91;doc1] y evidencia [doc1].");
+
+	expect(screen.getAllByRole("button", { name: "Ver fuente 1" })).toHaveLength(1);
+	expect(container.querySelector(".rag-prose")).toHaveTextContent("Ejemplo [doc1] y evidencia 1.");
+});
+
+it.each([9, 1])("reconoce solo la cita literal tras la sangría junto a la entidad doc%i", (entity) => {
+	const text = `Ejemplo &#91;doc${entity}] y evidencia\n   [doc1].`;
+	const { container } = setup(text);
+
+	expect(citedIndices(text)).toEqual(new Set([1]));
+	expect(container.querySelector(".rag-prose")).toHaveTextContent(
+		`Ejemplo [doc${entity}] y evidencia 1.`,
+	);
+	expect(screen.getAllByRole("button", { name: "Ver fuente 1" })).toHaveLength(1);
+	expect(screen.getByRole("button", { name: "1 fragmento citado" })).toBeInTheDocument();
 });

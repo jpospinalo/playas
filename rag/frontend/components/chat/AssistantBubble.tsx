@@ -3,7 +3,6 @@
 import {
 	useState,
 	useEffect,
-	useLayoutEffect,
 	useRef,
 	useMemo,
 	useCallback,
@@ -23,6 +22,7 @@ import { SourcesAccordion } from "@/components/chat/SourcesAccordion";
 import { MessageRatingPopover } from "@/components/chat/MessageRatingPopover";
 import { normativeAttribution } from "@/lib/sourceAttribution";
 import { queryRouteLabel } from "@/lib/queryRoute";
+import { citedIndices, remarkCitationMarkers } from "@/lib/citations";
 
 interface AssistantBubbleProps {
 	text: string;
@@ -54,6 +54,7 @@ const POPOVER_MAX_WIDTH = 380;
 const POPOVER_GAP = 6;
 // Aire mínimo respecto al borde inferior del viewport al recortar verticalmente.
 const POPOVER_VIEWPORT_MARGIN = 8;
+const EMPTY_CITATIONS: ReadonlySet<number> = new Set();
 
 // Etiquetas del popover para jurisprudencia (orden + clave/label).
 const POPOVER_JURIS_META: Array<[string, string]> = [
@@ -89,8 +90,6 @@ const POPOVER_TYPE_BADGE: Record<DocType, { label: string; className: string }> 
  * 3. Ensures blank lines after standalone **Title** lines (lines whose entire
  *    content is bold text) so the title and the following paragraph are separate
  *    <p> elements instead of being merged into one.
- * 4. Converts [docN] citation markers into markdown links with a special href
- *    (#docref-N) that the `components.a` handler intercepts.
  */
 function prepareMarkdown(raw: string): string {
 	let text = raw.replace(/\r\n/g, "\n").replace(/\r/g, "\n");
@@ -100,11 +99,6 @@ function prepareMarkdown(raw: string): string {
 	// Pattern: line is exactly **...** (optionally with trailing spaces/asterisks
 	// as in **Title** *(optional note)*), followed immediately by a non-blank line.
 	text = text.replace(/^(\*\*[^*\n]+\*\*[^\n]*)\n([^\n])/gm, "$1\n\n$2");
-	// [docN] → markdown link intercepted by components.a
-	text = text.replace(
-		/\[doc(\d+)\]/gi,
-		(match, n) => `[${match}](#docref-${n})`,
-	);
 	return text;
 }
 
@@ -120,6 +114,16 @@ export function AssistantBubble({
 	const processedText = useMemo(() => prepareMarkdown(text), [text]);
 	const popoverId = useId();
 	const routeLabel = queryRouteLabel(queryRoute);
+	// El historial tiene un estado verificado o histórico. El turno provisional
+	// aún no tiene este campo, incluso si ya recibió el evento de fuentes.
+	const canShowMissingCitations =
+		assistantVerified !== undefined &&
+		(queryRoute === undefined || queryRoute === "in_scope");
+	const needsCitationIndices = sources.length > 0 || canShowMissingCitations;
+	const citationIndices = useMemo(
+		() => needsCitationIndices ? citedIndices(processedText) : EMPTY_CITATIONS,
+		[needsCitationIndices, processedText],
+	);
 
 	// Mapa global: índice de fragmento ([docN] → N) → fragmento + grupo padre.
 	const fragmentLookup = useMemo(() => {
@@ -137,7 +141,6 @@ export function AssistantBubble({
 
 	const [popover, setPopoverState] = useState<PopoverState | null>(null);
 	const [ratingPopoverOpen, setRatingPopoverOpen] = useState(false);
-	const [citedIndices, setCitedIndices] = useState<ReadonlySet<number>>(() => new Set());
 
 	// Ref-synced copy of popover state so the `components` memo closure can
 	// read the current value without needing popover in its dependency array
@@ -148,23 +151,6 @@ export function AssistantBubble({
 	// Badge que abrió el popover actualmente visible, para devolverle el
 	// foco al cerrar (Escape, click afuera, o alternar a otra cita).
 	const triggerElRef = useRef<HTMLButtonElement | null>(null);
-
-	useLayoutEffect(() => {
-		if (sources.length === 0 || !proseRef.current) return;
-
-		// Count the available citation buttons rendered by Markdown. Literal
-		// markers in code and missing sources do not count as citations here.
-		const buttons = proseRef.current.querySelectorAll<HTMLButtonElement>(
-			"button[data-doc-badge]:enabled",
-		);
-		const indices = new Set(Array.from(buttons, (button) => Number(button.dataset.docBadge)));
-		setCitedIndices((previous) => {
-			if (previous.size === indices.size && [...indices].every((index) => previous.has(index))) {
-				return previous;
-			}
-			return indices;
-		});
-	}, [processedText, sources]);
 
 	const setPopover = useCallback((p: PopoverState | null) => {
 		popoverRef.current = p;
@@ -268,8 +254,8 @@ export function AssistantBubble({
 	// envuelto en `React.memo`, así que cualquier cambio de estado en
 	// `AssistantBubble` (incluido abrir/cerrar `popover`) lo vuelve a
 	// renderizar como
-	// cualquier otro componente hijo no memoizado, y `remarkPlugins=
-	// {[remarkGfm]}` (un array literal nuevo en cada render) impide
+	// cualquier otro componente hijo no memoizado. El array literal
+	// de `remarkPlugins` en cada render impide
 	// además cualquier memoización interna por identidad de props que
 	// pudiera saltarse ese re-render. Verificado empíricamente con la
 	// batería de pruebas existente (incluida la que comprueba que el badge
@@ -286,17 +272,9 @@ export function AssistantBubble({
 				return alt ? <span>{alt}</span> : null;
 			},
 			// Only citation markers are interactive. Model-authored link labels stay visible.
-			a({ href, children }) {
-				const match = href?.match(/^#docref-(\d+)$/);
-				if (
-					!match ||
-					typeof children !== "string" ||
-					children.toLowerCase() !== `[doc${match[1]}]`
-				) {
-					return <span>{children}</span>;
-				}
-
-				const n = parseInt(match[1], 10);
+			a({ node, children }) {
+				const n = node?.properties["data-atlas-citation"];
+				if (typeof n !== "number") return <span>{children}</span>;
 				const hasFragment = fragmentLookup.has(n);
 
 				return (
@@ -364,6 +342,10 @@ export function AssistantBubble({
 		[setPopover, fragmentLookup, popoverId],
 	);
 
+	const missingCitationCount = canShowMissingCitations
+		? [...citationIndices].filter((index) => !fragmentLookup.has(index)).length
+		: 0;
+
 	const active = popover
 		? (fragmentLookup.get(popover.fragmentIndex) ?? null)
 		: null;
@@ -404,7 +386,7 @@ export function AssistantBubble({
 					<p className="mb-2 text-xs font-medium text-muted">{routeLabel}</p>
 				)}
 				<div className="rag-prose relative" ref={proseRef}>
-					<ReactMarkdown remarkPlugins={[remarkGfm]} components={components}>
+					<ReactMarkdown remarkPlugins={[remarkGfm, remarkCitationMarkers]} components={components}>
 						{processedText}
 					</ReactMarkdown>
 
@@ -483,7 +465,14 @@ export function AssistantBubble({
 						</div>
 					)}
 				</div>
-				<SourcesAccordion sources={sources} citedIndices={citedIndices} />
+				{missingCitationCount > 0 && (
+					<p role="status" className="mt-2 text-xs text-muted">
+						{missingCitationCount === 1
+							? "1 cita sin fuente disponible."
+							: `${missingCitationCount} citas sin fuente disponible.`}
+					</p>
+				)}
+				<SourcesAccordion sources={sources} citedIndices={citationIndices} />
 
 				{assistantVerified === false && (
 					<p className="mt-2 text-xs text-muted">Respuesta histórica sin procedencia registrada.</p>
