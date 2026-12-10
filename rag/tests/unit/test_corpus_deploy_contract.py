@@ -506,6 +506,19 @@ printf '%s: digest: %s size: 100\n' "${2##*:}" "$digest"
             self.calls("git")[-1]["args"],
             ["ls-remote", "--exit-code", "https://example.invalid/source.git", "refs/heads/main"],
         )
+        self.env["CORPUS_TEST_BRANCH"] = "admin"
+        result = self.bash(
+            'corpus_release_published_head "$@"',
+            self.repo,
+            "https://example.invalid/source.git",
+            "admin",
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout.strip(), HEAD)
+        self.assertEqual(
+            self.calls("git")[-1]["args"],
+            ["ls-remote", "--exit-code", "https://example.invalid/source.git", "refs/heads/admin"],
+        )
 
     def test_absent_or_invalid_deploy_branch_stops_before_git(self):
         for branches in ((), ("",), ("develop",), ("corpus; echo unexpected",)):

@@ -28,8 +28,8 @@ corpus_release_check_local() {
 corpus_release_published_head() {
   local repo="$1" remote="$2" expected_branch="${3:-}" branch commit published
   case "${expected_branch}" in
-    main|corpus) ;;
-    *) echo "Set DEPLOY_BRANCH explicitly to main or corpus before deployment." >&2; return 1 ;;
+    main|corpus|admin) ;;
+    *) echo "Set DEPLOY_BRANCH explicitly to main, corpus or admin before deployment." >&2; return 1 ;;
   esac
   local selected=(scripts/corpus_release.sh data/restore_gold_release.py
     scripts/deploy_bastion_ec2.sh scripts/private_vector_access.sh scripts/private_vector_access.py

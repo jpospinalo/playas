@@ -17,7 +17,7 @@
 #
 # Uso:
 #   DEPLOY_BRANCH=corpus ./scripts/deploy_bastion_ec2.sh
-#   DEPLOY_BRANCH es obligatorio: main o corpus, según la rama local.
+#   DEPLOY_BRANCH es obligatorio: main, corpus o admin, según la rama local.
 #
 # Variables opcionales:
 #   KEY_FILE   Ruta al .pem (default: ~/vockey.pem)
@@ -72,7 +72,7 @@ command -v session-manager-plugin >/dev/null 2>&1 || fail "Instala el complement
 # Both checks precede the first AWS operation. Ignored local credentials do
 # not select code; only a clean, published commit of the selected branch can be deployed.
 DEPLOY_COMMIT="$(corpus_release_published_head "${REPO_DIR}" "${REPO_URL}" "${DEPLOY_BRANCH}")" \
-  || fail "Define DEPLOY_BRANCH como main o corpus y usa una copia local limpia y publicada de esa rama."
+  || fail "Define DEPLOY_BRANCH como main, corpus o admin y usa una copia local limpia y publicada de esa rama."
 corpus_release_check_local "${REPO_DIR}" || fail "El respaldo Gold fijado no pasó la comprobación local."
 if [[ "${BOOTSTRAP_ONLY}" == "0" && ! -s "${REPO_DIR}/data/seed_users.sql" ]]; then
   fail "Falta la semilla versionada de las cuentas de prueba."
