@@ -156,15 +156,6 @@ OLLAMA_EMBEDDING_MODEL: str = cast(
     str,
     _env("OLLAMA_EMBEDDING_MODEL", "OLLAMA_EMBED_MODEL", default="embeddinggemma:latest"),
 )
-# Reranker opcional (OllamaReranker en core/retriever.py; no usado en el flujo
-# principal). Sin valor por defecto — igual que retriever.py hoy, que exige
-# ambas variables explícitamente y falla si faltan; un default aquí
-# habilitaría en silencio un reranker que nadie configuró. OLLAMA_RERANK_MODEL
-# es el nombre realmente usado por retriever.py; OLLAMA_RERANKER_MODEL se
-# conserva como alias secundario por compatibilidad con configuraciones
-# existentes.
-OLLAMA_RERANK_BASE_URL: str | None = _env("OLLAMA_RERANK_BASE_URL")
-OLLAMA_RERANK_MODEL: str | None = _env("OLLAMA_RERANK_MODEL", "OLLAMA_RERANKER_MODEL")
 
 # ── Gemini ─────────────────────────────────────────────────────────────────
 GEMINI_MODEL: str = os.getenv("GEMINI_MODEL", "gemini-3.1-flash-lite")

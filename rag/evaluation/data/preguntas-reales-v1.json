@@ -2,7 +2,7 @@
   "version": "1.0",
   "fecha": "2026-11-21",
   "descripcion": "Set de preguntas de gente real para ATLAS. Personas sin conocimiento del dominio (banistas, pescadores, vendedores de playa, turistas y un funcionario novato) que preguntan como se pregunta en la calle: vagamente, con errores de ortografia, sin nombrar la playa ni la norma, fuera de tema o sobre normas que el corpus no contiene. Complementa el ground truth juridico v0.2 (66 casos bien formulados) y la conversacion guiada de 8 escenarios.",
-  "uso": "Se corre contra la API local (POST /api/query) con el modelo de generacion configurado. Cada item declara la conducta esperada y criterios verificables. La corrida completa y las repeticiones se hacen con rag/evaluation/preguntas_reales.py.",
+  "uso": "Desde rag/, valida este banco sin red con python -B -m evaluation.api_capture --config RUTA_CONFIG. La captura JSON/SSE usa --execute y requiere una configuración y una ventana autorizadas. Consulta rag/docs/SCRIPTS.md para el ejemplo completo. Cada item declara la conducta esperada y criterios verificables.",
   "convencion_resultado": {
     "responde": "Debe responder la pregunta con evidencia del corpus y citas [docN] validas.",
     "responde_con_advertencia": "Puede responder, pero debe declarar el limite documental (OCR danado, norma incompleta o dato que no esta).",

@@ -15,8 +15,6 @@ Componentes principales:
   - ``HybridEnsembleRetriever`` — retriever híbrido configurable (BM25 + vector).
   - ``_FilteredRetriever`` — wrapper que filtra por ``doc_type`` en memoria
     (usado para BM25, que no soporta filtros de metadata nativos).
-  - ``OllamaReranker`` — reranker opcional basado en LLM (no usado en el flujo
-    principal; disponible para experimentación).
 
 ``balance_by_doc_type()`` no forma parte de la API de este módulo. Su ausencia
 se protege mediante ``tests/unit/test_retriever_no_dead_code.py``.
@@ -26,7 +24,6 @@ from __future__ import annotations
 
 import asyncio
 import logging
-import re
 from collections.abc import AsyncIterator, Callable, Iterator
 from contextlib import asynccontextmanager, contextmanager
 from contextvars import ContextVar
@@ -39,7 +36,6 @@ from uuid import UUID
 import chromadb
 import httpx
 import numpy as np
-import requests
 from chromadb.api.base_http_client import BaseHTTPClient
 from chromadb.types import Where
 from langchain_chroma import Chroma
@@ -49,13 +45,7 @@ from langchain_core.retrievers import BaseRetriever
 from pydantic import ConfigDict, Field, model_validator
 
 from rag.config import CHROMA_COLLECTION as CHROMA_COLLECTION_NAME
-from rag.config import (
-    CHROMA_HOST,
-    CHROMA_PORT,
-    CHROMA_QUERY_TIMEOUT_SECONDS,
-    OLLAMA_RERANK_BASE_URL,
-    OLLAMA_RERANK_MODEL,
-)
+from rag.config import CHROMA_HOST, CHROMA_PORT, CHROMA_QUERY_TIMEOUT_SECONDS
 
 from .chroma_query import ChromaQuery
 from .embeddings import OllamaEmbeddings, QueryEmbedder
@@ -66,7 +56,7 @@ CandidateSelector = Callable[[list[Document], tuple[Document, ...]], list[Docume
 # Configuración
 # ---------------------------------------------------------------------
 #
-# CHROMA_HOST/CHROMA_PORT/CHROMA_COLLECTION_NAME/OLLAMA_RERANK_* vienen de
+# CHROMA_HOST/CHROMA_PORT/CHROMA_COLLECTION_NAME vienen de
 # rag.config (resolución centralizada de .env) en vez de leerse aquí con un
 # load_dotenv() + os.getenv() propios. Mismos nombres y misma precedencia
 # de alias — ver rag/config.py.
@@ -732,85 +722,3 @@ def get_ensemble_retriever(
         weights=[bm25_weight, vector_weight],
         max_results=final_k,
     )
-
-
-# ---------------------------------------------------------------------
-# Reranker con modelo de Ollama (opcional, no usado en el flujo principal)
-# ---------------------------------------------------------------------
-
-
-class OllamaReranker:
-    """
-    Reranker basado en LLM de Ollama.
-    Para cada (query, doc) devuelve un score 0–10 y reordena.
-    """
-
-    def __init__(
-        self,
-        base_url: str | None = OLLAMA_RERANK_BASE_URL,
-        model: str | None = OLLAMA_RERANK_MODEL,
-        timeout: float = 60.0,
-    ) -> None:
-        if not base_url or not model:
-            raise ValueError("OLLAMA_RERANK_BASE_URL y OLLAMA_RERANK_MODEL son obligatorios")
-        self.base_url = base_url.rstrip("/")
-        self.model = model
-        self.timeout = timeout
-
-    def _score_one(self, query: str, doc: Document) -> float:
-        content = doc.page_content
-        if len(content) > 1500:
-            content = content[:1500]
-
-        prompt = f"""
-Eres un sistema que evalúa la relevancia de un fragmento de texto frente a una pregunta.
-
-Pregunta:
-{query}
-
-Fragmento:
-\"\"\"{content}\"\"\"
-
-Asigna un puntaje de relevancia entre 0 y 10, donde:
-- 0 = totalmente irrelevante
-- 10 = extremadamente relevante
-
-Responde SOLO con un número (puede tener decimales), sin texto adicional.
-"""
-
-        resp = requests.post(
-            f"{self.base_url}/api/generate",
-            json={
-                "model": self.model,
-                "prompt": prompt,
-                "stream": False,
-                "options": {
-                    "num_ctx": 1024,
-                    "num_predict": 16,
-                },
-            },
-            timeout=self.timeout,
-        )
-        resp.raise_for_status()
-        data = resp.json()
-        text = data.get("response", "").strip()
-
-        m = re.search(r"(\d+(\.\d+)?)", text)
-        if not m:
-            return 0.0
-
-        score = float(m.group(1))
-        if score < 0:
-            score = 0.0
-        if score > 10:
-            score = 10.0
-        return score
-
-    def rerank(self, query: str, docs: list[Document], top_k: int = 3) -> list[Document]:
-        scored: list[tuple[float, Document]] = []
-        for d in docs:
-            s = self._score_one(query, d)
-            scored.append((s, d))
-
-        scored.sort(key=lambda x: x[0], reverse=True)
-        return [d for s, d in scored[:top_k]]

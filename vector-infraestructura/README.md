@@ -7,9 +7,14 @@ Infraestructura Terraform para las instancias EC2 que soportan el sistema RAG:
 
 Cada instancia recibe una **Elastic IP estática** que no cambia entre reinicios.
 Las APIs usan sus **IP privadas**: 8000 y 11434 admiten únicamente el grupo
-del bastion y el grupo de acceso añadido a la tarea backend de ECS. SSH a
-estos servidores se permite desde el bastion. Conservar una EIP no abre
-por sí solo esos puertos.
+del bastion y el grupo de acceso añadido a la tarea backend de ECS.
+
+- **Bastion:** en Academy, usa **Session Manager** con el perfil existente de
+  `LabRole` cuando la instancia figure como administrada.
+- **Ollama y Chroma:** en la consola EC2, usa **EC2 Instance Connect** con el
+  usuario `ubuntu`. Las AMI personalizadas deben incluir EC2 Instance Connect.
+  Ambos grupos admiten TCP 22 desde la lista regional administrada por AWS y
+  conservan el acceso SSH desde el bastion.
 
 ---
 

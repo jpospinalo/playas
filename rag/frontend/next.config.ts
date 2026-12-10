@@ -21,8 +21,8 @@ const nextConfig: NextConfig = {
 				: "connect-src 'self'";
 		const policy = [
 			"default-src 'self'",
-			"script-src 'self'",
-			"style-src 'self'",
+			"script-src 'self' 'unsafe-inline'",
+			"style-src 'self' 'unsafe-inline'",
 			connectSrc,
 			"img-src 'self' data:",
 			"font-src 'self'",
@@ -36,7 +36,7 @@ const nextConfig: NextConfig = {
 			{
 				source: "/:path*",
 				headers: [
-					{ key: "Content-Security-Policy-Report-Only", value: policy },
+					{ key: "Content-Security-Policy", value: policy },
 					{ key: "X-Content-Type-Options", value: "nosniff" },
 					{ key: "X-Frame-Options", value: "DENY" },
 					{ key: "Referrer-Policy", value: "same-origin" },

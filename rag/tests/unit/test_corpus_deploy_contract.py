@@ -74,7 +74,8 @@ elif command[:2] == ['rev-parse', 'HEAD']:
     print(os.environ['CORPUS_TEST_HEAD'])
 elif command[:2] == ['ls-remote', '--exit-code']:
     if os.environ.get('CORPUS_TEST_REMOTE_ERROR'): raise SystemExit(128)
-    print(os.environ['CORPUS_TEST_REMOTE_HEAD'] + '\\trefs/heads/corpus')
+    ref = os.environ.get('CORPUS_TEST_REMOTE_REF', command[-1])
+    print(os.environ['CORPUS_TEST_REMOTE_HEAD'] + '\\t' + ref)
 else:
     raise SystemExit('unexpected git arguments: ' + repr(command))
 """,
@@ -180,12 +181,18 @@ raise SystemExit(int(os.environ.get('CORPUS_TEST_PYTHON_RC', '0')))
             "docker/Dockerfile.backend",
             "backend/pyproject.toml",
             "backend/rag/__init__.py",
+            "backend/rag/api/main.py",
         ):
             path = self.repo / "rag" / rel
             path.parent.mkdir(parents=True, exist_ok=True)
             path.touch()
+        backend = self.repo / "rag/backend/rag"
+        for path in backend.rglob("*"):
+            path.chmod(0o700 if path.is_dir() else 0o600)
+        backend.chmod(0o700)
         release = self.repo / "data/chroma-releases" / PACKAGE
         release.mkdir(parents=True)
+        (self.repo / "data/seed_users.sql").write_text("SELECT 'synthetic seed';\n")
         sealed = b'{"synthetic":true}\n'
         (release / "PROCEDENCIA_GOLD_A.json").write_bytes(provenance)
         (release / "manifest.json").write_text(
@@ -229,14 +236,64 @@ esac
         )
         self.executable(
             self.bin / "docker",
-            '#!/bin/sh\nprintf "%s\n" "$1" >> "$CORPUS_CONTRACT_LOG.docker"\n'
-            'if [ "$1" = login ]; then cat >/dev/null; fi\n',
+            r"""#!/bin/sh
+set -eu
+printf '%s\n' "$1" >> "$CORPUS_CONTRACT_LOG.docker"
+case "$1" in
+  login) cat >/dev/null ;;
+  build)
+    for context; do :; done
+    if [ "$context" = "$CORPUS_TEST_RAG" ]; then
+      test ! -f "$context/backend/rag/seed_users.sql"
+    else
+      cmp -s "$context/backend/rag/seed_users.sql" "$CORPUS_TEST_SEED"
+      "$CORPUS_TEST_PYTHON_EXECUTABLE" -I -S -B - "$context" <<'PYMODE'
+from pathlib import Path
+import stat
+import sys
+
+context = Path(sys.argv[1])
+package = context / "backend/rag"
+for path, expected in (
+    (context, 0o700), (package, 0o755), (package / "api", 0o755),
+    (package / "__init__.py", 0o644), (package / "api/main.py", 0o644),
+    (package / "seed_users.sql", 0o444), (package / "PROCEDENCIA_GOLD_A.json", 0o444),
+):
+    assert stat.S_IMODE(path.stat().st_mode) == expected, f"Modo inesperado: {path.name}"
+PYMODE
+    fi
+    ;;
+  run)
+    test "$#" -eq 10
+    test "$2 $3 $4 $5 $6 $7" = "--rm --pull=never --network=none --read-only --entrypoint python"
+    test "$8" = "$CORPUS_TEST_BACKEND_IMAGE"
+    test "$9" = "-Bc"
+    test "${10}" = "import os; assert os.geteuid() != 0; import rag.api.main"
+    exit "${CORPUS_TEST_IMPORT_EXIT:-0}"
+    ;;
+  push) ;;
+  *) exit 97 ;;
+esac
+""",
         )
+        self.env["CORPUS_TEST_RAG"] = str(self.repo / "rag")
+        self.env["CORPUS_TEST_SEED"] = str(self.repo / "data/seed_users.sql")
+        self.env["CORPUS_TEST_PYTHON_EXECUTABLE"] = sys.executable
+        self.env["CORPUS_TEST_BACKEND_IMAGE"] = "fixture.invalid/backend:latest"
         return script
 
     def run_image_packager(self, script, *args):
         return subprocess.run(
-            ["/bin/bash", "--noprofile", "--norc", str(script), *args],
+            [
+                "/bin/bash",
+                "--noprofile",
+                "--norc",
+                "-c",
+                'umask 077; exec /bin/bash --noprofile --norc "$@"',
+                "image-packager",
+                str(script),
+                *args,
+            ],
             env=self.env,
             check=False,
             text=True,
@@ -249,7 +306,7 @@ esac
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(
             self.log.with_suffix(".jsonl.docker").read_text().splitlines(),
-            ["login", "build", "build", "push", "push"],
+            ["login", "build", "run", "build", "push", "push"],
         )
 
     def test_managed_image_packager_publishes_frontend_first_and_records_both_digests(self):
@@ -268,7 +325,7 @@ esac
             """#!/bin/bash
 case "$1" in
   login) cat >/dev/null; exit ;;
-  build) exit ;;
+  build|run) exit ;;
   push) printf '%s\n' "$2" >> "$PUSH_LOG" ;;
   *) exit 97 ;;
 esac
@@ -321,6 +378,15 @@ printf '%s: digest: %s size: 100\n' "${2##*:}" "$digest"
                     },
                 )
 
+    def test_image_packager_does_not_publish_if_backend_import_fails(self):
+        self.env["CORPUS_TEST_IMPORT_EXIT"] = "23"
+        result = self.run_image_packager(self.image_fixture())
+        self.assertEqual(result.returncode, 23, result.stderr)
+        self.assertEqual(
+            self.log.with_suffix(".jsonl.docker").read_text().splitlines(),
+            ["login", "build", "run"],
+        )
+
     def test_image_packager_rejects_altered_gold_before_cloud_or_docker(self):
         result = self.run_image_packager(self.image_fixture(b'{"synthetic":true}\r\n'))
 
@@ -343,10 +409,10 @@ printf '%s: digest: %s size: 100\n' "${2##*:}" "$digest"
 
     def test_sourcing_is_inert_and_defaults_are_one_release(self):
         result = self.bash(
-            'printf "%s|%s|%s|%s" "$CORPUS_RELEASE_BRANCH" "$CORPUS_RELEASE_PACKAGE" "$CORPUS_RELEASE_COLLECTION" "$CORPUS_RELEASE_MODEL"'
+            'printf "%s|%s|%s" "$CORPUS_RELEASE_PACKAGE" "$CORPUS_RELEASE_COLLECTION" "$CORPUS_RELEASE_MODEL"'
         )
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(result.stdout, "|".join(("corpus", PACKAGE, COLLECTION, MODEL)))
+        self.assertEqual(result.stdout, "|".join((PACKAGE, COLLECTION, MODEL)))
         self.assertEqual(self.calls(), [])
 
     def test_check_uses_fixed_package_and_cannot_fall_back_to_newest_legacy(self):
@@ -400,9 +466,12 @@ printf '%s: digest: %s size: 100\n' "${2##*:}" "$digest"
         failed = self.bash('corpus_release_restore "$@"', *arguments)
         self.assertEqual(failed.returncode, 17)
 
-    def test_published_corpus_head_and_selected_inputs_are_explicit(self):
+    def test_published_head_and_selected_inputs_are_explicit(self):
         result = self.bash(
-            'corpus_release_published_head "$@"', self.repo, "https://example.invalid/source.git"
+            'corpus_release_published_head "$@"',
+            self.repo,
+            "https://example.invalid/source.git",
+            "corpus",
         )
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(result.stdout.strip(), HEAD)
@@ -424,14 +493,42 @@ printf '%s: digest: %s size: 100\n' "${2##*:}" "$digest"
             calls[-1],
             ["ls-remote", "--exit-code", "https://example.invalid/source.git", "refs/heads/corpus"],
         )
+        self.env["CORPUS_TEST_BRANCH"] = "main"
+        result = self.bash(
+            'corpus_release_published_head "$@"',
+            self.repo,
+            "https://example.invalid/source.git",
+            "main",
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout.strip(), HEAD)
+        self.assertEqual(
+            self.calls("git")[-1]["args"],
+            ["ls-remote", "--exit-code", "https://example.invalid/source.git", "refs/heads/main"],
+        )
+
+    def test_absent_or_invalid_deploy_branch_stops_before_git(self):
+        for branches in ((), ("",), ("develop",), ("corpus; echo unexpected",)):
+            with self.subTest(branches=branches):
+                result = self.bash(
+                    'corpus_release_published_head "$@"',
+                    self.repo,
+                    "https://example.invalid/source.git",
+                    *branches,
+                )
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn("DEPLOY_BRANCH", result.stderr)
+                self.assertEqual(self.calls(), [])
 
     def test_unpublished_dirty_untracked_or_wrong_branch_stops(self):
         for key, value in (
             ("CORPUS_TEST_BRANCH", "main"),
+            ("CORPUS_TEST_BRANCH", ""),
             ("CORPUS_TEST_DIRTY", "1"),
             ("CORPUS_TEST_STAGED", "1"),
             ("CORPUS_TEST_UNTRACKED", "1"),
             ("CORPUS_TEST_REMOTE_HEAD", "b" * 40),
+            ("CORPUS_TEST_REMOTE_REF", "refs/heads/main"),
             ("CORPUS_TEST_REMOTE_ERROR", "1"),
         ):
             with self.subTest(key=key):
@@ -442,6 +539,7 @@ printf '%s: digest: %s size: 100\n' "${2##*:}" "$digest"
                         'corpus_release_published_head "$@"',
                         self.repo,
                         "https://example.invalid/source.git",
+                        "corpus",
                     )
                     self.assertNotEqual(result.returncode, 0)
                 finally:
@@ -592,6 +690,44 @@ printf '%s: digest: %s size: 100\n' "${2##*:}" "$digest"
                 self.assertEqual(packed.stdout, "")
         self.assertEqual(self.calls(), [])
 
+    def test_academy_lab_role_requires_the_declared_account_through_transport(self):
+        local = self.work / "terraform.tfvars"
+        remote = self.work / "remote.tfvars"
+        profile = ECS_REFERENCE_FIXTURE.replace("AtlasExecution", "LabRole")
+        academy = 'academy_lab_account_id = "123456789012"\n'
+        local.write_text(profile + academy)
+
+        packed = self.ecs_secret_refs("pack", local)
+        self.assertEqual(packed.returncode, 0, packed.stderr)
+        account, payload = packed.stdout.split()
+        self.assertEqual(account, "123456789012")
+        installed = self.ecs_secret_refs("install", remote, ECS_REFERENCES_B64=payload)
+        self.assertEqual(installed.returncode, 0, installed.stderr)
+        self.assertIn(academy, remote.read_text())
+        self.assertEqual(self.ecs_secret_refs("check", remote).stdout.strip(), account)
+
+        for invalid in (
+            profile,
+            profile + academy.replace("123456789012", "999999999999"),
+            profile + "academy_lab_account_id = true\n",
+            profile.replace("role/LabRole", "role/path/LabRole") + academy,
+            profile.replace("LabRole", "AtlasExecution") + academy,
+            profile.replace("123456789012:secret:atlas/jwt", "999999999999:secret:atlas/jwt")
+            + academy,
+        ):
+            with self.subTest(profile=invalid):
+                local.write_text(invalid)
+                self.assertNotEqual(self.ecs_secret_refs("pack", local).returncode, 0)
+
+        local.write_text(profile)
+        override = self.ecs_secret_refs("pack", local, TF_VAR_academy_lab_account_id="123456789012")
+        self.assertNotEqual(override.returncode, 0)
+        unscoped_payload = base64.b64encode(profile.encode()).decode()
+        unscoped = self.work / "unscoped.tfvars"
+        result = self.ecs_secret_refs("install", unscoped, ECS_REFERENCES_B64=unscoped_payload)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertFalse(unscoped.exists())
+
     def test_ecs_reference_profile_rejects_invalid_inputs_without_disclosure(self):
         path = self.work / "terraform.tfvars"
         profile = ECS_REFERENCE_FIXTURE
@@ -674,7 +810,13 @@ printf '%s: digest: %s size: 100\n' "${2##*:}" "$digest"
     def test_bastion_checks_before_aws_and_clones_the_published_commit(self):
         source = (ROOT / "scripts/deploy_bastion_ec2.sh").read_text()
         first_aws = source.index("aws ec2 describe-vpcs")
-        self.assertLess(source.index('corpus_release_published_head "${REPO_DIR}"'), first_aws)
+        self.assertLess(
+            source.index(
+                'corpus_release_published_head "${REPO_DIR}" "${REPO_URL}" "${DEPLOY_BRANCH}"'
+            ),
+            first_aws,
+        )
+        self.assertIn("DEPLOY_BRANCH='${DEPLOY_BRANCH}'", source)
         self.assertLess(source.index('corpus_release_check_local "${REPO_DIR}"'), first_aws)
         self.assertLess(
             source.index('ecs_secret_refs.py" pack'),
@@ -683,7 +825,7 @@ printf '%s: digest: %s size: 100\n' "${2##*:}" "$digest"
         fresh_end = source.index("\nFRESH_BASTION_CHECK", source.index("<<'FRESH_BASTION_CHECK'"))
         self.assertLess(fresh_end, source.index("ECS_REFERENCES_B64='${ECS_REFERENCES_B64}'"))
         self.assertNotIn("~/seed_data/seed_users.sql", source)
-        self.assertIn("SEED_NEW_DATABASE=", source)
+        self.assertNotIn("SEED_NEW_DATABASE", source)
         remote = source.split("<<'REMOTE_SCRIPT'\n", 1)[1].split("\nREMOTE_SCRIPT", 1)[0]
         self.assertLess(
             remote.index('if [[ -e "${HOME}/playas" || -L "${HOME}/playas" ]]'),
@@ -704,7 +846,7 @@ printf '%s: digest: %s size: 100\n' "${2##*:}" "$digest"
             remote.index("La cuenta del bastion no coincide"),
             remote.index("vector-infraestructura/scripts/deploy.sh"),
         )
-        self.assertIn('git clone --branch corpus --single-branch "${REPO_URL}"', source)
+        self.assertIn('git clone --branch "${DEPLOY_BRANCH}" --single-branch "${REPO_URL}"', remote)
         self.assertIn('git checkout --detach "${DEPLOY_COMMIT}"', source)
         self.assertIn("git rev-parse HEAD", source)
         self.assertRegex(source, r"DEPLOY_COMMIT=.*DEPLOY_COMMIT")
@@ -712,59 +854,59 @@ printf '%s: digest: %s size: 100\n' "${2##*:}" "$digest"
         self.assertNotIn("LATEST_EXPORT", source)
         self.assertNotIn("import_to_chromadb.py", source)
 
-    def test_seed_requires_opt_in_and_confirmed_execution(self):
+    def test_seed_always_runs_and_requires_confirmed_execution(self):
         source = (ROOT / "rag/infrastructure/scripts/deploy.sh").read_text()
-        seed = source.split("# ── 5. Semilla explícita", 1)[1].split("# ── 6. Resumen", 1)[0]
-        seed = seed.split("\n", 1)[1]
-        root = self.work / "seed-fixture"
-        (root / "data").mkdir(parents=True)
-        (root / "data/seed_users.sql").write_text("SELECT 'synthetic seed';\n")
-        mocks = r"""
+        self.assertNotIn("SEED_NEW_DATABASE", source)
+        seed_anchor = "# ── 5. Cargar las cuentas de prueba faltantes"
+        self.assertLess(source.index("aws ecs wait services-stable"), source.index(seed_anchor))
+        seed = source.split(seed_anchor, 1)[1].split("# ── 6. Resumen", 1)[0].split("\n", 1)[1]
+        mocks = """
 set -euo pipefail
-warn() { printf '%s\n' "$*" >&2; }
-ok() { printf '%s\n' "$*"; }
+warn() { printf '%s\\n' "$*" >&2; }
+ok() { printf '%s\\n' "$*"; }
 aws() {
     case "$*" in
-        "ecs list-tasks "*) printf '%s\n' synthetic-task ;;
+        "ecs list-tasks "*) printf '%s\\n' "$SEED_TASK" ;;
         "ecs execute-command "*)
             for command; do :; done
-            encoded=${command#*echo }
-            encoded=${encoded%% *}
-            printf '%s' "$encoded" | base64 --decode > "$REPO_DIR/received.sql"
-            printf '%s\r\n' "$SEED_REPLY"
+            [[ "$*" == *"--container backend --interactive"* ]] || return 97
+            [[ "$command" == "sh -c 'cd /app && exec python -B -m rag.api.seed_users'" ]] || return 97
+            printf 'intento\\n' > "$SEED_CALL"
+            printf '%s\\r\\n' "$SEED_REPLY"
+            return "$SEED_EXIT"
             ;;
         *) return 97 ;;
     esac
 }
 """
-        for enabled, reply, rc in (
-            ("0", "unused", 0),
-            ("1", "ATLAS_SEED_INITIALIZED", 0),
-            ("1", "unconfirmed", 1),
+        for task, reply, exit_code, expected in (
+            ("synthetic-task", "ATLAS_TEST_USERS_READY", "0", 0),
+            ("synthetic-task", "unconfirmed", "0", 1),
+            ("synthetic-task", "ATLAS_TEST_USERS_READY", "1", 1),
+            ("None", "", "0", 1),
         ):
-            with self.subTest(enabled=enabled, reply=reply):
+            with self.subTest(task=task, reply=reply, exit_code=exit_code):
+                marker = self.work / "seed-call"
+                marker.unlink(missing_ok=True)
                 result = subprocess.run(
                     ["/bin/bash", "--noprofile", "--norc", "-s"],
                     input=mocks + seed,
                     env={
                         **self.env,
-                        "REPO_DIR": str(root),
                         "REGION": "test-region",
                         "CLUSTER": "synthetic",
-                        "SEED_NEW_DATABASE": enabled,
+                        "SEED_TASK": task,
                         "SEED_REPLY": reply,
+                        "SEED_EXIT": exit_code,
+                        "SEED_CALL": str(marker),
                     },
                     text=True,
                     capture_output=True,
                     check=False,
+                    timeout=15,
                 )
-                self.assertEqual(result.returncode, rc, result.stderr)
-                self.assertEqual((root / "received.sql").exists(), enabled == "1", result.stderr)
-        sql = (root / "received.sql").read_text()
-        self.assertLess(sql.index("LOCK TABLE users"), sql.index("synthetic seed"))
-        self.assertLess(sql.index("RAISE EXCEPTION"), sql.index("synthetic seed"))
-        self.assertLess(sql.index("synthetic seed"), sql.index("COMMIT;"))
-        self.assertLess(sql.index("COMMIT;"), sql.index("ATLAS_SEED_INITIALIZED"))
+                self.assertEqual(result.returncode, expected, result.stderr)
+                self.assertEqual(marker.exists(), task != "None")
 
     def test_bastion_alb_check_survives_an_ecs_stdin_consumer(self):
         source = (ROOT / "scripts/deploy_bastion_ec2.sh").read_text()
@@ -917,89 +1059,91 @@ sleep() { SECONDS=$((SECONDS + 600)); }
                 self.assertFalse(self.forbidden.exists())
                 self.assertEqual(self.calls(), [])
 
-    def test_bastion_requires_admin_source_and_trusted_host_before_secrets(self):
+    def test_bastion_uses_session_manager_with_trusted_host_before_secrets(self):
         source = (ROOT / "scripts/deploy_bastion_ec2.sh").read_text()
         first_aws = source.index("aws ec2 describe-vpcs")
-        self.assertLess(source.index("admin-cidr"), first_aws)
-        self.assertNotIn("--cidr 0.0.0.0/0", source)
-        self.assertIn("describe-security-group-rules", source)
+        self.assertLess(source.index("command -v session-manager-plugin"), first_aws)
+        for forbidden in (
+            "ADMIN_SSH_CIDR",
+            "PublicIpAddress",
+            "authorize-security-group-ingress",
+            "revoke-security-group-ingress",
+            "StrictHostKeyChecking=accept-new",
+        ):
+            self.assertNotIn(forbidden, source)
         self.assertIn("KNOWN_HOSTS_FILE", source)
         self.assertIn("StrictHostKeyChecking=yes", source)
         self.assertIn("UpdateHostKeys=no", source)
-        self.assertNotIn("StrictHostKeyChecking=accept-new", source)
+        self.assertIn("ssm start-session", source)
+        self.assertIn("--target %h --document-name AWS-StartSSHSession", source)
+        self.assertIn('"${SSH_USER}@${INSTANCE_ID}"', source)
         pin = source.index("host-key")
         self.assertLess(pin, source.index("for i in $(seq"))
         self.assertLess(pin, source.index("ECS_REFERENCES_B64='${ECS_REFERENCES_B64}'"))
-        association = source.index("verify_bastion_association || fail")
-        members = source.index("aws ec2 describe-network-interfaces")
-        for mutation in (
-            "aws ec2 create-security-group",
-            "aws ec2 authorize-security-group-ingress",
+        create_group = source.index("aws ec2 create-security-group")
+        self.assertLess(source.index("verify_bastion_association || fail"), create_group)
+        self.assertLess(source.index("aws ec2 describe-network-interfaces"), create_group)
+        self.assertLess(source.index("bastion-ingress"), source.index("aws ec2 run-instances"))
+
+    def test_fresh_bastion_without_admin_ip_stops_before_ssh_until_host_is_accredited(self):
+        scripts = self.repo / "scripts"
+        scripts.mkdir()
+        for name in (
+            "deploy_bastion_ec2.sh",
+            "private_vector_access.sh",
+            "private_vector_access.py",
         ):
-            self.assertLess(association, source.index(mutation))
-            self.assertLess(members, source.index(mutation))
-
-    def test_bastion_policy_characterizes_only_read_only_ssh_rules(self):
-        source = (ROOT / "scripts/deploy_bastion_ec2.sh").read_text()
-        policy = source[source.index("bastion_ssh_policy() {") :].split("\nSSH_POLICY=", 1)[0]
-        prefix = r"""
-REGION=us-east-1
-SG_ID=sg-0123456789abcdef0
-ADMIN_SSH_CIDR=203.0.113.10/32
-aws() {
-  if [[ "$1" == ec2 && "$2" == describe-security-group-rules ]]; then
-    /bin/cat "$POLICY_JSON"
-  else
-    printf '%s\n' "$*" >> "$CORPUS_FORBIDDEN_LOG"
-    return 97
-  fi
-}
-"""
-
-        def rule(rid, **values):
-            return {
-                "SecurityGroupRuleId": rid,
-                "IsEgress": False,
-                "IpProtocol": "tcp",
-                "FromPort": 22,
-                "ToPort": 22,
-                **values,
-            }
-
-        exact = rule("sgr-01", CidrIpv4="203.0.113.10/32")
-        public = rule("sgr-02", CidrIpv4="0.0.0.0/0")
-        cases = (
-            ("empty", [], "missing\n"),
-            ("exact", [exact], "present\n"),
-            ("public", [public], "missing\nsgr-02\n"),
-            ("exact_public", [exact, public], "present\nsgr-02\n"),
-            ("all_protocols", [rule("sgr-03", IpProtocol="-1", CidrIpv4="0.0.0.0/0")], None),
-            (
-                "other_port",
-                [rule("sgr-04", FromPort=8080, ToPort=8080, CidrIpv4="0.0.0.0/0")],
-                None,
-            ),
-            (
-                "group_source",
-                [rule("sgr-05", ReferencedGroupInfo={"GroupId": "sg-12345678"})],
-                None,
-            ),
-            (
-                "egress",
-                [rule("sgr-06", IsEgress=True, IpProtocol="-1", CidrIpv4="0.0.0.0/0")],
-                "missing\n",
-            ),
+            shutil.copyfile(ROOT / "scripts" / name, scripts / name)
+        (scripts / "corpus_release.sh").write_text(
+            "CORPUS_RELEASE_PACKAGE=synthetic\n"
+            'corpus_release_published_head() { printf "%s\\n" "$CORPUS_TEST_HEAD"; }\n'
+            "corpus_release_check_local() { return 0; }\n"
+            "corpus_release_read_openai_key() { echo synthetic-test-only; }\n"
         )
-        path = self.work / "synthetic-policy.json"
-        self.env["POLICY_JSON"] = str(path)
-        for name, rows, expected in cases:
-            with self.subTest(case=name):
-                path.write_text(json.dumps({"SecurityGroupRules": rows}))
-                result = self.bash(prefix + policy + "\nbastion_ssh_policy\n")
-                self.assertEqual(result.returncode == 0, expected is not None, result.stderr)
-                if expected is not None:
-                    self.assertEqual(result.stdout, expected)
-                self.assertFalse(self.forbidden.exists())
+        (self.repo / "rag").mkdir()
+        (self.repo / "rag" / ".env").touch()
+        key_file = self.work / "vockey.pem"
+        key_file.touch()
+        self.env.update(KEY_FILE=str(key_file), BOOTSTRAP_ONLY="1", DEPLOY_BRANCH="main")
+        self.executable(self.bin / "session-manager-plugin", "#!/bin/sh\nexit 0\n")
+        self.executable(
+            self.bin / "aws",
+            f"#!{sys.executable}\n"
+            + """import json, os, sys
+args = sys.argv[1:]
+with open(os.environ["CORPUS_CONTRACT_LOG"],"a") as log:
+    log.write(json.dumps({"program":"aws","args":args})+"\\n")
+command = args[1]
+if command == "describe-vpcs":
+    print("vpc-0123456789abcdef0")
+elif command == "describe-security-groups":
+    print('{"IpPermissions":[]}' if "--group-ids" in args else "None")
+elif command == "describe-instances":
+    print('[{"vpc":"vpc-0123456789abcdef0","groups":["sg-0123456789abcdef0"],"state":"running"}]'
+          if "--instance-ids" in args else "None")
+elif command == "create-security-group":
+    print("sg-0123456789abcdef0")
+elif command == "describe-images":
+    print("ami-0123456789abcdef0")
+elif command == "run-instances":
+    print("i-0123456789abcdef0")
+elif command != "wait":
+    raise SystemExit("Unexpected mutation: " + repr(args))
+""",
+        )
+        result = subprocess.run(
+            ["/bin/bash", str(scripts / "deploy_bastion_ec2.sh")],
+            env=self.env,
+            text=True,
+            capture_output=True,
+            timeout=12,
+            check=False,
+        )
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("i-0123456789abcdef0 preparado", result.stdout)
+        self.assertIn("con KNOWN_HOSTS_FILE", result.stdout)
+        launch = next(row["args"] for row in self.calls("aws") if row["args"][1] == "run-instances")
+        self.assertEqual(launch[launch.index("--key-name") + 1], "vockey")
 
     def test_aws_entrypoints_validate_private_context_before_contact_or_mutation(self):
         vector = (ROOT / "vector-infraestructura/scripts/deploy.sh").read_text()
@@ -1035,6 +1179,8 @@ aws() {
     def test_failed_context_stops_real_preflight_segments_before_cloud_or_http(self):
         infra = self.repo / "rag/infrastructure"
         infra.mkdir(parents=True)
+        (self.repo / "data").mkdir()
+        (self.repo / "data/seed_users.sql").write_text("SELECT 'synthetic seed';\n")
         scripts = self.repo / "scripts"
         scripts.mkdir()
         shutil.copyfile(ROOT / "scripts/ecs_secret_refs.py", scripts / "ecs_secret_refs.py")
@@ -1119,7 +1265,7 @@ private_vector_profile() { printf '%s\n' 'context rejected' >&2; return 42; }
     def test_ecs_applies_only_after_both_digests_are_available(self):
         source = (ROOT / "rag/infrastructure/scripts/deploy.sh").read_text()
         segment = source[source.index("# ── 2. Infraestructura necesaria") :]
-        segment = segment.split("# ── 5. Semilla", 1)[0]
+        segment = segment.split("# ── 5. Cargar las cuentas de prueba faltantes", 1)[0]
         frontend_digest = "sha256:" + "a" * 64
         backend_digest = "sha256:" + "b" * 64
         script_dir = self.work / "scripts"
@@ -1267,23 +1413,53 @@ corpus_release_restore() { printf '%s\n' RESTORE_REACHED; }
         self.assertRegex(app.group(1), r"deployment_minimum_healthy_percent\s*=\s*0")
         self.assertRegex(app.group(1), r"deployment_maximum_percent\s*=\s*100")
 
-    def test_vector_ingress_has_only_bastion_and_backend_sources(self):
+    def test_vector_ingress_limits_console_access_to_ssh(self):
+        infrastructure = ROOT / "vector-infraestructura"
+        bastion = "data.aws_security_group.bastion.id"
+        backend = "aws_security_group.backend_vector_client.id"
+        regional_prefix = "data.aws_ec2_managed_prefix_list.instance_connect.id"
         for filename, port in (("chromadb.tf", 8000), ("ollama.tf", 11434)):
             with self.subTest(filename=filename):
-                source = (ROOT / "vector-infraestructura" / filename).read_text()
+                source = (infrastructure / filename).read_text()
                 ingress = re.findall(r"\bingress\s*\{([^}]+)\}", source)
-                self.assertEqual(len(ingress), 2)
+                origins = []
                 for block in ingress:
                     self.assertNotIn("cidr_blocks", block)
                     self.assertNotIn("ipv6_cidr_blocks", block)
-                    self.assertIn("data.aws_security_group.bastion.id", block)
+                    self.assertNotRegex(block, r"\bself\s*=\s*true")
+                    self.assertRegex(block, r'protocol\s*=\s*"tcp"')
                     from_port = int(re.search(r"from_port\s*=\s*([0-9]+)", block).group(1))
                     to_port = int(re.search(r"to_port\s*=\s*([0-9]+)", block).group(1))
-                    self.assertIn(from_port, (22, port))
                     self.assertEqual(from_port, to_port)
-                    self.assertEqual("backend_vector_client.id" in block, from_port == port)
+                    description = re.search(r'description\s*=\s*"([^"]*)"', block)
+                    ssh_description = (
+                        description.group(1) if from_port == 22 and description else ""
+                    )
+                    sources = re.findall(
+                        r"(security_groups|prefix_list_ids)\s*=\s*\[([^\]]+)\]", block
+                    )
+                    self.assertTrue(sources)
+                    for field, values in sources:
+                        for origin in values.split(","):
+                            origins.append((from_port, field, origin.strip(), ssh_description))
 
-        access = (ROOT / "vector-infraestructura/access.tf").read_text()
+                console_description = "" if filename == "ollama.tf" else "SSH"
+                self.assertCountEqual(
+                    origins,
+                    [
+                        (22, "security_groups", bastion, "SSH"),
+                        (22, "prefix_list_ids", regional_prefix, console_description),
+                        (port, "security_groups", bastion, ""),
+                        (port, "security_groups", backend, ""),
+                    ],
+                )
+
+        access = (infrastructure / "access.tf").read_text()
+        self.assertIn('data "aws_ec2_managed_prefix_list" "instance_connect"', access)
+        self.assertIn(
+            'name = "com.amazonaws.${data.aws_region.current.name}.ec2-instance-connect"',
+            access,
+        )
         self.assertRegex(access, r"ingress\s*=\s*\[\]")
         self.assertRegex(access, r"egress\s*=\s*\[\]")
         self.assertNotIn('data "aws_security_group" "app"', access)

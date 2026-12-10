@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
+from pathlib import Path
 
 from anyio import CancelScope
 from sqlalchemy import Connection, inspect
@@ -93,6 +94,16 @@ def _ensure_assistant_reply_index(connection: Connection) -> None:
 
 async def init_db() -> None:
     from rag.api.models import Base
+
+    url = engine.url
+    database = url.database
+    if (
+        url.get_backend_name() == "sqlite"
+        and database
+        and database != ":memory:"
+        and "uri" not in url.query
+    ):
+        Path(database).parent.mkdir(parents=True, exist_ok=True)
 
     async with engine.begin() as conn:
         if conn.dialect.name == "sqlite":

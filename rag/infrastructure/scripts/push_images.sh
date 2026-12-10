@@ -23,8 +23,11 @@ cp "${RAG_DIR}/.dockerignore" "${RAG_DIR}/pyproject.toml" "${RAG_DIR}/uv.lock" "
 cp "${RAG_DIR}/docker/Dockerfile.backend" "${BACKEND_CONTEXT}/Dockerfile"
 cp "${RAG_DIR}/backend/pyproject.toml" "${BACKEND_CONTEXT}/backend/"
 cp -R "${RAG_DIR}/backend/rag" "${BACKEND_CONTEXT}/backend/"
+# Docker copia estos modos al runtime; appuser debe poder leer el paquete.
+chmod -R go=rX "${BACKEND_CONTEXT}/backend/rag"
 PACKAGED_PROVENANCE="${BACKEND_CONTEXT}/backend/rag/PROCEDENCIA_GOLD_A.json"
 install -m 0444 "${GOLD_PACKAGE}/PROCEDENCIA_GOLD_A.json" "${PACKAGED_PROVENANCE}"
+install -m 0444 "${REPO_DIR}/data/seed_users.sql" "${BACKEND_CONTEXT}/backend/rag/seed_users.sql"
 
 # Cotejar los bytes del contexto Docker con el manifiesto verificado.
 PYTHON="$(corpus_release_python "${REPO_DIR}")"
@@ -65,6 +68,10 @@ echo "▶ Construyendo backend → ${BACKEND_REPO}:${TAG}"
 docker build \
   -t "${BACKEND_REPO}:${TAG}" \
   "${BACKEND_CONTEXT}"
+
+echo "▶ Verificando la importación del backend con el usuario de la imagen"
+docker run --rm --pull=never --network=none --read-only --entrypoint python \
+  "${BACKEND_REPO}:${TAG}" -Bc 'import os; assert os.geteuid() != 0; import rag.api.main'
 
 echo "▶ Construyendo frontend → ${FRONTEND_REPO}:${TAG}"
 # NEXT_PUBLIC_API_URL se inyecta en build-time (Next.js la inlinea en el bundle

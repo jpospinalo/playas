@@ -64,6 +64,7 @@ def aws(region: str, service: str, operation: str, *arguments: str) -> dict:
         ("ec2", "describe-vpcs"),
         ("ec2", "describe-instances"),
         ("ec2", "describe-security-groups"),
+        ("ec2", "describe-managed-prefix-lists"),
         ("ec2", "describe-network-interfaces"),
         ("ecs", "list-tasks"),
         ("ecs", "describe-tasks"),
@@ -164,7 +165,34 @@ def interfaces(region: str, group: str) -> list[dict]:
     ).get("NetworkInterfaces", [])
 
 
-def vector_permissions(rows: list[dict], vpc: str, port: int, bastion: str, client: str) -> None:
+def instance_connect_prefix_id(region: str) -> str:
+    name = f"com.amazonaws.{region}.ec2-instance-connect"
+    prefix = unique(
+        aws(
+            region,
+            "ec2",
+            "describe-managed-prefix-lists",
+            "--filters",
+            f"Name=prefix-list-name,Values={name}",
+            "Name=owner-id,Values=AWS",
+        ).get("PrefixLists", []),
+        "Expected one regional EC2 Instance Connect prefix list",
+    )
+    identity = prefix.get("PrefixListId")
+    check(
+        prefix.get("PrefixListName") == name
+        and prefix.get("OwnerId") == "AWS"
+        and prefix.get("AddressFamily") == "IPv4"
+        and isinstance(identity, str)
+        and re.fullmatch(r"pl-[0-9a-f]{8}(?:[0-9a-f]{9})?", identity) is not None,
+        "Regional EC2 Instance Connect prefix list could not be verified",
+    )
+    return identity
+
+
+def vector_permissions(
+    rows: list[dict], vpc: str, port: int, bastion: str, client: str, console_prefix: str | None
+) -> None:
     allowed = {22: {bastion}, port: {bastion, client}}
     observed = {22: set(), port: set()}
     for group in rows:
@@ -177,14 +205,26 @@ def vector_permissions(rows: list[dict], vpc: str, port: int, bastion: str, clie
                 "Unexpected vector ingress port or protocol",
             )
             check(
-                not any(rule.get(k) for k in ("IpRanges", "Ipv6Ranges", "PrefixListIds")),
-                "Vector ingress must reference only approved source groups",
+                not any(rule.get(k) for k in ("IpRanges", "Ipv6Ranges")),
+                "Vector ingress cannot grant access by CIDR",
+            )
+            ingress_port = rule["FromPort"]
+            prefixes = {p.get("PrefixListId") for p in rule.get("PrefixListIds", [])}
+            check(
+                not prefixes
+                or (
+                    ingress_port == 22
+                    and console_prefix is not None
+                    and prefixes == {console_prefix}
+                ),
+                "Only regional EC2 Instance Connect is allowed as a prefix list on vector SSH",
             )
             sources = {p.get("GroupId") for p in rule.get("UserIdGroupPairs", [])}
             check(
-                sources and sources <= allowed[rule["FromPort"]], "Unexpected vector ingress source"
+                bool(sources or prefixes) and sources <= allowed[ingress_port],
+                "Unexpected vector ingress source",
             )
-            observed[rule["FromPort"]].update(sources)
+            observed[ingress_port].update(sources)
     check(observed == allowed, "Required private vector permissions are incomplete")
 
 
@@ -247,8 +287,8 @@ def backend_members(region: str, group: str, required: bool = False) -> None:
 
 
 def restricted_bastion(group: dict) -> None:
-    rules = group.get("IpPermissions", [])
-    check(bool(rules), "Bastion administration ingress is missing")
+    rules = group.get("IpPermissions")
+    check(isinstance(rules, list), "Bastion ingress could not be verified")
     for rule in rules:
         check(
             rule.get("IpProtocol") == "tcp" and rule.get("FromPort") == rule.get("ToPort") == 22,
@@ -365,14 +405,19 @@ def context(options: argparse.Namespace) -> dict:
             bool(chroma and ollama and client),
             "Private outputs/groups are missing; apply the approved vector configuration first",
         )
-        for instance, port in ((chroma, 8000), (ollama, 11434)):
-            vector_permissions(
-                groups(REGION, *(g["GroupId"] for g in instance.get("SecurityGroups", []))),
-                vpc,
-                port,
-                bg,
-                client["GroupId"],
-            )
+        vector_groups = [
+            (groups(REGION, *(g["GroupId"] for g in instance.get("SecurityGroups", []))), port)
+            for instance, port in ((chroma, 8000), (ollama, 11434))
+        ]
+        has_console_prefix = any(
+            rule.get("FromPort") == 22 and rule.get("PrefixListIds")
+            for rows, _ in vector_groups
+            for group in rows
+            for rule in group.get("IpPermissions", [])
+        )
+        console_prefix = instance_connect_prefix_id(REGION) if has_console_prefix else None
+        for rows, port in vector_groups:
+            vector_permissions(rows, vpc, port, bg, client["GroupId"], console_prefix)
     if options.chroma_host or options.ollama_base_url or options.client_group:
         check(options.require_vectors, "Endpoint validation requires the restricted vector profile")
         check(
@@ -415,9 +460,8 @@ def context(options: argparse.Namespace) -> dict:
     )
 
 
-def host_key(path: str, host: str, instance: str) -> str:
+def host_key(path: str, host: str | None, instance: str) -> str:
     try:
-        address = str(ipaddress.IPv4Address(host))
         p = Path(path).expanduser()
         check(
             p.name.startswith("known_hosts") and p.suffix not in (".pem", ".key"),
@@ -440,7 +484,10 @@ def host_key(path: str, host: str, instance: str) -> str:
             re.fullmatch(r"i-[0-9a-f]{8}(?:[0-9a-f]{9})?", instance) is not None,
             "Invalid SSH instance identity",
         )
-        for alias in (instance, address):
+        aliases = (
+            (instance,) if host is None else (instance, str(ipaddress.IPv4Address(host)))
+        )
+        for alias in aliases:
             result = subprocess.run(
                 ["ssh-keygen", "-F", alias, "-f", str(p)],
                 capture_output=True,
@@ -476,13 +523,19 @@ def main() -> int:
     ctx.add_argument("--format", choices=("json", "tsv"), default="json")
     cidr = commands.add_parser("admin-cidr")
     cidr.add_argument("--cidr", required=True)
+    commands.add_parser("bastion-ingress")
     key = commands.add_parser("host-key")
-    for name in ("known-hosts", "host", "instance-id"):
-        key.add_argument("--" + name, required=True)
+    key.add_argument("--known-hosts", required=True)
+    key.add_argument("--instance-id", required=True)
+    key.add_argument("--host")
     options = parser.parse_args()
     try:
         if options.command == "admin-cidr":
             print(admin_cidr(options.cidr))
+        elif options.command == "bastion-ingress":
+            group = json.load(sys.stdin)
+            check(isinstance(group, dict), "Expected one bastion security group")
+            restricted_bastion(group)
         elif options.command == "host-key":
             print(host_key(options.known_hosts, options.host, options.instance_id))
         else:

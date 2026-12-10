@@ -369,7 +369,7 @@ def test_both_trusted_banks_keep_106_cases_118_turns_and_236_planned_requests(
     data_dir = Path(capture.__file__).parent / "data"
     known = {
         "legal-ground-truth-v0.2.json": "edb4ecdaa7655a3505025c159eae471fcb2088be9442187870b35b951dbf8225",
-        "preguntas-reales-v1.json": "2b1562f973f5eaaa611f30241396a3761e6e2c50bafdca64e357d8974d789597",
+        "preguntas-reales-v1.json": "e5d7df7c1c740950a768d072936a7c43b7952bdbc95fbeef89fc15e45c5cab24",
     }
     specs = []
     originals = {}

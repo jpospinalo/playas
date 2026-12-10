@@ -9,6 +9,7 @@ import re
 from pathlib import Path
 
 ROLE = "backend_execution_role_arn"
+ACADEMY_ACCOUNT = "academy_lab_account_id"
 POSTGRES = "postgres_secret_arn"
 POSTGRES_VERSION = "postgres_secret_version_id"
 JWT = "jwt_secret_arn"
@@ -18,7 +19,7 @@ PROVIDERS = (
     "google_api_key_secret_arn",
 )
 MODELS = ("openai_model", "openrouter_model", "gemini_model")
-REFERENCES = (ROLE, POSTGRES, POSTGRES_VERSION, JWT, *PROVIDERS)
+REFERENCES = (ROLE, ACADEMY_ACCOUNT, POSTGRES, POSTGRES_VERSION, JWT, *PROVIDERS)
 POSTGRES_IMAGE = "postgres_image_digest"
 OPTIONAL_PINS = (*MODELS, POSTGRES_IMAGE)
 TRANSPORT = (*REFERENCES, *OPTIONAL_PINS)
@@ -86,9 +87,14 @@ def string_value(entries, name):
 
 def validate(entries, region):
     account_and_role = ROLE_ARN.fullmatch(string_value(entries, ROLE))
-    if not account_and_role or account_and_role[2].rsplit("/", 1)[-1] == "LabRole":
-        raise ConfigError("Falta un ARN válido de ejecución ECS distinto de LabRole.")
-    account = account_and_role[1]
+    if not account_and_role:
+        raise ConfigError("Falta un ARN válido de ejecución ECS.")
+    account, role_path = account_and_role.groups()
+    if entries.get(ACADEMY_ACCOUNT, "null") != "null":
+        if string_value(entries, ACADEMY_ACCOUNT) != account or role_path != "LabRole":
+            raise ConfigError("Academy requiere el ARN exacto de LabRole en la cuenta declarada.")
+    elif role_path.rsplit("/", 1)[-1] == "LabRole":
+        raise ConfigError("LabRole requiere declarar academy_lab_account_id en terraform.tfvars.")
     if not re.fullmatch(r"[A-Za-z0-9-]{32,64}", string_value(entries, POSTGRES_VERSION)):
         raise ConfigError("Falta el identificador de la versión fija del secreto PostgreSQL.")
     names = [POSTGRES, JWT]
@@ -148,7 +154,7 @@ def main():
             if args.action != "no-legacy":
                 if any(f"TF_VAR_{name}" in os.environ for name in (*REFERENCES, *LEGACY)):
                     raise ConfigError(
-                        "El rol y las referencias de ECS se fijan solo en terraform.tfvars."
+                        "El rol, la cuenta Academy y las referencias de ECS se fijan solo en terraform.tfvars."
                     )
                 if args.action == "pack":
                     if any(

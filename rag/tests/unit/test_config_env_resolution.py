@@ -49,9 +49,6 @@ def _clean_relevant_env(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
         "OLLAMA_EMBED_BASE_URL",
         "OLLAMA_EMBEDDING_MODEL",
         "OLLAMA_EMBED_MODEL",
-        "OLLAMA_RERANK_BASE_URL",
-        "OLLAMA_RERANK_MODEL",
-        "OLLAMA_RERANKER_MODEL",
     ]:
         monkeypatch.delenv(name, raising=False)
     yield
@@ -343,18 +340,6 @@ def test_chroma_collection_primary_wins_over_alias(minimal_env) -> None:
         ["CHROMA_COLLECTION"],
     )
     assert out == ["nueva"]
-
-
-def test_ollama_rerank_model_accepts_legacy_rerankermodel_alias(minimal_env) -> None:
-    out = _import_and_print(
-        minimal_env(OLLAMA_RERANKER_MODEL="mistral-legacy"), ["OLLAMA_RERANK_MODEL"]
-    )
-    assert out == ["mistral-legacy"]
-
-
-def test_ollama_rerank_model_none_when_nothing_set(minimal_env) -> None:
-    out = _import_and_print(minimal_env(), ["OLLAMA_RERANK_MODEL"])
-    assert out == ["None"]
 
 
 def test_ollama_embedding_aliases_resolve(minimal_env) -> None:

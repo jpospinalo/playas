@@ -6,7 +6,14 @@ EC2. Para desarrollo sin AWS, el mismo `docker-compose.yml` puede levantar
 ChromaDB y Ollama en local con el perfil `local` — ver
 [§8](#8-desarrollo-local-sin-aws-perfil-local).
 
-Para el despliegue en AWS ECS Fargate (alternativa a este stack de un solo host) ver [`infrastructure/README.md`](../infrastructure/README.md). Para la arquitectura del sistema ver [`ARCHITECTURE.md`](ARCHITECTURE.md).
+Para desplegar la versión estable en AWS Academy, sigue la [guía de
+`main` por Session Manager](https://github.com/jpospinalo/playas/blob/main/rag/infrastructure/README.md#desplegar-desde-un-bastion).
+Para ECS en desarrollo, consulta la [guía de infraestructura de tu
+rama](../infrastructure/README.md). La [arquitectura del sistema](ARCHITECTURE.md)
+describe los dos entornos.
+
+Para ejecutar el backend y el frontend directamente, seguir la
+[configuración local y la creación de la primera cuenta](../README.md#configuración-local).
 
 ## Usar Gold A en ATLAS
 
@@ -25,12 +32,12 @@ o recuperarla desde el paquete versionado.
 
 ## Conectar el RAG a Gold A
 
-El código y el paquete Gold A se entregan en `corpus`. Solicitar los
-endpoints autorizados de Chroma y Ollama y las credenciales del proveedor LLM.
-Para una evaluación, registrar el commit, la entrega Gold y el modelo de
-generación utilizados.
+Usa el paquete Gold A correspondiente a la copia desde la que ejecutas
+ATLAS. Solicita los endpoints autorizados de Chroma y Ollama y las credenciales
+del proveedor LLM. Para una evaluación, registra el commit, la entrega Gold y
+el modelo de generación utilizados.
 
-En el despliegue AWS de `corpus`, Chroma y Ollama usan IP privadas y solo
+En el despliegue en AWS, Chroma y Ollama usan IP privadas y sus APIs solo
 admiten al backend y al bastion acreditados. Seguir el
 [contrato de acceso y operación](../infrastructure/README.md#red-privada-y-migraciones).
 La conexión desde otro equipo requiere una sesión en el bastion o un túnel
@@ -81,8 +88,11 @@ perfil optativo.
 
 ## 1. Clonar el repositorio y ubicarse en `rag/`
 
+Usa `main` para la versión estable. Para probar cambios en desarrollo,
+usa `corpus` o la rama de trabajo correspondiente.
+
 ```bash
-git clone --branch corpus --single-branch https://github.com/jpospinalo/playas.git
+git clone --branch main --single-branch https://github.com/jpospinalo/playas.git
 cd playas/rag
 ```
 
@@ -109,7 +119,7 @@ OLLAMA_EMBEDDING_MODEL=embeddinggemma:latest
 
 # ── LLM (prioridad: OpenAI → OpenRouter → Gemini) ────────────────────────────
 OPENAI_API_KEY=sk-...
-# OPENAI_MODEL=gpt-5-nano  # Opcional: descomentar para fijar este modelo.
+# OPENAI_MODEL=gpt-5.4-mini  # Opcional: descomentar para fijar el modelo del entorno.
 
 # ── Base de datos ─────────────────────────────────────────────────────────────
 # Docker Compose usa PostgreSQL automáticamente; no cambiar DATABASE_URL.
@@ -150,7 +160,7 @@ Para un entorno ya preparado, usar la
 con los mismos endpoints configurados en el backend. Esperar
 `REUSED_VERIFIED`, 5.862 registros y `Chroma_writes: 0`.
 Si falta la colección, el responsable puede
-[restaurar el paquete](../../data/chroma-releases/README.md#restaurador-del-despliegue-de-corpus).
+[restaurar el paquete](../../data/chroma-releases/README.md#restaurador-del-despliegue).
 
 ---
 
