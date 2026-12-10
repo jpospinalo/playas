@@ -37,6 +37,7 @@ import gzip
 import hashlib
 import inspect
 import json
+import math
 import sys
 import unicodedata
 from collections.abc import Iterable, Sequence
@@ -361,21 +362,59 @@ def control_bm25(
 # --------------------------------------------------------------------------
 
 
+PARTES = ("dev", "test")
+
+
+def _conteo(grupo: Sequence[Caso]) -> dict[str, Any]:
+    return {
+        "casos": len(grupo),
+        "acierto_vigente": sum(c.acierto(c.vigente) for c in grupo),
+        "acierto_candidata": sum(c.acierto(c.candidata) for c in grupo),
+        "ganan": [c.id for c in grupo if c.acierto(c.candidata) and not c.acierto(c.vigente)],
+        "pierden": [c.id for c in grupo if c.acierto(c.vigente) and not c.acierto(c.candidata)],
+    }
+
+
 def resumen(casos: Sequence[Caso]) -> dict[str, Any]:
+    """Acierto por documento (algún documento esperado en el top 4), por clase y por
+    partición del split congelado, más los pasajes que entran y salen."""
     salida: dict[str, Any] = {}
     for clase in CLASES:
         grupo = [c for c in casos if c.clase == clase]
         salida[clase] = {
-            "casos": len(grupo),
-            "acierto_vigente": sum(c.acierto(c.vigente) for c in grupo),
-            "acierto_candidata": sum(c.acierto(c.candidata) for c in grupo),
-            "ganan": [c.id for c in grupo if c.acierto(c.candidata) and not c.acierto(c.vigente)],
-            "pierden": [c.id for c in grupo if c.acierto(c.vigente) and not c.acierto(c.candidata)],
+            "metrica": "acierto_documento_top4",
+            **_conteo(grupo),
+            "por_parte": {p: _conteo([c for c in grupo if c.parte == p]) for p in PARTES},
             "casos_con_cambio_de_pasajes": sum(bool(c.entran) for c in grupo),
             "pasajes_que_entran": sum(len(c.entran) for c in grupo),
             "pasajes_que_salen": sum(len(c.salen) for c in grupo),
         }
     return salida
+
+
+def _fraccion(r: dict[str, Any], clave: str) -> str:
+    return f"{r[clave]}/{r['casos']}"
+
+
+def lineas_resumen(res: dict[str, Any], peso_bm25: float, peso_vector: float) -> list[str]:
+    """Resumen legible: una línea por clase y partición, con los casos que cambian."""
+    vig = f"{PESO_BM25_VIGENTE}/{PESO_VECTOR_VIGENTE}"
+    cand = f"{peso_bm25}/{peso_vector}"
+    lineas = [f"Acierto por documento en el top 4 (vigente {vig} → candidata {cand}):"]
+    for clase, r in res.items():
+        for parte in PARTES:
+            rp = r["por_parte"][parte]
+            lineas.append(
+                f"  {clase}, {parte}: {_fraccion(rp, 'acierto_vigente')} → "
+                f"{_fraccion(rp, 'acierto_candidata')}; ganan {rp['ganan'] or '—'}; "
+                f"pierden {rp['pierden'] or '—'}"
+            )
+        lineas.append(
+            f"  {clase}, total: {_fraccion(r, 'acierto_vigente')} → "
+            f"{_fraccion(r, 'acierto_candidata')}; entran {r['pasajes_que_entran']} y salen "
+            f"{r['pasajes_que_salen']} pasajes"
+        )
+    return lineas
 
 
 def _si_no(valor: bool) -> str:
@@ -385,7 +424,22 @@ def _si_no(valor: bool) -> str:
 def tabla_markdown(casos: Sequence[Caso], peso_bm25: float, peso_vector: float) -> str:
     vig = f"{PESO_BM25_VIGENTE}/{PESO_VECTOR_VIGENTE}"
     cand = f"{peso_bm25}/{peso_vector}"
-    lineas: list[str] = []
+    res = resumen(casos)
+    lineas: list[str] = [
+        "Métrica: acierto por documento (algún documento esperado entre los 4 fragmentos).",
+        "",
+        f"| Clase | Partición | Acierto {vig} | Acierto {cand} | Ganan | Pierden |",
+        "|---|---|---|---|---|---|",
+    ]
+    for clase in CLASES:
+        for parte in (*PARTES, "total"):
+            r = res[clase] if parte == "total" else res[clase]["por_parte"][parte]
+            lineas.append(
+                f"| {clase} | {parte} | {_fraccion(r, 'acierto_vigente')} | "
+                f"{_fraccion(r, 'acierto_candidata')} | {', '.join(r['ganan']) or '—'} | "
+                f"{', '.join(r['pierden']) or '—'} |"
+            )
+    lineas.append("")
     for clase in CLASES:
         lineas += [
             f"### {clase.capitalize()}",
@@ -535,12 +589,7 @@ def _cmd_comparar(args: argparse.Namespace) -> int:
             print(json.dumps(d, ensure_ascii=False), file=sys.stderr)
         return 1
     res = resumen(casos)
-    for clase, r in res.items():
-        print(
-            f"{clase}: acierto {r['acierto_vigente']} → {r['acierto_candidata']} de {r['casos']}; "
-            f"ganan {r['ganan'] or '—'}; pierden {r['pierden'] or '—'}; "
-            f"entran {r['pasajes_que_entran']} y salen {r['pasajes_que_salen']} pasajes"
-        )
+    print("\n".join(lineas_resumen(res, args.bm25, args.vector)))
     if args.salida:
         args.salida.mkdir(parents=True, exist_ok=True)
         (args.salida / "tabla.md").write_text(
@@ -604,6 +653,21 @@ def _cmd_construir(args: argparse.Namespace) -> int:
     return 0
 
 
+PESO_BM25_CANDIDATO = 0.5
+PESO_VECTOR_CANDIDATO = 0.5
+
+
+def _peso(texto: str) -> float:
+    """Peso RRF: número finito y no negativo."""
+    try:
+        valor = float(texto)
+    except ValueError as exc:
+        raise argparse.ArgumentTypeError(f"{texto!r} no es un número") from exc
+    if not math.isfinite(valor) or valor < 0:
+        raise argparse.ArgumentTypeError(f"{texto!r}: el peso debe ser finito y no negativo")
+    return valor
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--referencia", type=Path, default=REFERENCIA_POR_DEFECTO)
@@ -612,10 +676,27 @@ def main(argv: Sequence[str] | None = None) -> int:
     )
     sub = parser.add_subparsers(dest="comando")
     cmp_ = sub.add_parser("comparar", help="Paridad y comparación (por defecto)")
-    for p in (parser, cmp_):
-        p.add_argument("--bm25", type=float, default=0.5, help="Peso BM25 candidato")
-        p.add_argument("--vector", type=float, default=0.5, help="Peso vectorial candidato")
-        p.add_argument("--salida", type=Path, default=None, help="Carpeta para tabla.md y JSON")
+    # Las mismas opciones valen antes o después de ``comparar``. En el subcomando no
+    # llevan valor por defecto (SUPPRESS): si no se escriben ahí, no pisan las de antes.
+    for p, por_defecto in ((parser, True), (cmp_, False)):
+        p.add_argument(
+            "--bm25",
+            type=_peso,
+            default=PESO_BM25_CANDIDATO if por_defecto else argparse.SUPPRESS,
+            help=f"Peso BM25 candidato (por defecto {PESO_BM25_CANDIDATO})",
+        )
+        p.add_argument(
+            "--vector",
+            type=_peso,
+            default=PESO_VECTOR_CANDIDATO if por_defecto else argparse.SUPPRESS,
+            help=f"Peso vectorial candidato (por defecto {PESO_VECTOR_CANDIDATO})",
+        )
+        p.add_argument(
+            "--salida",
+            type=Path,
+            default=None if por_defecto else argparse.SUPPRESS,
+            help="Carpeta para tabla.md y JSON",
+        )
     con = sub.add_parser("construir", help="Arma la referencia desde el barrido del 7/12")
     con.add_argument("--barrido", type=Path, required=True, help="Carpeta 2-barrido/resultados")
     con.add_argument(
@@ -630,6 +711,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         default=Path(__file__).resolve().parent / "data" / "legal-ground-truth-v0.2.json",
     )
     args = parser.parse_args(argv)
+    if args.comando != "construir" and args.bm25 + args.vector == 0:
+        parser.error("los pesos --bm25 y --vector no pueden ser ambos cero")
     try:
         if args.comando == "construir":
             if args.gold is None:

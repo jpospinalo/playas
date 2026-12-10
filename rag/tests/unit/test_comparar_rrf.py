@@ -398,3 +398,95 @@ def test_control_bm25_con_el_gold_versionado() -> None:
         assert r047["posiciones"] == [28, 29]
     assert not any(f["estado"] in {"empate_en_corte", "distinto"} for f in filas)
     assert all(f["estado"] == "igual" for f in filas if f["id"] != "registro-047")
+
+
+# --------------------------------------------------------------------------
+# CLI: posición de las opciones, valores por defecto y pesos inválidos
+# --------------------------------------------------------------------------
+
+
+def _pesos_usados(entorno: Any, tmp_path: Path, extra: list[str]) -> list[float]:
+    _, _, carpeta, ruta_ref = entorno
+    salida = tmp_path / "salida-cli"
+    base = ["--referencia", str(ruta_ref), "--gold", str(carpeta)]
+    # --salida va siempre en la misma posición que los pesos, para cubrir ambas.
+    if extra and extra[0] == "comparar":
+        argv = [*base, *extra, "--salida", str(salida)]
+    else:
+        argv = [*base, "--salida", str(salida), *extra]
+    assert cr.main(argv) == 0
+    detalle = json.loads((salida / "comparacion.json").read_text(encoding="utf-8"))
+    return list(detalle["pesos_candidatos"])
+
+
+@pytest.mark.parametrize(
+    "extra",
+    [
+        ["--bm25", "0.2", "--vector", "0.8", "comparar"],
+        ["comparar", "--bm25", "0.2", "--vector", "0.8"],
+        ["--bm25", "0.2", "--vector", "0.8"],
+    ],
+    ids=["antes-de-comparar", "despues-de-comparar", "sin-subcomando"],
+)
+def test_cli_respeta_los_pesos_en_cualquier_posicion(
+    entorno: Any, tmp_path: Path, extra: list[str]
+) -> None:
+    assert _pesos_usados(entorno, tmp_path, extra) == [0.2, 0.8]
+
+
+def test_cli_mezcla_posiciones_sin_pisar_valores(entorno: Any, tmp_path: Path) -> None:
+    extra = ["--bm25", "0.2", "comparar", "--vector", "0.8"]
+    assert _pesos_usados(entorno, tmp_path, extra) == [0.2, 0.8]
+
+
+@pytest.mark.parametrize("extra", [[], ["comparar"]], ids=["sin-subcomando", "comparar"])
+def test_cli_valores_por_defecto(entorno: Any, tmp_path: Path, extra: list[str]) -> None:
+    assert _pesos_usados(entorno, tmp_path, extra) == [
+        cr.PESO_BM25_CANDIDATO,
+        cr.PESO_VECTOR_CANDIDATO,
+    ]
+
+
+@pytest.mark.parametrize("valor", ["nan", "inf", "-inf", "-0.1", "abc"])
+@pytest.mark.parametrize("antes", [True, False], ids=["antes", "despues"])
+def test_cli_rechaza_pesos_no_finitos_o_negativos(entorno: Any, valor: str, antes: bool) -> None:
+    _, _, carpeta, ruta_ref = entorno
+    base = ["--referencia", str(ruta_ref), "--gold", str(carpeta)]
+    pesos = ["--bm25", valor]
+    argv = [*base, *pesos, "comparar"] if antes else [*base, "comparar", *pesos]
+    with pytest.raises(SystemExit) as exc:
+        cr.main(argv)
+    assert exc.value.code == 2
+
+
+@pytest.mark.parametrize("antes", [True, False], ids=["antes", "despues"])
+def test_cli_rechaza_ambos_pesos_en_cero(entorno: Any, antes: bool) -> None:
+    _, _, carpeta, ruta_ref = entorno
+    base = ["--referencia", str(ruta_ref), "--gold", str(carpeta)]
+    pesos = ["--bm25", "0", "--vector", "0"]
+    argv = [*base, *pesos, "comparar"] if antes else [*base, "comparar", *pesos]
+    with pytest.raises(SystemExit) as exc:
+        cr.main(argv)
+    assert exc.value.code == 2
+
+
+def test_resumen_separa_clase_y_particion(entorno: Any) -> None:
+    gold, ref, *_ = entorno
+    casos, _ = cr.comparar(ref, gold, 0.5, 0.5)
+    res = cr.resumen(casos)
+    norma = res["normativa"]
+    assert norma["metrica"] == "acierto_documento_top4"
+    assert norma["por_parte"]["dev"] == {
+        "casos": 1,
+        "acierto_vigente": 0,
+        "acierto_candidata": 1,
+        "ganan": ["caso-norma"],
+        "pierden": [],
+    }
+    assert norma["por_parte"]["test"]["casos"] == 0
+    assert res["jurisprudencia"]["por_parte"]["test"]["acierto_vigente"] == 1
+    lineas = cr.lineas_resumen(res, 0.5, 0.5)
+    assert lineas[0].startswith("Acierto por documento")
+    assert "  normativa, dev: 0/1 → 1/1; ganan ['caso-norma']; pierden —" in lineas
+    tabla = cr.tabla_markdown(casos, 0.5, 0.5)
+    assert "| normativa | dev | 0/1 | 1/1 | caso-norma | — |" in tabla
