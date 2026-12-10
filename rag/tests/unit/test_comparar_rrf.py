@@ -262,31 +262,118 @@ def test_paridad_con_el_gold_versionado() -> None:
     assert diferencias == []
 
 
-def test_control_bm25_distingue_igual_empate_y_distinto(entorno: Any) -> None:
-    gold, *_ = entorno
+def _control_sintetico(gold: cr.Gold) -> tuple[list[str], str]:
     retriever, vectorizador = cr.indice_bm25(gold, 30)
     pregunta = "texto de b1"
     actual = [str(d.metadata["chunk_id"]) for d in retriever.invoke(pregunta)]
     puntajes = vectorizador.get_scores(pregunta.split())
     pos = {i: n for n, i in enumerate(gold.orden)}
-    # "texto" y "de" están en todos los fragmentos con texto: empatan los que no son b1.
-    a, b = actual[1], actual[2]
-    assert puntajes[pos[a]] == puntajes[pos[b]]
-    empatado = [actual[0], b, a, *actual[3:]]
-    distinto = [actual[1], actual[0], *actual[2:]]
+    # b1 va primero; los otros 9 fragmentos con texto empatan ("texto" y "de").
+    assert len(actual) == 10
+    assert len({float(puntajes[pos[i]]) for i in actual[1:]}) == 1
+    return actual, pregunta
+
+
+def _intercambia(lista: list[str], a: int, b: int) -> list[str]:
+    """Intercambia los puestos ``a`` y ``b`` (contados desde 1)."""
+    salida = list(lista)
+    salida[a - 1], salida[b - 1] = salida[b - 1], salida[a - 1]
+    return salida
+
+
+def _estados(gold: cr.Gold, listas: dict[str, list[str]], pregunta: str) -> dict[str, Any]:
     ref = {
+        "perfil": {"k_candidates": 8},
         "control_bm25": {
             "profundidad": 30,
-            "casos": [
-                {"id": "q-igual", "bm25": actual},
-                {"id": "q-empate", "bm25": empatado},
-                {"id": "q-distinto", "bm25": distinto},
-            ],
-        }
+            "casos": [{"id": q, "bm25": lista} for q, lista in listas.items()],
+        },
     }
-    preguntas = dict.fromkeys(("q-igual", "q-empate", "q-distinto"), pregunta)
-    estados = {f["id"]: f["estado"] for f in cr.control_bm25(ref, gold, preguntas)}
-    assert estados == {"q-igual": "igual", "q-empate": "empate", "q-distinto": "distinto"}
+    preguntas = dict.fromkeys(listas, pregunta)
+    return {f["id"]: f for f in cr.control_bm25(ref, gold, preguntas)}
+
+
+def test_control_bm25_distingue_igual_empate_y_distinto(entorno: Any) -> None:
+    gold, *_ = entorno
+    actual, pregunta = _control_sintetico(gold)
+    filas = _estados(
+        gold,
+        {
+            "q-igual": actual,
+            "q-empate-fuera": _intercambia(actual, 9, 10),
+            "q-distinto": _intercambia(actual, 1, 2),  # b1 no empata con nadie
+        },
+        pregunta,
+    )
+    assert filas["q-igual"]["estado"] == "igual"
+    assert filas["q-empate-fuera"]["estado"] == "empate"
+    assert filas["q-empate-fuera"]["posiciones"] == [9, 10]
+    assert filas["q-distinto"]["estado"] == "distinto"
+
+
+def test_control_bm25_bloquea_empates_que_cambian_el_corte_8_9(entorno: Any) -> None:
+    gold, *_ = entorno
+    actual, pregunta = _control_sintetico(gold)
+    filas = _estados(
+        gold,
+        {
+            "q-8-9": _intercambia(actual, 8, 9),  # cambia quién entra al corte de 8
+            "q-2-3": _intercambia(actual, 2, 3),  # cambia el orden dentro del corte
+        },
+        pregunta,
+    )
+    assert filas["q-8-9"]["estado"] == "empate_en_corte"
+    assert filas["q-8-9"]["posiciones"] == [8, 9]
+    assert filas["q-2-3"]["estado"] == "empate_en_corte"
+
+
+def test_control_bm25_avisa_empate_latente_en_la_frontera(entorno: Any) -> None:
+    gold, *_ = entorno
+    actual, pregunta = _control_sintetico(gold)
+    fila = _estados(gold, {"q": actual}, pregunta)["q"]
+    assert fila["estado"] == "igual"
+    assert fila["empate_latente_en_corte"] is True  # puestos 8 y 9 tienen el mismo puntaje
+
+
+def test_main_no_compara_si_un_empate_cambia_el_corte(
+    entorno: Any, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    gold, ref, carpeta, _ = entorno
+    actual, pregunta = _control_sintetico(gold)
+    ref = copy.deepcopy(ref)
+    ref["control_bm25"] = {
+        "profundidad": 30,
+        "casos": [{"id": "q", "bm25": _intercambia(actual, 8, 9)}],
+    }
+    ruta = tmp_path / "ref-empate.json"
+    ruta.write_text(json.dumps(ref), encoding="utf-8")
+    monkeypatch.setattr(cr, "load_ground_truth_v02", lambda: [{"id": "q", "pregunta": pregunta}])
+    assert cr.main(["--referencia", str(ruta), "--gold", str(carpeta)]) == 1
+
+
+def _args_construir(carpeta: Path, destino: Path | None) -> list[str]:
+    args = ["--gold", str(carpeta), "construir", "--barrido", str(carpeta)]
+    return args + (["--destino", str(destino)] if destino is not None else [])
+
+
+def test_construir_exige_destino_explicito(entorno: Any) -> None:
+    *_, carpeta, _ = entorno
+    with pytest.raises(SystemExit):
+        cr.main(_args_construir(carpeta, None))
+
+
+def test_construir_no_sobrescribe_archivos(entorno: Any, tmp_path: Path) -> None:
+    *_, carpeta, ruta_ref = entorno
+    antes = ruta_ref.read_bytes()
+    assert cr.main(_args_construir(carpeta, ruta_ref)) == 2
+    assert ruta_ref.read_bytes() == antes
+
+
+def test_construir_protege_la_referencia_historica(entorno: Any) -> None:
+    *_, carpeta, _ = entorno
+    antes = cr.REFERENCIA_POR_DEFECTO.read_bytes()
+    assert cr.main(_args_construir(carpeta, cr.REFERENCIA_POR_DEFECTO)) == 2
+    assert cr.REFERENCIA_POR_DEFECTO.read_bytes() == antes
 
 
 def test_control_bm25_con_el_gold_versionado() -> None:
@@ -302,5 +389,6 @@ def test_control_bm25_con_el_gold_versionado() -> None:
     assert len(filas) == 66
     empates = [f for f in filas if f["estado"] == "empate"]
     assert [f["id"] for f in empates] == ["registro-047"]
+    assert not any(f["estado"] == "empate_en_corte" for f in filas)
     assert empates[0]["posiciones"] == [28, 29]
     assert all(f["estado"] == "igual" for f in filas if f["id"] != "registro-047")

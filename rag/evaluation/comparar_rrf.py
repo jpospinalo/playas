@@ -24,7 +24,8 @@ Pasos:
    por caso qué pasajes entran y salen, y el acierto a nivel documento,
    separado por clase (normativa y jurisprudencia).
 
-``construir`` arma el archivo de referencia a partir de los JSON del barrido
+``construir`` arma un archivo de referencia **nuevo** (``--destino`` obligatorio; nunca
+sobrescribe, tampoco ``rrf-referencia-v1.json``) a partir de los JSON del barrido
 del 7 de diciembre de 2026 (``carriles.json`` y ``evaluacion-final.json``), que
 guardan los carriles como posiciones en el orden de lectura de la colección.
 """
@@ -285,11 +286,23 @@ def control_bm25(
 ) -> list[dict[str, Any]]:
     """Recalcula el carril BM25 y lo coteja con el archivado, posición por posición.
 
-    Una diferencia solo se acepta como **empate** si los fragmentos intercambiados
-    tienen exactamente el mismo puntaje BM25: ``np.argsort`` (sin ``kind``) no
-    garantiza el orden entre empates, igual que en producción.
+    Estados por caso:
+
+    - ``igual``: misma lista y mismo orden.
+    - ``empate``: solo se intercambian fragmentos con exactamente el mismo puntaje
+      (``np.argsort`` sin ``kind`` no garantiza su orden, igual que en producción)
+      y todos los intercambios quedan **fuera del corte** (``k_candidates``). Se acepta.
+    - ``empate_en_corte``: hay intercambios por empate, pero alguno toca los
+      primeros ``k_candidates`` puestos: cambia el orden que entra a la fusión o
+      quién entra al corte (p. ej. 8 ↔ 9). Bloquea la comparación.
+    - ``distinto``: cualquier otra diferencia. Bloquea la comparación.
+
+    Además, ``empate_latente_en_corte`` marca, aunque la lista coincida, los casos
+    donde el puntaje del último puesto del corte es idéntico al del primero que
+    queda fuera: el corte depende del desempate de NumPy.
     """
     control = referencia["control_bm25"]
+    corte = int(referencia["perfil"]["k_candidates"])
     retriever, vectorizador = indice_bm25(gold, int(control["profundidad"]))
     pos = {i: n for n, i in enumerate(gold.orden)}
     filas: list[dict[str, Any]] = []
@@ -297,23 +310,33 @@ def control_bm25(
         q = caso["id"]
         archivado: list[str] = caso["bm25"]
         actual = [str(d.metadata["chunk_id"]) for d in retriever.invoke(preguntas[q])]
-        if actual == archivado:
-            filas.append({"id": q, "estado": "igual"})
-            continue
         puntajes = vectorizador.get_scores(_tokenize_bm25(preguntas[q]))
+        latente = len(archivado) > corte and (
+            puntajes[pos[archivado[corte - 1]]] == puntajes[pos[archivado[corte]]]
+        )
+        fila: dict[str, Any] = {"id": q, "empate_latente_en_corte": bool(latente)}
+        if actual == archivado:
+            filas.append({**fila, "estado": "igual"})
+            continue
         if len(actual) != len(archivado):
             filas.append(
-                {"id": q, "estado": "distinto", "longitudes": [len(archivado), len(actual)]}
+                {**fila, "estado": "distinto", "longitudes": [len(archivado), len(actual)]}
             )
             continue
         distintas = [n for n, (a, b) in enumerate(zip(actual, archivado, strict=True)) if a != b]
         empate = sorted(actual) == sorted(archivado) and all(
             puntajes[pos[actual[n]]] == puntajes[pos[archivado[n]]] for n in distintas
         )
+        if not empate:
+            estado = "distinto"
+        elif min(distintas) < corte:
+            estado = "empate_en_corte"
+        else:
+            estado = "empate"
         filas.append(
             {
-                "id": q,
-                "estado": "empate" if empate else "distinto",
+                **fila,
+                "estado": estado,
                 "posiciones": [n + 1 for n in distintas],
                 "archivado": [archivado[n] for n in distintas],
                 "recalculado": [actual[n] for n in distintas],
@@ -469,18 +492,26 @@ def _cmd_comparar(args: argparse.Namespace) -> int:
         control = control_bm25(referencia, gold, preguntas)
         iguales = sum(f["estado"] == "igual" for f in control)
         empates = [f for f in control if f["estado"] == "empate"]
-        distintos = [f for f in control if f["estado"] == "distinto"]
+        distintos = [f for f in control if f["estado"] in ("distinto", "empate_en_corte")]
+        latentes = [f["id"] for f in control if f["empate_latente_en_corte"]]
         print(
             f"Control BM25 (top {referencia['control_bm25']['profundidad']}): "
             f"{iguales}/{len(control)} iguales, {len(empates)} con empate, "
-            f"{len(distintos)} distintos"
+            f"{len(distintos)} distintos o con empate dentro del corte"
+        )
+        print(
+            f"  empates latentes en el corte {referencia['perfil']['k_candidates']}: {latentes or '—'}"
         )
         for f in empates:
             print(
-                f"  empate en {f['id']}, puestos {f['posiciones']}, puntaje {f['puntajes'][0]:.6f}"
+                f"  empate fuera del corte en {f['id']}, puestos {f['posiciones']}, "
+                f"puntaje {f['puntajes'][0]:.6f}"
             )
         if distintos:
-            print("El carril BM25 recalculado no es el archivado; no se compara.", file=sys.stderr)
+            print(
+                "El carril BM25 recalculado no es el archivado dentro del corte; no se compara.",
+                file=sys.stderr,
+            )
             for f in distintos:
                 print(json.dumps(f, ensure_ascii=False), file=sys.stderr)
             return 1
@@ -536,6 +567,11 @@ def _cmd_comparar(args: argparse.Namespace) -> int:
 
 
 def _cmd_construir(args: argparse.Namespace) -> int:
+    destino: Path = args.destino
+    if destino.resolve() == REFERENCIA_POR_DEFECTO.resolve():
+        raise ErrorReferencia(f"{destino} es la referencia histórica versionada; no se reescribe.")
+    if destino.exists():
+        raise ErrorReferencia(f"{destino} ya existe; construir no sobrescribe archivos.")
     resultados = args.barrido
     carriles = json.loads((resultados / "carriles.json").read_text(encoding="utf-8"))
     evaluacion = json.loads((resultados / "evaluacion-final.json").read_text(encoding="utf-8"))
@@ -548,8 +584,12 @@ def _cmd_construir(args: argparse.Namespace) -> int:
         "fecha_evaluacion": evaluacion["cabecera"]["fecha"],
     }
     datos = construir(carriles, evaluacion, gt, gold, origen)
-    args.referencia.write_text(json.dumps(datos, ensure_ascii=False, indent=1) + "\n", "utf-8")
-    print(f"{len(datos['casos'])} casos → {args.referencia}")
+    try:
+        with destino.open("x", encoding="utf-8") as fh:  # "x": falla si apareció entretanto
+            fh.write(json.dumps(datos, ensure_ascii=False, indent=1) + "\n")
+    except FileExistsError as exc:
+        raise ErrorReferencia(f"{destino} ya existe; construir no sobrescribe archivos.") from exc
+    print(f"{len(datos['casos'])} casos → {destino}")
     return 0
 
 
@@ -567,6 +607,12 @@ def main(argv: Sequence[str] | None = None) -> int:
         p.add_argument("--salida", type=Path, default=None, help="Carpeta para tabla.md y JSON")
     con = sub.add_parser("construir", help="Arma la referencia desde el barrido del 7/12")
     con.add_argument("--barrido", type=Path, required=True, help="Carpeta 2-barrido/resultados")
+    con.add_argument(
+        "--destino",
+        type=Path,
+        required=True,
+        help="Archivo nuevo para la referencia (no se sobrescribe ninguno existente)",
+    )
     con.add_argument(
         "--ground-truth",
         type=Path,
