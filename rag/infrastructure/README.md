@@ -441,6 +441,32 @@ aws logs tail /ecs/rag-playas-prod-frontend --region us-east-1 --follow
 La [guía de uso de Gold A](../docs/DESPLIEGUE.md#usar-gold-a-en-atlas)
 describe la consulta de comprobación para el equipo.
 
+## Estado de Terraform en Academy
+
+En los labs de desarrollo de Academy, los estados de ECS y de la
+infraestructura vectorial son locales al bastión y desechables. Cada estado
+se usa solo en el lab que lo creó y queda fuera de Git. Al renovar el lab,
+el [lanzador habitual](#desplegar-desde-un-bastion) crea estados nuevos
+desde una copia publicada de la rama de trabajo.
+
+Terraform recibe referencias de Secrets Manager para las credenciales de
+ECS. ECS obtiene sus valores al iniciar la tarea. Trata el estado como
+información sensible porque incluye datos de la infraestructura.
+
+Si pierdes el bastión con el lab aún activo, retira únicamente los recursos
+identificados como parte de ese despliegue o espera a que venza el lab.
+Cuando esos recursos hayan desaparecido, vuelve a desplegar desde cero.
+
+El lab habitual también es de desarrollo. En un lab nuevo, las cuentas de
+prueba se recrean desde la semilla. Para analizar historiales,
+calificaciones o feedback, [exporta PostgreSQL](#exportar-postgresql)
+manualmente cuando haga falta. Esa exportación se conserva por separado
+del estado de Terraform.
+
+Antes de habilitar un entorno compartido y persistente o el acceso con
+cuentas reales, configura un backend remoto con bloqueo de estado y asigna
+un responsable de su custodia.
+
 ## Exportar PostgreSQL
 
 El exportador usa un bucket S3 como puente y descarga el volcado en

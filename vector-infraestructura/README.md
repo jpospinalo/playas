@@ -170,6 +170,10 @@ recuperaciones históricas expresamente seleccionadas.
 
 ## Persistencia
 
+En Academy, se aplica la misma
+[política de estado local y desechable](../rag/infrastructure/README.md#estado-de-terraform-en-academy)
+a la infraestructura vectorial y a ECS.
+
 El contenedor nuevo monta `/opt/chroma-data` en `/data`, la ruta utilizada por
 la imagen acreditada. Esto no migra contenedores existentes, ni conserva los
 datos cuando se destruye la EC2 o termina el laboratorio. No reprovisionar una
