@@ -70,6 +70,8 @@ locals {
 }
 
 resource "aws_ecs_task_definition" "app" {
+  depends_on = [data.aws_vpc_security_group_rules.backend_vector_client]
+
   family                   = "${local.name_prefix}-app"
   requires_compatibilities = ["FARGATE"]
   network_mode             = "awsvpc"
@@ -200,7 +202,11 @@ resource "aws_ecs_task_definition" "app" {
         { name = "OLLAMA_EMBEDDING_MODEL", value = var.ollama_embedding_model },
         { name = "QUERY_ENRICHMENT_ENABLED", value = tostring(var.query_enrichment_enabled) },
         { name = "S3_BUCKET_NAME", value = var.s3_bucket_name },
-        { name = "REGISTER_ENABLED", value = tostring(var.register_enabled) }
+        { name = "REGISTER_ENABLED", value = tostring(var.register_enabled) },
+        { name = "ALB_TRUSTED_PROXY_CIDRS", value = join(",", sort([for subnet in data.aws_subnet.alb : subnet.cidr_block])) },
+        { name = "AUTH_RATE_LIMIT_MODE", value = "enforce" },
+        { name = "RAG_RATE_LIMIT_MODE", value = "enforce" },
+        { name = "TITLE_RATE_LIMIT_MODE", value = "enforce" }
       ], local.legal_resolution_environment)
 
       secrets = [

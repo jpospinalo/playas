@@ -9,6 +9,11 @@ data "aws_subnets" "default" {
   }
 }
 
+data "aws_subnet" "alb" {
+  for_each = toset(data.aws_subnets.default.ids)
+  id       = each.value
+}
+
 data "aws_caller_identity" "current" {}
 
 data "aws_region" "current" {}
@@ -25,6 +30,22 @@ data "aws_security_group" "backend_vector_client" {
     postcondition {
       condition     = self.name == "${var.project}-vector-client"
       error_message = "El grupo indicado debe ser el grupo cliente del estado vectorial."
+    }
+  }
+}
+
+# Este grupo solo identifica al cliente vectorial. Una regla añadida aquí
+# podría admitir tráfico a la tarea que no llega desde el SG del ALB.
+data "aws_vpc_security_group_rules" "backend_vector_client" {
+  filter {
+    name   = "group-id"
+    values = [data.aws_security_group.backend_vector_client.id]
+  }
+
+  lifecycle {
+    postcondition {
+      condition     = length(self.ids) == 0
+      error_message = "El grupo cliente vectorial debe estar libre de reglas propias."
     }
   }
 }

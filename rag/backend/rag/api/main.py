@@ -15,6 +15,7 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
+import os
 from collections.abc import AsyncGenerator
 from contextlib import AsyncExitStack, asynccontextmanager
 from typing import Any
@@ -25,6 +26,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, StreamingResponse
 from starlette.types import Receive, Scope, Send
 
+from rag.api.alb_proxy import AlbClientAddressMiddleware, alb_proxy_networks
 from rag.api.assistant_turns import persist_answer, saved_answer
 from rag.api.conversation_lock import ConversationLockRegistry
 from rag.api.query_support import (
@@ -214,6 +216,11 @@ app.add_middleware(
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
+)
+
+app.add_middleware(
+    AlbClientAddressMiddleware,
+    networks=alb_proxy_networks(os.getenv("ALB_TRUSTED_PROXY_CIDRS", "")),
 )
 
 app.include_router(auth_router)

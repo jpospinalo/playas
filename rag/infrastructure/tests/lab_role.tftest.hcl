@@ -11,6 +11,11 @@ override_data {
 }
 
 override_data {
+  target = data.aws_subnet.alb
+  values = { cidr_block = "10.0.10.0/24" }
+}
+
+override_data {
   target = data.aws_caller_identity.current
   values = { account_id = "111111111111" }
 }
@@ -23,6 +28,11 @@ override_data {
 override_data {
   target = data.aws_security_group.backend_vector_client
   values = { vpc_id = "vpc-00000000000000000", name = "rag-playas-vector-client" }
+}
+
+override_data {
+  target = data.aws_vpc_security_group_rules.backend_vector_client
+  values = { ids = [] }
 }
 
 variables {
@@ -39,7 +49,7 @@ variables {
 }
 
 run "default_keeps_the_dedicated_role" {
-  command = plan
+  command = apply
   plan_options {
     target = [aws_ecs_task_definition.app]
   }
@@ -50,6 +60,21 @@ run "default_keeps_the_dedicated_role" {
       aws_ecs_task_definition.app.task_role_arn == data.aws_iam_role.lab.arn
     )
     error_message = "Se esperaba un rol de ejecución dedicado y el rol de tarea de IAM."
+  }
+
+  assert {
+    condition = alltrue([
+      for entry in [
+        { name = "ALB_TRUSTED_PROXY_CIDRS", value = "10.0.10.0/24" },
+        { name = "AUTH_RATE_LIMIT_MODE", value = "enforce" },
+        { name = "RAG_RATE_LIMIT_MODE", value = "enforce" },
+        { name = "TITLE_RATE_LIMIT_MODE", value = "enforce" }
+        ] : anytrue([
+          for configured in jsondecode(aws_ecs_task_definition.app.container_definitions)[1].environment :
+          configured.name == entry.name && configured.value == entry.value
+      ])
+    ])
+    error_message = "Se esperaba la red del ALB y los tres límites activos en ECS."
   }
 }
 
@@ -64,4 +89,18 @@ run "default_rejects_the_iam_role_with_different_case" {
   }
 
   expect_failures = [aws_ecs_task_definition.app]
+}
+
+run "vector_identity_group_must_have_no_rules" {
+  command = plan
+  plan_options {
+    target = [data.aws_vpc_security_group_rules.backend_vector_client]
+  }
+
+  override_data {
+    target = data.aws_vpc_security_group_rules.backend_vector_client
+    values = { ids = ["sgr-00000000000000000"] }
+  }
+
+  expect_failures = [data.aws_vpc_security_group_rules.backend_vector_client]
 }

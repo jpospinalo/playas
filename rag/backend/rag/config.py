@@ -239,9 +239,8 @@ TITLE_RATE_LIMIT_WINDOW_SECONDS: float = float(os.getenv("TITLE_RATE_LIMIT_WINDO
 # ── Protección de login ──────────────────────────────────────────────────────
 # Límite reversible sobre /api/auth/login, independiente de los anteriores.
 # La clave combina el email normalizado y la IP de origen (ver routes/auth.py);
-# request.client.host no considera un proxy de confianza (no hay política de
-# X-Forwarded-For configurada), así que enforce no debe activarse en entornos
-# detrás de un proxy/LB sin revisar esa política primero. off por defecto.
+# En ECS, el middleware del ALB resuelve request.client.host con la política
+# de red del despliegue. En instalaciones locales queda off por defecto.
 AUTH_RATE_LIMIT_MODE: RateLimitMode = _parse_mode("AUTH_RATE_LIMIT_MODE")
 AUTH_RATE_LIMIT_REQUESTS: int = int(os.getenv("AUTH_RATE_LIMIT_REQUESTS", "10"))
 AUTH_RATE_LIMIT_WINDOW_SECONDS: float = float(os.getenv("AUTH_RATE_LIMIT_WINDOW_SECONDS", "300"))

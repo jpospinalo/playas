@@ -471,3 +471,21 @@ terraform destroy
 > El volumen EFS de Postgres se elimina con `terraform destroy` salvo que
 > se haya configurado explícitamente lo contrario — exporta los datos con
 > `scripts/export_postgres.sh` antes de destruir si necesitas conservarlos.
+
+### IP de cliente y límites en ECS
+
+El puerto 8080 de la tarea admite únicamente el grupo del ALB. El grupo
+cliente de Chroma y Ollama solo aporta identidad y debe permanecer sin
+reglas propias. El backend deriva sus CIDR de confianza de las subredes IPv4
+del ALB y usa exclusivamente la IP que el ALB agrega al final de
+X-Forwarded-For en modo append, sin puerto. Uvicorn conserva el origen de
+la conexión TCP para que la aplicación pueda verificarlo. Ante una cabecera
+ausente, ambigua o inválida, se usa ese origen de conexión.
+
+ECS aplica los límites de inicio de sesión, consultas y generación de títulos.
+El login usa la combinación de correo normalizado e IP y los límites de uso
+emplean el usuario autenticado. El entorno de desarrollo conserva sus valores
+por defecto. Antes de activar en un lab, comprobar el modo de la cabecera,
+los dos grupos de seguridad de la tarea, la revisión de ECS y el límite con
+una cuenta de prueba desde dos orígenes. Si DescribeSecurityGroupRules
+falla con LabRole, la verificación queda pendiente.
