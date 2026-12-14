@@ -44,7 +44,7 @@ data "aws_vpc_security_group_rules" "backend_vector_client" {
 
   lifecycle {
     postcondition {
-      condition     = length(self.ids) == 0
+      condition     = self.ids == null ? true : length(self.ids) == 0
       error_message = "El grupo cliente vectorial debe estar libre de reglas propias."
     }
   }

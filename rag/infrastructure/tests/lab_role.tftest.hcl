@@ -104,3 +104,15 @@ run "vector_identity_group_must_have_no_rules" {
 
   expect_failures = [data.aws_vpc_security_group_rules.backend_vector_client]
 }
+
+run "vector_identity_group_accepts_null_for_empty_result" {
+  command = plan
+  plan_options {
+    target = [data.aws_vpc_security_group_rules.backend_vector_client]
+  }
+
+  override_data {
+    target = data.aws_vpc_security_group_rules.backend_vector_client
+    values = { ids = null }
+  }
+}
