@@ -197,16 +197,16 @@ solos** — son responsabilidad de quien los ejecuta:
 ## Despliegue en AWS
 
 La versión estable se despliega desde `main`, con su [guía de Academy por
-Session Manager](https://github.com/jpospinalo/playas/blob/main/rag/infrastructure/README.md#desplegar-desde-un-bastion)
-y `DEPLOY_BRANCH=main`. El lanzador de la versión estable publicada lee
-`OPENAI_API_KEY` de `rag/.env`. Para su vía manual, el
+Session Manager](https://github.com/jpospinalo/playas/blob/main/rag/infrastructure/README.md#desplegar-desde-un-bastion).
+El lanzador de la versión estable publicada lee `OPENAI_API_KEY` del entorno
+o de `rag/.env`. Para su vía manual, el
 [`terraform.tfvars.example` de `main`](https://github.com/jpospinalo/playas/blob/main/rag/infrastructure/terraform.tfvars.example)
 documenta los valores que espera, como `postgres_password` y `jwt_secret_key`.
 
-La receta que sigue corresponde a `corpus` y usa referencias de Secrets
-Manager en `terraform.tfvars`. En Academy se utiliza el `LabRole` de la
-cuenta acreditada. Prepara los archivos y ejecuta el lanzador desde la
-misma rama.
+En `corpus`, el lanzador prepara automáticamente las referencias de Secrets
+Manager y el rol `LabRole` cuando se ejecuta desde una copia limpia sin
+`terraform.tfvars`. Las referencias preaprovisionadas siguen disponibles
+para despliegues administrados y migraciones de datos.
 
 ### Referencias de secretos de ECS
 
@@ -223,7 +223,7 @@ asignaciones escalares literales.
 | `backend_execution_role_arn` | ARN del rol de ejecución del backend. Debe acceder a ECR y logs, y leer las referencias necesarias. Para una clave KMS administrada por el equipo, autorizar el descifrado acotado. Por defecto se exige un rol dedicado. |
 | `academy_lab_account_id` | ID de la cuenta AWS Academy acreditada. Al declararlo, el lanzador y Terraform exigen `arn:aws:iam::<esa-cuenta>:role/LabRole` como rol de ejecución. La cuenta debe coincidir con la sesión que despliega. Por defecto la excepción queda desactivada. |
 
-En Academy, fijar ambas variables en `terraform.tfvars` con el ID del
+Con un perfil administrado en Academy, fijar ambas variables en `terraform.tfvars` con el ID del
 laboratorio vigente. El backend conserva `LabRole` como rol de tarea para
 EFS con IAM. Si comparte el rol de ejecución, las cargas que usan ese rol
 comparten sus permisos sobre las referencias. Usar secretos sintéticos para
@@ -240,55 +240,46 @@ gestionan por separado.
 
 ### Desplegar desde un bastion
 
-El [script de bastion](../../scripts/deploy_bastion_ec2.sh) instala las
-herramientas en una EC2 y coordina el aprovisionamiento vectorial y ECS.
-Requiere AWS CLI, Git y Python 3.11 o posterior en el equipo local, un par de
-claves EC2 y el archivo `.pem` correspondiente. `DEPLOY_BRANCH` es obligatorio
-y admite `main` o `corpus`. La copia local debe estar en la rama elegida, sin
-cambios en archivos versionados y con el mismo `HEAD` que la rama publicada.
-El bastion clona esa rama y fija el commit comprobado. Para el despliegue
-completo, preparar las referencias, el rol, los modelos explícitos y el digest de PostgreSQL si
-está fijado en el `terraform.tfvars` local.
-El bastion instala solo esa proyección en su `terraform.tfvars` y el paso
-vectorial añade los endpoints del entorno. Los lanzadores administrados
-rechazan `TF_VAR_*` para referencias, roles o la cuenta Academy. Para los modelos y el digest
-de PostgreSQL, una asignación en el archivo tiene prioridad sobre `TF_VAR_*`,
-incluso cuando fija `null`. En ausencia de la asignación, el bastion transporta
-el valor literal de `TF_VAR_*`. Para una entrega nueva, el lanzador rechaza
-los digests manuales de backend y frontend en el archivo y en el entorno.
-
-Para ejecutar el lanzador desde casa o la Universidad, instala el complemento
-de Session Manager para AWS CLI. Las credenciales de Academy deben permitir
-`ssm:StartSession` con el documento `AWS-StartSSHSession`. El túnel usa la
-`vockey` del lab y no requiere una IP de administración. El bastion nuevo se
-crea sin reglas de entrada.
-
-En un lab nuevo, ejecuta primero el lanzador sin definir `KNOWN_HOSTS_FILE`.
-El lanzador prepara el bastion y se detiene antes de iniciar SSH o enviar
-configuración. En la consola autenticada de EC2, abre
-**Conectar → Session Manager** y ejecuta `cat /etc/ssh/ssh_host_ed25519_key.pub`.
-Desde tu equipo, guarda esa clave pública en un archivo `known_hosts_atlas`
-con el ID de la instancia como primer campo, seguido de `ssh-ed25519` y los
-datos de la clave. Reejecuta el lanzador desde la raíz del repositorio:
+En un lab limpio de Academy, inicia desde una copia de la rama de trabajo
+publicada, con AWS CLI, Git, Python 3.11 o posterior y el complemento de
+Session Manager. Usa la `vockey` del lab y la `OPENAI_API_KEY` habitual,
+en el entorno o en `rag/.env`.
 
 ```bash
-DEPLOY_BRANCH=corpus KNOWN_HOSTS_FILE=/ruta/a/known_hosts_atlas \
-  KEY_FILE=/ruta/a/vockey.pem ./scripts/deploy_bastion_ec2.sh
+./scripts/deploy_bastion_ec2.sh
 ```
 
-El lanzador comprueba la clave del bastion antes de iniciar el túnel.
-Para llegar después a servidores vectoriales privados, acreditar la misma
-clave de host con su identidad de instancia o destino privado. No copiar el
-`.pem` al bastion ni habilitar reenvío de agente por defecto.
+El lanzador usa la rama activa y fija su commit publicado. `DEPLOY_BRANCH`
+permite exigir una rama explícita. Busca `vockey.pem` en el repositorio o en
+el directorio personal. `KEY_FILE` permite indicar otra ruta.
 
-El script confirma que el backend (`/api/ready`) y el frontend (`/`)
-responden por el balanceador antes de mostrar la URL de Atlas.
+El grupo del bastion nuevo empieza sin reglas de entrada. La clave SSH de
+host se obtiene por la API autenticada de Session Manager antes de abrir
+el túnel. Las credenciales de Academy necesitan `ssm:GetConnectionStatus`,
+`ssm:SendCommand` con `AWS-RunShellScript`, `ssm:GetCommandInvocation` y
+`ssm:StartSession` con `AWS-StartSSHSession`. `KNOWN_HOSTS_FILE` permite
+usar una clave de host preacreditada. El .pem queda en el equipo local.
 
-La opción `BOOTSTRAP_ONLY=1` instala las herramientas en el bastion y
-termina antes de instalar las referencias o desplegar con Terraform. Este modo
-no requiere un perfil de referencias. Para reutilizar una instancia, resguardar
-sus estados y configuraciones y preparar un directorio de trabajo nuevo. El
-script exige que la ruta `~/playas` esté libre.
+En el flujo automático, el lanzador verifica `LabRole` en el bastion y
+comprueba que no exista un clúster ECS de ATLAS ni su volumen PostgreSQL.
+Prepara tres secretos de `rag-playas/prod/` en Secrets Manager y reutiliza los
+que ya existan sin rotarlos. `LabRole` debe poder crear y leer esos secretos.
+Terraform recibe sus identificadores y la versión de PostgreSQL. La etapa
+vectorial añade al perfil los endpoints privados del lab. ECS fija backend y
+frontend por digest después de que ambas publicaciones hayan terminado.
+El lanzador comprueba que `/api/ready` y `/` respondan por el ALB.
+
+Si existe un `terraform.tfvars` local, se usa el flujo administrado de
+referencias de la sección anterior. Para los modelos y el digest de PostgreSQL,
+una asignación en el archivo prevalece sobre `TF_VAR_*`, incluso cuando fija
+`null`. El flujo automático también conserva estos valores de `TF_VAR_*`.
+Los dos flujos rechazan referencias, roles y credenciales en `TF_VAR_*` y
+pines manuales de las imágenes de aplicación.
+
+`BOOTSTRAP_ONLY=1` instala las herramientas sin preparar secretos ni ejecutar
+Terraform. El lanzador preserva cualquier checkout anterior en `~/playas`.
+Para un despliegue existente, usa sus estados y referencias desde el equipo
+preparado.
 
 ### Desplegar desde un equipo preparado
 

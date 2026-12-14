@@ -1,4 +1,4 @@
-# Copiar a terraform.tfvars y completar con los valores reales
+# Solo despliegue administrado. En un lab limpio de Academy, el lanzador prepara el perfil.
 # Guardar terraform.tfvars con permisos restrictivos. Solo contiene referencias a secretos.
 
 # ── Referencias preaprovisionadas para la tarea backend ────────────────────────

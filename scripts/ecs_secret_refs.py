@@ -6,6 +6,12 @@ import base64
 import json
 import os
 import re
+import secrets
+import subprocess
+import sys
+import tempfile
+import time
+from contextlib import ExitStack
 from pathlib import Path
 
 ROLE = "backend_execution_role_arn"
@@ -40,6 +46,9 @@ SECRET_ARN = re.compile(
     r"arn:aws:secretsmanager:([a-z0-9-]+):([0-9]{12}):secret:[A-Za-z0-9/_+=.@-]+-[A-Za-z0-9]{6}"
 )
 MAX_TFVARS_BYTES = 65536
+ACADEMY_SECRET_PREFIX = "rag-playas/prod"
+OPENAI = PROVIDERS[0]
+VERSION_ID = re.compile(r"[A-Za-z0-9-]{32,64}")
 
 
 class ConfigError(ValueError):
@@ -65,14 +74,18 @@ def assignments(text):
         if name in entries:
             raise ConfigError("terraform.tfvars contiene una asignación repetida.")
         if "${" in literal or "%{" in literal:
-            raise ConfigError("Las asignaciones Terraform administradas no admiten interpolación.")
+            raise ConfigError(
+                "Las asignaciones Terraform administradas no admiten interpolación."
+            )
         entries[name] = literal
     return entries
 
 
 def read_tfvars(path):
     if not path.is_file() or path.is_symlink():
-        raise ConfigError("Se requiere un terraform.tfvars concreto, en un archivo regular.")
+        raise ConfigError(
+            "Se requiere un terraform.tfvars concreto, en un archivo regular."
+        )
     with path.open("rb") as stream:
         raw = stream.read(MAX_TFVARS_BYTES + 1)
     if len(raw) > MAX_TFVARS_BYTES or b"\x00" in raw:
@@ -92,11 +105,17 @@ def validate(entries, region):
     account, role_path = account_and_role.groups()
     if entries.get(ACADEMY_ACCOUNT, "null") != "null":
         if string_value(entries, ACADEMY_ACCOUNT) != account or role_path != "LabRole":
-            raise ConfigError("Academy requiere el ARN exacto de LabRole en la cuenta declarada.")
+            raise ConfigError(
+                "Academy requiere el ARN exacto de LabRole en la cuenta declarada."
+            )
     elif role_path.rsplit("/", 1)[-1] == "LabRole":
-        raise ConfigError("LabRole requiere declarar academy_lab_account_id en terraform.tfvars.")
-    if not re.fullmatch(r"[A-Za-z0-9-]{32,64}", string_value(entries, POSTGRES_VERSION)):
-        raise ConfigError("Falta el identificador de la versión fija del secreto PostgreSQL.")
+        raise ConfigError(
+            "LabRole requiere declarar academy_lab_account_id en terraform.tfvars."
+        )
+    if not VERSION_ID.fullmatch(string_value(entries, POSTGRES_VERSION)):
+        raise ConfigError(
+            "Falta el identificador de la versión fija del secreto PostgreSQL."
+        )
     names = [POSTGRES, JWT]
     providers = [name for name in PROVIDERS if entries.get(name, "null") != "null"]
     if not providers:
@@ -115,6 +134,11 @@ def validate(entries, region):
                 "Las referencias ECS de PostgreSQL, JWT y proveedores deben ser distintas."
             )
         seen.add(reference)
+    validate_pins(entries)
+    return account
+
+
+def validate_pins(entries):
     for name in MODELS:
         literal = entries.get(name, "null")
         if literal != "null" and not literal.startswith('"'):
@@ -123,64 +147,262 @@ def validate(entries, region):
         r"sha256:[0-9a-f]{64}", string_value(entries, POSTGRES_IMAGE)
     ):
         raise ConfigError("El digest fijado de PostgreSQL no es válido.")
-    return account
 
 
 def projected(entries):
-    return "".join(f"{name} = {entries[name]}\n" for name in TRANSPORT if name in entries)
+    return "".join(
+        f"{name} = {entries[name]}\n" for name in TRANSPORT if name in entries
+    )
+
+
+def packed(entries):
+    return base64.b64encode(projected(entries).encode("utf-8")).decode("ascii")
+
+
+def unpack(allowed):
+    payload = os.environ.get("ECS_REFERENCES_B64", "")
+    if len(payload) > MAX_TFVARS_BYTES * 2:
+        raise ConfigError("Proyección de referencias demasiado grande.")
+    entries = assignments(base64.b64decode(payload, validate=True).decode("utf-8"))
+    if entries.keys() - set(allowed):
+        raise ConfigError("La proyección ECS contiene variables ajenas al transporte.")
+    return entries
+
+
+def optional_pins(entries):
+    if any(
+        name in entries or f"TF_VAR_{name}" in os.environ for name in MANUAL_APP_DIGESTS
+    ):
+        raise ConfigError(
+            "Retira los pins manuales de backend y frontend antes de preparar el bastion."
+        )
+    for name in OPTIONAL_PINS:
+        pin = os.environ.get(f"TF_VAR_{name}")
+        if name not in entries and pin is not None:
+            entries.update(
+                assignments(f"{name} = {json.dumps(pin, ensure_ascii=False)}")
+            )
+    validate_pins(entries)
+
+
+def validate_environment():
+    if any(f"TF_VAR_{name}" in os.environ for name in (*REFERENCES, *LEGACY)):
+        raise ConfigError(
+            "El lanzador no admite referencias ni credenciales ECS mediante TF_VAR_*."
+        )
+
+
+def write_profile(path, entries):
+    descriptor = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+    with os.fdopen(descriptor, "w", encoding="utf-8") as stream:
+        stream.write(projected(entries))
+
+
+def aws_json(region, service, operation, *args, payload=None, missing=()):
+    options = [
+        "aws",
+        service,
+        operation,
+        "--region",
+        region,
+        "--output",
+        "json",
+        "--no-cli-pager",
+        "--no-cli-auto-prompt",
+        "--cli-connect-timeout",
+        "5",
+        "--cli-read-timeout",
+        "10",
+        *args,
+    ]
+    with ExitStack() as resources:
+        if payload is not None:
+            # AWS CLI reads its input file more than once. Use an exclusive 0600
+            # temporary file, then remove it on success, error or timeout.
+            source = resources.enter_context(
+                tempfile.NamedTemporaryFile(mode="w", encoding="utf-8")
+            )
+            json.dump(payload, source)
+            source.flush()
+            options.extend(("--cli-input-json", f"file://{source.name}"))
+        response = subprocess.run(
+            options,
+            stdin=subprocess.DEVNULL,
+            capture_output=True,
+            text=True,
+            timeout=40,
+            check=False,
+        )
+    if response.returncode:
+        error = re.search(r"An error occurred \(([A-Za-z0-9]+)\)", response.stderr)
+        code = error[1] if error else "sin respuesta válida"
+        if code in missing:
+            return None
+        raise ConfigError(f"AWS {service} {operation}: {code}.")
+    return json.loads(response.stdout)
+
+
+def academy_init(path, region, account, instance_id):
+    if (
+        not re.fullmatch(r"[0-9]{12}", account)
+        or not re.fullmatch(r"i-[0-9a-f]+", instance_id)
+        or path.exists()
+        or path.is_symlink()
+    ):
+        raise ConfigError(
+            "Se requiere una cuenta Academy, un bastion acreditado y un perfil nuevo."
+        )
+    entries = unpack(OPTIONAL_PINS)
+    validate_pins(entries)
+    openai_key = sys.stdin.read(4097)
+    if len(openai_key) > 4096 or not re.fullmatch(r"[A-Za-z0-9_-]+", openai_key):
+        raise ConfigError("La credencial de OpenAI no tiene un formato válido.")
+
+    identity = aws_json(region, "sts", "get-caller-identity")
+    if identity["Account"] != account or identity["Arn"] != (
+        f"arn:aws:sts::{account}:assumed-role/LabRole/{instance_id}"
+    ):
+        raise ConfigError(
+            "La sesión del bastion no corresponde a LabRole de la cuenta acreditada."
+        )
+    # A new password must never be paired with an EFS volume from a prior deployment.
+    cluster = aws_json(
+        region, "ecs", "describe-clusters", "--clusters", "rag-playas-prod"
+    )
+    if cluster["clusters"] or any(
+        item["reason"] != "MISSING" for item in cluster["failures"]
+    ):
+        raise ConfigError("El despliegue automático requiere un lab limpio de ATLAS.")
+    file_system = aws_json(
+        region,
+        "efs",
+        "describe-file-systems",
+        "--creation-token",
+        "rag-playas-prod-postgres",
+        missing=("FileSystemNotFound",),
+    )
+    if file_system is not None and file_system["FileSystems"]:
+        raise ConfigError(
+            "Ya existe el volumen de PostgreSQL. Usa el flujo de despliegue existente."
+        )
+
+    password = secrets.token_hex(24)
+    values = {
+        POSTGRES: (
+            "postgres",
+            json.dumps(
+                {
+                    "POSTGRES_PASSWORD": password,
+                    "DATABASE_URL": f"postgresql+asyncpg://atlas:{password}@localhost:5432/atlas",
+                }
+            ),
+        ),
+        JWT: ("jwt", secrets.token_hex(32)),
+        OPENAI: ("openai", openai_key),
+    }
+
+    def read_current(secret_id):
+        return aws_json(
+            region,
+            "secretsmanager",
+            "get-secret-value",
+            "--secret-id",
+            secret_id,
+            "--version-stage",
+            "AWSCURRENT",
+            "--query",
+            "{ARN:ARN,VersionId:VersionId}",
+            missing=("ResourceNotFoundException",),
+        )
+
+    references = {
+        name: read_current(f"{ACADEMY_SECRET_PREFIX}/{suffix}")
+        for name, (suffix, _) in values.items()
+    }
+    for name, (suffix, value) in values.items():
+        secret_id = f"{ACADEMY_SECRET_PREFIX}/{suffix}"
+        reference = references[name]
+        if reference is None:
+            aws_json(
+                region,
+                "secretsmanager",
+                "create-secret",
+                payload={"Name": secret_id, "SecretString": value},
+                missing=("ResourceExistsException",),
+            )
+            for delay in (0, 1, 2):
+                time.sleep(delay)
+                reference = read_current(secret_id)
+                if reference is not None:
+                    break
+            if reference is None:
+                raise ConfigError(
+                    "Secrets Manager todavía no confirmó una referencia legible."
+                )
+            references[name] = reference
+        entries[name] = json.dumps(reference["ARN"])
+
+    entries.update(
+        {
+            ROLE: json.dumps(f"arn:aws:iam::{account}:role/LabRole"),
+            ACADEMY_ACCOUNT: json.dumps(account),
+            POSTGRES_VERSION: json.dumps(references[POSTGRES]["VersionId"]),
+        }
+    )
+    validate(entries, region)
+    write_profile(path, entries)
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("action", choices=("check", "pack", "install", "no-legacy"))
+    parser.add_argument(
+        "action",
+        choices=(
+            "check",
+            "pack",
+            "install",
+            "no-legacy",
+            "academy-pins",
+            "academy-init",
+        ),
+    )
     parser.add_argument("path", type=Path)
     parser.add_argument("--region", required=True)
+    parser.add_argument("--account", default="")
+    parser.add_argument("--instance-id", default="")
     args = parser.parse_args()
     try:
         if args.action == "install":
-            payload = os.environ.get("ECS_REFERENCES_B64", "")
-            if len(payload) > (MAX_TFVARS_BYTES * 2):
-                raise ConfigError("Proyección de referencias demasiado grande.")
-            raw = base64.b64decode(payload, validate=True).decode("utf-8")
-            entries = assignments(raw)
-            if entries.keys() - set(TRANSPORT):
-                raise ConfigError("La proyección ECS contiene variables ajenas al transporte.")
+            entries = unpack(TRANSPORT)
             validate(entries, args.region)
-            descriptor = os.open(args.path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
-            with os.fdopen(descriptor, "w", encoding="utf-8") as stream:
-                stream.write(projected(entries))
+            write_profile(args.path, entries)
+        elif args.action == "academy-init":
+            validate_environment()
+            academy_init(args.path, args.region, args.account, args.instance_id)
+        elif args.action == "academy-pins":
+            validate_environment()
+            entries = {}
+            optional_pins(entries)
+            print(packed(entries))
         else:
             entries = read_tfvars(args.path)
             if args.action != "no-legacy":
-                if any(f"TF_VAR_{name}" in os.environ for name in (*REFERENCES, *LEGACY)):
-                    raise ConfigError(
-                        "El rol, la cuenta Academy y las referencias de ECS se fijan solo en terraform.tfvars."
-                    )
+                validate_environment()
                 if args.action == "pack":
-                    if any(
-                        name in entries or f"TF_VAR_{name}" in os.environ
-                        for name in MANUAL_APP_DIGESTS
-                    ):
-                        raise ConfigError(
-                            "Retira los pins manuales de backend y frontend antes de preparar el bastion."
-                        )
-                    for name in OPTIONAL_PINS:
-                        pin = os.environ.get(f"TF_VAR_{name}")
-                        if name not in entries and pin is not None:
-                            literal = json.dumps(pin, ensure_ascii=False)
-                            entries.update(assignments(f"{name} = {literal}"))
+                    optional_pins(entries)
                 account = validate(entries, args.region)
                 if args.action == "pack":
-                    payload = base64.b64encode(projected(entries).encode("utf-8")).decode("ascii")
-                    print(account, payload)
+                    print(account, packed(entries))
                 else:
                     print(account)
     except OSError:
         parser.exit(1, "No se pudo leer o instalar el terraform.tfvars concreto.\n")
     except ConfigError as err:
         parser.exit(1, f"{err}\n")
-    except ValueError:
-        parser.exit(1, "Formato de referencias ECS inválido.\n")
+    except (ValueError, KeyError, TypeError, subprocess.TimeoutExpired):
+        parser.exit(
+            1, "Formato de referencias ECS inválido o respuesta AWS incompleta.\n"
+        )
 
 
 if __name__ == "__main__":

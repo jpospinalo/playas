@@ -13,16 +13,18 @@
 #   - AWS CLI y Session Manager plugin (credenciales del Learner Lab)
 #   - Git y Python >= 3.11; rama elegida limpia y HEAD publicado antes de modificar AWS
 #   - Key pair "vockey" ya creado en EC2 y el archivo vockey.pem disponible localmente
-#   - Referencias de ECS en rag/infrastructure/terraform.tfvars salvo BOOTSTRAP_ONLY=1
+#   - OPENAI_API_KEY habitual en el entorno o en rag/.env para un lab limpio
+#   - Un perfil de referencias existente sigue disponible para despliegues administrados
 #
 # Uso:
-#   DEPLOY_BRANCH=corpus ./scripts/deploy_bastion_ec2.sh
-#   DEPLOY_BRANCH es obligatorio: main o corpus, según la rama local.
+#   ./scripts/deploy_bastion_ec2.sh
+#   Usa la rama local publicada. DEPLOY_BRANCH permite exigir una rama específica.
 #
 # Variables opcionales:
-#   KEY_FILE   Ruta al .pem (default: ~/vockey.pem)
+#   KEY_FILE   Ruta al .pem (por defecto: vockey.pem en el repo o en el directorio personal)
 #   AWS_REGION Región AWS (default: us-east-1)
-#   KNOWN_HOSTS_FILE Claves públicas acreditadas; nunca la clave privada
+#   KNOWN_HOSTS_FILE Clave pública preacreditada opcional. Por defecto se obtiene por SSM.
+set +x
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
@@ -37,6 +39,9 @@ INSTANCE_NAME="${PROJECT}-bastion"
 INSTANCE_TYPE="m4.large"
 VOLUME_SIZE_GB=50
 KEY_NAME="vockey"
+if [[ -z "${KEY_FILE:-}" && -f "${REPO_DIR}/vockey.pem" ]]; then
+  KEY_FILE="${REPO_DIR}/vockey.pem"
+fi
 KEY_FILE="${KEY_FILE:-${HOME}/vockey.pem}"
 REGION="${AWS_REGION:-us-east-1}"
 # LabRole es el rol preexistente en AWS Academy (ver rag/infrastructure/iam.tf);
@@ -47,7 +52,6 @@ SSH_USER="ubuntu"
 KNOWN_HOSTS_FILE="${KNOWN_HOSTS_FILE:-}"
 SSH_OPTS=()
 BOOTSTRAP_ONLY="${BOOTSTRAP_ONLY:-0}"
-DEPLOY_BRANCH="${DEPLOY_BRANCH:-}"
 
 # ── Colores / helpers ──────────────────────────────────────────────────────
 bold='\033[1m'; green='\033[0;32m'; yellow='\033[1;33m'; red='\033[0;31m'; reset='\033[0m'
@@ -71,8 +75,9 @@ command -v session-manager-plugin >/dev/null 2>&1 || fail "Instala el complement
 
 # Both checks precede the first AWS operation. Ignored local credentials do
 # not select code; only a clean, published commit of the selected branch can be deployed.
+DEPLOY_BRANCH="${DEPLOY_BRANCH:-$(git -C "${REPO_DIR}" branch --show-current)}"
 DEPLOY_COMMIT="$(corpus_release_published_head "${REPO_DIR}" "${REPO_URL}" "${DEPLOY_BRANCH}")" \
-  || fail "Define DEPLOY_BRANCH como main o corpus y usa una copia local limpia y publicada de esa rama."
+  || fail "Usa una copia limpia de una rama publicada en el repositorio de ATLAS."
 corpus_release_check_local "${REPO_DIR}" || fail "El respaldo Gold fijado no pasó la comprobación local."
 if [[ "${BOOTSTRAP_ONLY}" == "0" && ! -s "${REPO_DIR}/data/seed_users.sql" ]]; then
   fail "Falta la semilla versionada de las cuentas de prueba."
@@ -83,17 +88,33 @@ ok "Código de ${DEPLOY_BRANCH} fijado: ${DEPLOY_COMMIT}; respaldo ${CORPUS_RELE
 chmod 400 "${KEY_FILE}"
 
 ECS_REFERENCES_B64=""
+ECS_REFERENCE_ACCOUNT=""
+ACADEMY_AUTO=0
+DEPLOY_OPENAI_KEY=""
+export -n DEPLOY_OPENAI_KEY
 if [[ "${BOOTSTRAP_ONLY}" == "0" ]]; then
   ECS_TFVARS="${REPO_DIR}/rag/infrastructure/terraform.tfvars"
   private_vector_tf_profile "${ECS_TFVARS}" "${REGION}" || fail "Perfil de ECS inválido."
-  ECS_CONFIG="$(python3 -I -S -B "${SCRIPT_DIR}/ecs_secret_refs.py" pack "${ECS_TFVARS}" --region "${REGION}")" \
-    || fail "Completa las referencias de ECS en el terraform.tfvars concreto."
-  IFS=' ' read -r ECS_REFERENCE_ACCOUNT ECS_REFERENCES_B64 <<< "${ECS_CONFIG}"
-  [[ "${ECS_REFERENCE_ACCOUNT}" =~ ^[0-9]{12}$ && "${ECS_REFERENCES_B64}" =~ ^[A-Za-z0-9+/=]+$ ]] \
-    || fail "La proyección de referencias ECS no es válida."
+  if [[ -e "${ECS_TFVARS}" || -L "${ECS_TFVARS}" ]]; then
+    ECS_CONFIG="$(python3 -I -S -B "${SCRIPT_DIR}/ecs_secret_refs.py" pack "${ECS_TFVARS}" --region "${REGION}")" \
+      || fail "El perfil administrado de referencias ECS no es válido."
+    IFS=' ' read -r ECS_REFERENCE_ACCOUNT ECS_REFERENCES_B64 <<< "${ECS_CONFIG}"
+  else
+    ACADEMY_AUTO=1
+    ECS_REFERENCES_B64="$(python3 -I -S -B "${SCRIPT_DIR}/ecs_secret_refs.py" academy-pins "${ECS_TFVARS}" --region "${REGION}")"
+    DEPLOY_OPENAI_KEY="$(corpus_release_read_openai_key "${REPO_DIR}/rag/.env")" \
+      || fail "Usa la OPENAI_API_KEY habitual en el entorno o en rag/.env."
+  fi
+  unset OPENAI_API_KEY
   ACCOUNT_ID="$(aws sts get-caller-identity --region "${REGION}" --query Account --output text)"
-  [[ "${ACCOUNT_ID}" == "${ECS_REFERENCE_ACCOUNT}" ]] || fail "La cuenta AWS no coincide con las referencias ECS."
+  [[ "${ACCOUNT_ID}" =~ ^[0-9]{12}$ ]] || fail "No se pudo acreditar la cuenta AWS."
+  if [[ "${ACADEMY_AUTO}" == "1" ]]; then
+    ECS_REFERENCE_ACCOUNT="${ACCOUNT_ID}"
+  fi
+  [[ "${ACCOUNT_ID}" == "${ECS_REFERENCE_ACCOUNT}" && "${ECS_REFERENCES_B64}" =~ ^[A-Za-z0-9+/=]*$ ]] \
+    || fail "La cuenta AWS no coincide con las referencias ECS o el perfil es inválido."
 fi
+unset OPENAI_API_KEY
 ok "Prerrequisitos verificados"
 
 # ── 2. Grupo del bastion ──────────────────────────────────────────────────
@@ -189,6 +210,8 @@ else
   ok "Instancia creada: ${INSTANCE_ID}"
 fi
 
+[[ "${INSTANCE_ID}" =~ ^i-[0-9a-f]+$ ]] || fail "ID del bastion inválido."
+
 log_wait() { echo -e "${bold}… $*${reset}"; }
 
 log_wait "Esperando a que la instancia esté 'running'..."
@@ -196,13 +219,19 @@ aws ec2 wait instance-running --instance-ids "${INSTANCE_ID}" --region "${REGION
 
 verify_bastion_association || fail "Asociación del bastion no acreditada."
 
-# A fresh host can be provisioned without a pin, but never contacted or given
-# credentials. Rerun with its independently confirmed public key after this gate.
-[[ -n "${KNOWN_HOSTS_FILE}" ]] || fail "Bastion ${INSTANCE_ID} preparado. Acredita su clave pública desde Session Manager y reejecuta con KNOWN_HOSTS_FILE; no se inició SSH ni se transfirieron secretos."
+# Obtain the public host key over the authenticated AWS API before opening SSH.
+if [[ -z "${KNOWN_HOSTS_FILE}" ]]; then
+  KNOWN_HOSTS_DIR="$(mktemp -d "$(cd /tmp && pwd -P)/atlas-bastion.XXXXXXXX")"
+  KNOWN_HOSTS_FILE="${KNOWN_HOSTS_DIR}/known_hosts"
+  trap 'rm -f -- "${KNOWN_HOSTS_FILE}"; rmdir -- "${KNOWN_HOSTS_DIR}"' EXIT
+  (umask 077; python3 -I -S -B "${SCRIPT_DIR}/bastion_host_key.py" \
+    --region "${REGION}" --instance-id "${INSTANCE_ID}" > "${KNOWN_HOSTS_FILE}") \
+    || fail "No se pudo verificar la clave pública del bastion por Session Manager."
+fi
 SSH_ALIAS="$(python3 -I -S -B "${SCRIPT_DIR}/private_vector_access.py" host-key \
   --known-hosts "${KNOWN_HOSTS_FILE}" --instance-id "${INSTANCE_ID}")" \
   || fail "La identidad SSH no está acreditada; no se envían credenciales."
-SSH_OPTS=(-F /dev/null -o StrictHostKeyChecking=yes -o UpdateHostKeys=no \
+SSH_OPTS=(-F /dev/null -o StrictHostKeyChecking=yes -o UpdateHostKeys=no -o HostKeyAlgorithms=ssh-ed25519 \
   -o "UserKnownHostsFile=${KNOWN_HOSTS_FILE}" -o GlobalKnownHostsFile=/dev/null \
   -o "HostKeyAlias=${SSH_ALIAS}" -o IdentitiesOnly=yes -o IdentityAgent=none \
   -o ForwardAgent=no -o BatchMode=yes -o ConnectTimeout=10 -i "${KEY_FILE}"
@@ -237,7 +266,12 @@ ok "Gold y la semilla se obtienen del commit fijado."
 # ── 7. Bootstrap remoto: instalar dependencias y desplegar ────────────────
 step "Ejecutando bootstrap y despliegue remoto en la EC2 (esto tarda varios minutos)"
 
-ssh "${SSH_OPTS[@]}" "${SSH_USER}@${INSTANCE_ID}" "REPO_URL='${REPO_URL}' DEPLOY_BRANCH='${DEPLOY_BRANCH}' DEPLOY_COMMIT='${DEPLOY_COMMIT}' BOOTSTRAP_ONLY='${BOOTSTRAP_ONLY}' ECS_REFERENCES_B64='${ECS_REFERENCES_B64}' TF_VAR_bastion_security_group_id='${SG_ID}' AWS_REGION='${REGION}' bash -s" <<'REMOTE_SCRIPT'
+DEPLOY_BRANCH_SSH="$(corpus_release_shell_quote "${DEPLOY_BRANCH}")"
+# The credential is a validated literal sent only over the authenticated SSH stream.
+# It is neither an SSH command argument nor a file on the bastion.
+{
+  printf 'set +x\nATLAS_OPENAI_KEY=%s\n' "${DEPLOY_OPENAI_KEY}"
+  cat <<'REMOTE_SCRIPT'
 set -euo pipefail
 export TF_VAR_bastion_security_group_id AWS_REGION
 if [[ -e "${HOME}/playas" || -L "${HOME}/playas" ]]; then
@@ -318,17 +352,23 @@ fi
 
 step "Instalando el perfil de referencias de ECS"
 TFVARS="${HOME}/playas/rag/infrastructure/terraform.tfvars"
-python3 -I -S -B ./scripts/ecs_secret_refs.py install "${TFVARS}" --region "${AWS_REGION}"
+if [[ "${ACADEMY_AUTO}" == "1" ]]; then
+  printf '%s' "${ATLAS_OPENAI_KEY}" | python3 -I -S -B ./scripts/ecs_secret_refs.py academy-init "${TFVARS}" \
+    --region "${AWS_REGION}" --account "${EXPECTED_ACCOUNT}" --instance-id "${EXPECTED_INSTANCE}"
+else
+  python3 -I -S -B ./scripts/ecs_secret_refs.py install "${TFVARS}" --region "${AWS_REGION}"
+fi
+unset ATLAS_OPENAI_KEY
 unset ECS_REFERENCES_B64
 ECS_REFERENCE_ACCOUNT="$(python3 -I -S -B ./scripts/ecs_secret_refs.py check "${TFVARS}" --region "${AWS_REGION}")"
 ACCOUNT_ID="$(aws sts get-caller-identity --region "${AWS_REGION}" --query Account --output text)"
-[[ "${ACCOUNT_ID}" == "${ECS_REFERENCE_ACCOUNT}" ]] || {
+[[ "${ACCOUNT_ID}" == "${ECS_REFERENCE_ACCOUNT}" && "${ACCOUNT_ID}" == "${EXPECTED_ACCOUNT}" ]] || {
   echo "La cuenta del bastion no coincide con las referencias ECS." >&2
   exit 1
 }
 
 step "Desplegando infraestructura vectorial - README paso 1 (ChromaDB + Ollama)"
-./vector-infraestructura/scripts/deploy.sh --auto-approve
+ATLAS_FULL_DEPLOY=1 ./vector-infraestructura/scripts/deploy.sh --auto-approve
 
 step "Desplegando aplicación RAG en ECS Fargate - README paso 2"
 cd ~/playas
@@ -356,8 +396,10 @@ if [[ "${ready}" != "1" ]]; then
 fi
 ok "URL de la aplicación: ${ALB_URL}"
 REMOTE_SCRIPT
+} | ssh "${SSH_OPTS[@]}" "${SSH_USER}@${INSTANCE_ID}" "REPO_URL='${REPO_URL}' DEPLOY_BRANCH=${DEPLOY_BRANCH_SSH} DEPLOY_COMMIT='${DEPLOY_COMMIT}' BOOTSTRAP_ONLY='${BOOTSTRAP_ONLY}' ACADEMY_AUTO='${ACADEMY_AUTO}' EXPECTED_ACCOUNT='${ECS_REFERENCE_ACCOUNT}' EXPECTED_INSTANCE='${INSTANCE_ID}' ECS_REFERENCES_B64='${ECS_REFERENCES_B64}' TF_VAR_bastion_security_group_id='${SG_ID}' AWS_REGION='${REGION}' bash -s"
+unset DEPLOY_OPENAI_KEY
 
 echo ""
 step "Resumen"
 ok "Bastion EC2 por Session Manager: ${INSTANCE_ID}"
-ok "Para conectar, conserva KEY_FILE, KNOWN_HOSTS_FILE y el alias acreditado ${SSH_ALIAS}; consulta la guía de acceso SSH estricto."
+ok "Para administrar el bastion, usa Session Manager desde la consola de Academy."
