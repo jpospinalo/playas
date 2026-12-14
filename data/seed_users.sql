@@ -1,8 +1,8 @@
 -- Usuarios de prueba generados automáticamente (prefijos: investigador, semillero, colaborador, usa).
 -- Password en texto plano NO se guarda aquí; ver el archivo de credenciales.
-INSERT INTO users (id, email, password_hash, display_name, role, created_at)
+INSERT INTO users (id, email, password_hash, display_name, role, created_at, is_active)
 SELECT seed.id, seed.email, seed.password_hash, seed.display_name, seed.role,
-       seed.created_at::timestamptz
+       seed.created_at::timestamptz, true
 FROM (VALUES
     ('a9b74040-cf2e-4018-9d2d-c9d6cd1d1c7d', 'investigador1@atlas.local', '$2b$12$oJA2//vbWTKdGBu34xL8keCXi3QKDJ/z0NWdRhnz3Q9XHB9zo2NhK', 'Investigador 1', 'user', '2026-08-21T15:31:07.228109+00:00'),
     ('0792dc4a-2282-4397-8e9b-636c91fe2264', 'investigador2@atlas.local', '$2b$12$1REBR0Zev41BPE0WP815wuy1p809VQ7aWcuff/9PqULIQg4LjSmZW', 'Investigador 2', 'user', '2026-08-21T15:31:07.228109+00:00'),
