@@ -2,17 +2,20 @@ import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import AdminLayout from "@/app/admin/layout";
 
-const routerMock = { replace: vi.fn(), push: vi.fn() };
-
 vi.mock("next/navigation", () => ({
 	usePathname: () => "/admin",
-	useRouter: () => routerMock,
 }));
 
 const useAuthMock = vi.fn();
 vi.mock("@/components/providers/AuthProvider", () => ({
 	useAuth: () => useAuthMock(),
 }));
+
+const AUTH_DEFAULTS = {
+	signIn: vi.fn(),
+	signUp: vi.fn(),
+	sessionExpiredMessage: null,
+};
 
 describe("app/admin/layout — landmarks en los estados de carga y 403", () => {
 	it("el estado de carga expone un <main id=\"main-content\">", () => {
@@ -25,8 +28,19 @@ describe("app/admin/layout — landmarks en los estados de carga y 403", () => {
 		expect(main).toHaveTextContent("Verificando acceso…");
 	});
 
+	it("sin sesión: muestra el login en el propio layout, sin redirigir a \"/\"", () => {
+		useAuthMock.mockReturnValue({ ...AUTH_DEFAULTS, user: null, role: null, loading: false });
+
+		render(<AdminLayout>{"contenido"}</AdminLayout>);
+
+		const main = screen.getByRole("main");
+		expect(main).toHaveAttribute("id", "main-content");
+		expect(screen.getByRole("dialog", { name: /iniciar sesión/i })).toBeInTheDocument();
+	});
+
 	it("el estado 403 (usuario sin rol admin) expone un <main id=\"main-content\">", () => {
 		useAuthMock.mockReturnValue({
+			...AUTH_DEFAULTS,
 			user: { user_id: "u1", email: "user@example.com", display_name: null, role: "user" },
 			role: "user",
 			loading: false,

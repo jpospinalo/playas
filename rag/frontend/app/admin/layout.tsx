@@ -1,9 +1,9 @@
 "use client";
 
-import { useEffect } from "react";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { useAuth } from "@/components/providers/AuthProvider";
+import { AuthModal } from "@/components/common/AuthModal";
 import { ThemeToggle } from "@/components/common/ThemeToggle";
 
 export default function AdminLayout({
@@ -12,14 +12,7 @@ export default function AdminLayout({
 	children: React.ReactNode;
 }) {
 	const { user, role, loading } = useAuth();
-	const router = useRouter();
 	const pathname = usePathname();
-
-	useEffect(() => {
-		if (!loading && !user) {
-			router.replace("/");
-		}
-	}, [user, loading, router]);
 
 	if (loading) {
 		return (
@@ -32,7 +25,19 @@ export default function AdminLayout({
 		);
 	}
 
-	if (!user || loading) return null;
+	// Sin sesión: el login se resuelve aquí mismo (no se redirige a "/"), para
+	// que autenticarse desde una URL de admin deje al usuario en el panel de
+	// administración en lugar de devolverlo al chat normal.
+	if (!user) {
+		return (
+			<main
+				id="main-content"
+				className="flex min-h-screen items-center justify-center bg-background"
+			>
+				<AuthModal open dismissible={false} onClose={() => {}} />
+			</main>
+		);
+	}
 
 	if (role !== "admin") {
 		return (
