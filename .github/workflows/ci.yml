@@ -250,6 +250,9 @@ jobs:
       - name: Validate Terraform
         run: terraform validate -no-color
 
+      - name: Test RAG infrastructure
+        run: terraform test -no-color
+
       - name: Initialize vector infrastructure providers
         working-directory: vector-infraestructura
         run: terraform init -backend=false -input=false -lockfile=readonly -no-color
