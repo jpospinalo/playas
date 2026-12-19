@@ -410,7 +410,8 @@ it("avisa de una cita ausente en una respuesta histórica recargada", () => {
 		/>,
 	);
 
-	expect(screen.getByRole("status")).toHaveTextContent("1 cita sin fuente disponible.");
+	expect(screen.getByText("1 cita sin fuente disponible.")).toBeInTheDocument();
+	expect(screen.queryByRole("status")).not.toBeInTheDocument();
 	expect(screen.getByText("Respuesta histórica sin procedencia registrada.")).toBeInTheDocument();
 });
 

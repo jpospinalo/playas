@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { AuthModal } from "@/components/common/AuthModal";
@@ -16,6 +16,12 @@ import { FeedbackModal } from "@/components/chat/FeedbackModal";
 import { LoadingBubble } from "@/components/chat/LoadingBubble";
 import { MessageList } from "@/components/chat/MessageList";
 import { queryRouteLabel } from "@/lib/queryRoute";
+import {
+	citedIndices,
+	missingCitationWarning,
+	prepareMarkdown,
+	supportsCitationWarnings,
+} from "@/lib/citations";
 
 const SCROLL_THRESHOLD = 100; // px from bottom to consider "at bottom"
 const SIDEBAR_STORAGE_KEY = "rag-playas:chat-sidebar-expanded";
@@ -267,7 +273,7 @@ function AuthenticatedChat() {
 	//
 	// `generationFinished` tiene prioridad sobre `loading`: el servidor ya
 	// confirmó la respuesta aunque todavía no se haya limpiado el estado de
-	// carga. En ese momento se puede anunciar su ruta. `generationFinished`
+	// carga. En ese momento se pueden anunciar su ruta y sus citas sin fuente. `generationFinished`
 	// solo pasa a `true` para la operación vigente y solo tras un
 	// streaming que sí completó con éxito (nunca tras un error o una
 	// cancelación, que ya tienen sus propias regiones vivas), y se
@@ -278,8 +284,28 @@ function AuthenticatedChat() {
 	// antes del primer evento de estado del servidor), `stageMessage`
 	// todavía es `null`: sin una etapa por defecto, la región quedaba
 	// vacía justo cuando el envío recién empieza.
+	const completedResponse = generationFinished ? messages.at(-1) : undefined;
+	const completionStatus = useMemo(() => {
+		const label = queryRouteLabel(completedResponse?.queryRoute) ?? "Respuesta finalizada.";
+		if (
+			completedResponse?.role !== "assistant" ||
+			completedResponse.assistantVerified !== true ||
+			!supportsCitationWarnings(completedResponse.queryRoute)
+		) {
+			return label;
+		}
+		const fragmentIndices = new Set(
+			completedResponse.sources?.flatMap((group) => group.fragments.map((fragment) => fragment.index)),
+		);
+		const warning = missingCitationWarning(
+			citedIndices(prepareMarkdown(completedResponse.text)),
+			(index) => fragmentIndices.has(index),
+		);
+		return warning ? `${label} ${warning}` : label;
+	}, [completedResponse]);
+
 	const streamingStatus = generationFinished
-		? (queryRouteLabel(messages.at(-1)?.queryRoute) ?? "Respuesta finalizada.")
+		? completionStatus
 		: loading
 			? isStreaming
 				? "Generando respuesta…"

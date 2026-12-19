@@ -2,6 +2,7 @@ import { decodeString } from "micromark-util-decode-string";
 import remarkGfm from "remark-gfm";
 import remarkParse from "remark-parse";
 import { unified } from "unified";
+import type { QueryRoute } from "@/lib/types";
 
 const parser = unified().use(remarkParse).use(remarkGfm).freeze();
 type MarkdownTree = ReturnType<typeof parser.parse>;
@@ -166,4 +167,36 @@ export function remarkCitationMarkers() {
 	return (tree: MarkdownTree, file: { toString(): string }) => {
 		markCitations(tree, file.toString());
 	};
+}
+
+/**
+ * Prepares the raw LLM text for ReactMarkdown:
+ * 1. Normalizes line endings.
+ * 2. Ensures blank lines before list markers so remark parses them as <ul>/<ol>.
+ * 3. Ensures blank lines after standalone **Title** lines (lines whose entire
+ *    content is bold text) so the title and the following paragraph are separate
+ *    <p> elements instead of being merged into one.
+ */
+export function prepareMarkdown(raw: string): string {
+	let text = raw.replace(/\r\n/g, "\n").replace(/\r/g, "\n");
+	// Blank line before list markers immediately following non-blank content.
+	text = text.replace(/([^\n])\n([ \t]*[-*+] |[ \t]*\d+\. )/g, "$1\n\n$2");
+	// Blank line after a line whose entire content is **bold** (section titles).
+	// Pattern: line is exactly **...** (optionally with trailing spaces/asterisks
+	// as in **Title** *(optional note)*), followed immediately by a non-blank line.
+	text = text.replace(/^(\*\*[^*\n]+\*\*[^\n]*)\n([^\n])/gm, "$1\n\n$2");
+	return text;
+}
+
+export function supportsCitationWarnings(route?: QueryRoute): boolean {
+	return route === undefined || route === "in_scope";
+}
+
+export function missingCitationWarning(
+	indices: ReadonlySet<number>,
+	hasFragment: (index: number) => boolean,
+): string {
+	const count = [...indices].filter((index) => !hasFragment(index)).length;
+	if (count === 0) return "";
+	return count === 1 ? "1 cita sin fuente disponible." : `${count} citas sin fuente disponible.`;
 }

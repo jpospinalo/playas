@@ -22,7 +22,13 @@ import { SourcesAccordion } from "@/components/chat/SourcesAccordion";
 import { MessageRatingPopover } from "@/components/chat/MessageRatingPopover";
 import { normativeAttribution } from "@/lib/sourceAttribution";
 import { queryRouteLabel } from "@/lib/queryRoute";
-import { citedIndices, remarkCitationMarkers } from "@/lib/citations";
+import {
+	citedIndices,
+	missingCitationWarning,
+	prepareMarkdown,
+	remarkCitationMarkers,
+	supportsCitationWarnings,
+} from "@/lib/citations";
 
 interface AssistantBubbleProps {
 	text: string;
@@ -77,25 +83,6 @@ const POPOVER_TYPE_BADGE: Record<DocType, { label: string; className: string }> 
 		},
 	};
 
-/**
- * Prepares the raw LLM text for ReactMarkdown:
- * 1. Normalizes line endings.
- * 2. Ensures blank lines before list markers so remark parses them as <ul>/<ol>.
- * 3. Ensures blank lines after standalone **Title** lines (lines whose entire
- *    content is bold text) so the title and the following paragraph are separate
- *    <p> elements instead of being merged into one.
- */
-function prepareMarkdown(raw: string): string {
-	let text = raw.replace(/\r\n/g, "\n").replace(/\r/g, "\n");
-	// Blank line before list markers immediately following non-blank content.
-	text = text.replace(/([^\n])\n([ \t]*[-*+] |[ \t]*\d+\. )/g, "$1\n\n$2");
-	// Blank line after a line whose entire content is **bold** (section titles).
-	// Pattern: line is exactly **...** (optionally with trailing spaces/asterisks
-	// as in **Title** *(optional note)*), followed immediately by a non-blank line.
-	text = text.replace(/^(\*\*[^*\n]+\*\*[^\n]*)\n([^\n])/gm, "$1\n\n$2");
-	return text;
-}
-
 export function AssistantBubble({
 	text,
 	sources,
@@ -112,7 +99,7 @@ export function AssistantBubble({
 	// aún no tiene este campo, incluso si ya recibió el evento de fuentes.
 	const canShowMissingCitations =
 		assistantVerified !== undefined &&
-		(queryRoute === undefined || queryRoute === "in_scope");
+		supportsCitationWarnings(queryRoute);
 	const needsCitationIndices = sources.length > 0 || canShowMissingCitations;
 	const citationIndices = useMemo(
 		() => needsCitationIndices ? citedIndices(processedText) : EMPTY_CITATIONS,
@@ -328,9 +315,9 @@ export function AssistantBubble({
 		[setPopover, fragmentLookup, popoverId],
 	);
 
-	const missingCitationCount = canShowMissingCitations
-		? [...citationIndices].filter((index) => !fragmentLookup.has(index)).length
-		: 0;
+	const citationWarning = canShowMissingCitations
+		? missingCitationWarning(citationIndices, (index) => fragmentLookup.has(index))
+		: "";
 
 	const active = popover
 		? (fragmentLookup.get(popover.fragmentIndex) ?? null)
@@ -460,12 +447,8 @@ export function AssistantBubble({
 						</div>
 					)}
 				</div>
-				{missingCitationCount > 0 && (
-					<p role="status" className="mt-2 text-xs text-muted">
-						{missingCitationCount === 1
-							? "1 cita sin fuente disponible."
-							: `${missingCitationCount} citas sin fuente disponible.`}
-					</p>
+				{citationWarning && (
+					<p className="mt-2 text-xs text-muted">{citationWarning}</p>
 				)}
 				<SourcesAccordion sources={sources} citedIndices={citationIndices} />
 

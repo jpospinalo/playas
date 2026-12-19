@@ -396,6 +396,83 @@ describe("ChatInterface — región de progreso: prioridad de generationFinished
 		expect(document.querySelector('[role="status"]')?.textContent).toBe("");
 	});
 
+	it("aviso de citas: recargar el historial conserva los avisos visibles sin anunciarlos", () => {
+		const messages: Message[] = [
+			{ id: "archived-1", role: "assistant", text: "Histórica [doc9].", assistantVerified: false },
+			{ id: "archived-2", role: "assistant", text: "Guardada [doc8].", assistantVerified: true },
+		];
+		useChatMock.mockReturnValue(baseChatReturn({ messages }));
+		render(<ChatInterface />);
+
+		expect(screen.getAllByText("1 cita sin fuente disponible.", { selector: "li p" })).toHaveLength(2);
+		expect(screen.getAllByRole("status")).toHaveLength(1);
+		expect(screen.getByRole("status")).toBeEmptyDOMElement();
+	});
+
+	it.each([false, true])("aviso de citas: usa la región existente al finalizar (fuente tardía: %s)", (hasSource) => {
+		const reply: Message = {
+			id: "reply",
+			role: "assistant",
+			text: "Evidencia [doc1] y [DOC1].",
+			queryRoute: "in_scope",
+		};
+		useChatMock.mockReturnValue(baseChatReturn({ messages: [reply], loading: true, isStreaming: true }));
+		const { rerender } = render(<ChatInterface />);
+		const region = screen.getByRole("status");
+		expect(region).toHaveTextContent("Generando respuesta…");
+
+		const withSources: Message = {
+			...reply,
+			sources: hasSource
+				? [{
+						source: "fuente.pdf",
+						title: "Fuente",
+						doc_type: "normativa",
+						metadata: {},
+						fragments: [{ index: 1, content: "Evidencia", metadata: {} }],
+					}]
+				: [],
+		};
+		useChatMock.mockReturnValue(baseChatReturn({ messages: [withSources], loading: true, isStreaming: true }));
+		rerender(<ChatInterface />);
+		expect(region).toHaveTextContent("Generando respuesta…");
+		expect(screen.queryByText("1 cita sin fuente disponible.")).not.toBeInTheDocument();
+
+		useChatMock.mockReturnValue(baseChatReturn({
+			messages: [{ ...withSources, assistantVerified: true }],
+			generationFinished: true,
+		}));
+		rerender(<ChatInterface />);
+
+		expect(screen.getAllByRole("status")).toEqual([region]);
+		expect(region.textContent).toBe(
+			hasSource ? "Respuesta finalizada." : "Respuesta finalizada. 1 cita sin fuente disponible.",
+		);
+		if (hasSource) {
+			const citations = screen.getAllByRole("button", { name: "Ver fuente 1" });
+			expect(citations).toHaveLength(2);
+			for (const citation of citations) expect(citation).toBeEnabled();
+		} else {
+			expect(screen.getByText("1 cita sin fuente disponible.", { selector: "li p" })).toBeInTheDocument();
+		}
+	});
+
+	it("aviso de citas: cancelar conserva el anuncio de detención y descarta el provisional", () => {
+		const question: Message = { id: "question", role: "user", text: "Pregunta" };
+		const provisional: Message = { id: "pending", role: "assistant", text: "Parcial [doc1]." };
+		useChatMock.mockReturnValue(baseChatReturn({
+			messages: [question, provisional], loading: true, isStreaming: true,
+		}));
+		const { rerender } = render(<ChatInterface />);
+
+		useChatMock.mockReturnValue(baseChatReturn({ messages: [question], generationStopped: true }));
+		rerender(<ChatInterface />);
+
+		expect(screen.getByText("Generación detenida.")).toHaveAttribute("role", "status");
+		expect(screen.queryByText("1 cita sin fuente disponible.")).not.toBeInTheDocument();
+		expect(screen.queryByText("Respuesta finalizada.")).not.toBeInTheDocument();
+	});
+
 	it("la región de progreso expone aria-live=\"polite\" y aria-atomic=\"true\"", () => {
 		useChatMock.mockReturnValue(baseChatReturn({ loading: true, isStreaming: true }));
 		render(<ChatInterface />);
