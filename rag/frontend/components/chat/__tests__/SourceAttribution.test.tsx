@@ -70,7 +70,9 @@ describe("Atribución de los pasajes citados", () => {
 		const second = within(screen.getByRole("region", { name: "Fuente 9: Decreto de prueba" }));
 		expect(second.getByText("72")).toBeInTheDocument();
 		expect(second.getByText("Capítulo seis")).toBeInTheDocument();
-		expect(second.getByText("Título segundo")).toBeInTheDocument();
+		expect(second.getByText("Título segundo").closest("dl")).toHaveClass(
+			"doc-popover-meta--normative",
+		);
 		expect(second.queryByText("7")).not.toBeInTheDocument();
 		await user.click(screen.getByRole("button", { name: "Ver fuente 4" }));
 		const first = within(screen.getByRole("region", { name: "Fuente 4: Decreto de prueba" }));

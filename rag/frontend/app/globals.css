@@ -398,8 +398,9 @@ h3[id] {
 }
 
 .doc-popover--rich {
-  max-width: 380px;
-  min-width: 280px;
+  --doc-popover-max-width: 380px;
+  max-width: min(var(--doc-popover-max-width), 100%);
+  min-width: min(280px, 100%);
 }
 
 .doc-popover-meta {
@@ -432,6 +433,15 @@ h3[id] {
   text-overflow: ellipsis;
   white-space: nowrap;
   color: var(--foreground);
+}
+
+.doc-popover-meta--normative {
+  grid-template-columns: auto minmax(0, 1fr);
+}
+
+.doc-popover-meta--normative dd {
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 .doc-popover-section {

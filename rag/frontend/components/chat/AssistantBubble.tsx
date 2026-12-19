@@ -44,12 +44,6 @@ interface PopoverState {
 	left: number;
 }
 
-// Debe coincidir con el `max-width` real que aplica `.doc-popover--rich`
-// en globals.css (la variante que este componente usa siempre) — no con el
-// `max-width` de la clase base `.doc-popover`, que es distinto, o el
-// clamping horizontal asumiría un ancho menor al real y el popover podría
-// desbordar el borde derecho del contenedor.
-const POPOVER_MAX_WIDTH = 380;
 // Separación vertical entre el badge de cita y el popover.
 const POPOVER_GAP = 6;
 // Aire mínimo respecto al borde inferior del viewport al recortar verticalmente.
@@ -196,10 +190,8 @@ export function AssistantBubble({
 		triggerElRef.current?.focus();
 	}, [popover]);
 
-	// Recorte vertical: si el popover recién medido se sale por debajo del
-	// viewport, se desplaza hacia arriba lo justo para volver a quedar
-	// visible (mismo criterio que el clamping horizontal ya existente, que
-	// evita que se salga por el borde derecho del contenedor).
+	// Este efecto ajusta la posición vertical según el viewport.
+	// El límite horizontal se resuelve en CSS respecto al ancho del contenedor.
 	//
 	// Ese desplazamiento hacia arriba (o la posición inicial, si el badge
 	// que lo abrió ya está cerca del borde superior en un viewport bajo)
@@ -324,13 +316,7 @@ export function AssistantBubble({
 							setPopover({
 								fragmentIndex: n,
 								top: btnRect.bottom - wrapperRect.top + POPOVER_GAP,
-								left: Math.max(
-									0,
-									Math.min(
-										btnRect.left - wrapperRect.left,
-										wrapperRect.width - POPOVER_MAX_WIDTH,
-									),
-								),
+								left: btnRect.left - wrapperRect.left,
 							});
 						}}
 					>
@@ -400,7 +386,10 @@ export function AssistantBubble({
 							aria-label={`Fuente ${popover.fragmentIndex}${
 								activeTitle ? `: ${activeTitle}` : ""
 							}`}
-							style={{ top: popover.top, left: popover.left }}
+							style={{
+								top: popover.top,
+								left: `clamp(0px, ${popover.left}px, max(0px, calc(100% - var(--doc-popover-max-width, 380px))))`,
+							}}
 						>
 							{activeDocType && (
 								<span
@@ -417,7 +406,13 @@ export function AssistantBubble({
 							)}
 
 							{docMeta.length > 0 && (
-								<dl className="doc-popover-meta">
+								<dl
+									className={
+										activeDocType === "normativa"
+											? "doc-popover-meta doc-popover-meta--normative"
+											: "doc-popover-meta"
+									}
+								>
 									{docMeta.map(({ label, value }) => (
 										<div key={label} className="doc-popover-meta-row">
 											<dt>{label}</dt>
