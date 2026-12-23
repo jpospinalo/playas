@@ -84,6 +84,8 @@ def build_context_block(docs: list[Document], *, include_source_identifiers: boo
                 meta_lines.append(f"Capítulo: {capitulo}")
             if articulo:
                 meta_lines.append(f"Artículo: {articulo}")
+            if vigencia := sanitize_replacement_chars(meta.get("vigencia_cita", "")):
+                meta_lines.append(f"Vigencia: {vigencia}")
             if summary:
                 meta_lines.append(f"Resumen auxiliar (contrastar con el cuerpo): {summary}")
         else:

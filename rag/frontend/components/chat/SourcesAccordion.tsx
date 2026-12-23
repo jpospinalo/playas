@@ -224,7 +224,9 @@ function SourceGroups({ sources }: { sources: SourceGroup[] }) {
                           {fragmentMeta.map(({ label, value }) => (
                             <div key={label} className="contents">
                               <dt className="font-medium text-muted/70">{label}:</dt>
-                              <dd className="truncate" translate="no">{value}</dd>
+                              <dd className={label === "Vigencia" ? "citation-temporal-value" : "truncate"} translate="no">
+                              {value}
+                            </dd>
                             </div>
                           ))}
                         </dl>

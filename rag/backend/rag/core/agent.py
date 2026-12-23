@@ -64,9 +64,15 @@ from .query_enricher import (
     _normalize_expanded_query,
     enrich_query_async,
 )
-from .retriever import CandidateSelector, bm25_documents, get_ensemble_retriever
+from .retriever import CandidateSelector, bm25_documents, get_ensemble_retriever, vigencia_scope
 from .tools import CITATION_RE as _CITATION_RE
 from .tools import build_context_block
+from .vigencia import (
+    CONTROL,
+    current_evidence_gap,
+    question_with_temporal_reference,
+    temporal_instruction,
+)
 
 
 class AgentState(TypedDict):
@@ -252,6 +258,19 @@ def _is_first_question(state: AgentState) -> bool:
     )
 
 
+def _temporal_question(state: AgentState) -> str:
+    current = state["question"]
+    messages = state.get("messages", [])
+    for message in reversed(messages):
+        if (
+            isinstance(message, HumanMessage)
+            and isinstance(message.content, str)
+            and message.content != current
+        ):
+            return question_with_temporal_reference(current, message.content)
+    return current
+
+
 async def enrich_query_node(
     state: AgentState,
     *,
@@ -261,6 +280,27 @@ async def enrich_query_node(
 ) -> dict:
     _emit_status("enriching", "Analizando el alcance y contexto de tu pregunta…")
     requested_doc_types = state.get("doc_types")
+    vigencia, managed_docs = vigencia_scope(_temporal_question(state))
+    if vigencia is not None:
+        temporal_answer = vigencia.clarification or current_evidence_gap(
+            _temporal_question(state), vigencia, managed_docs
+        )
+        if temporal_answer is not None:
+            return {
+                "query_route": "needs_clarification" if vigencia.clarification else "in_scope",
+                "sources": [],
+                "documentary_answer": temporal_answer,
+                "clarification_reason": None,
+                "requested_doc_types": requested_doc_types,
+                "clarify_providencia": False,
+                "verified_docket": None,
+                "verified_instance": None,
+                "doc_types": requested_doc_types,
+                "standalone_question": state["question"],
+                "enriched_query": None,
+            }
+        if verified_documents is not None:
+            verified_documents = tuple(doc for doc in verified_documents if vigencia.permits(doc))
     with stage_timer("enrich_query") as fields:
         history_context = _history_for_analysis(state["messages"], state["question"])
         analysis: EnrichedQuery = await enrich_query_async(state["question"], history_context)
@@ -327,7 +367,7 @@ async def enrich_query_node(
         "sources": [],
         "clarification_reason": reason,
     }
-    if capture_filter:
+    if capture_filter or vigencia is not None:
         update.update(
             requested_doc_types=requested_doc_types,
             clarify_providencia=clarify_providencia,
@@ -413,6 +453,9 @@ async def respond_without_retrieval_node(
     state: AgentState, *, resolution_index: ResolutionIndex | None = None
 ) -> dict:
     route = state.get("query_route")
+    vigencia, _ = vigencia_scope(_temporal_question(state))
+    if vigencia is not None and vigencia.clarification:
+        return {"messages": [AIMessage(content=vigencia.clarification)], "sources": []}
     if route == "needs_clarification" and state.get("clarify_providencia"):
         return {"messages": [AIMessage(content=_PROVIDENCIA_CLARIFICATION_RESPONSE)], "sources": []}
     if route == "needs_clarification" and state.get("clarification_reason") == "start_date":
@@ -442,7 +485,10 @@ async def respond_without_retrieval_node(
         and has_docket_intent(state["question"])
     ):
         resolution = await _resolve_documentary(state, resolution_index)
-        if resolution is not None:
+        if resolution is not None and (
+            vigencia is None
+            or all(vigencia.permits(doc) for doc in resolution.presentation_sources())
+        ):
             return {
                 "messages": [AIMessage(content=resolution.answer)],
                 "sources": resolution.presentation_sources(),
@@ -477,6 +523,15 @@ async def retrieve_forced_node(
     chroma_query: ChromaQuery | None = None,
     query_embedder: QueryEmbedder | None = None,
 ) -> dict:
+    vigencia, managed_docs = vigencia_scope(_temporal_question(state))
+    if vigencia is not None:
+        temporal_answer = vigencia.clarification or current_evidence_gap(
+            _temporal_question(state), vigencia, managed_docs
+        )
+        if temporal_answer is not None:
+            return {"sources": [], "documentary_answer": temporal_answer}
+        if verified_documents is not None:
+            verified_documents = tuple(doc for doc in verified_documents if vigencia.permits(doc))
     evidence: DocketEvidence | None = None
     if verify_docket and _permits_jurisprudence(state.get("requested_doc_types")):
         question = state["question"]
@@ -490,8 +545,11 @@ async def retrieve_forced_node(
                 return {"sources": []}
             resolution = await _resolve_documentary(state, resolution_index)
             if resolution is not None:
+                sources = resolution.presentation_sources()
+                if vigencia is not None and not all(vigencia.permits(doc) for doc in sources):
+                    return {"sources": [], "documentary_answer": None}
                 return {
-                    "sources": resolution.presentation_sources(),
+                    "sources": sources,
                     "documentary_answer": resolution.answer,
                 }
         if requires_operative_proof(question):
@@ -535,6 +593,8 @@ async def retrieve_forced_node(
             )
             if query_embedder is not None:
                 factory = partial(factory, query_embedder=query_embedder)
+            if vigencia is not None:
+                factory = partial(factory, vigencia=vigencia)
             retriever = factory(
                 k=k_candidates if evidence else k,
                 k_candidates=k_candidates,
@@ -571,7 +631,9 @@ async def retrieve_forced_node(
             documentary_answer = None
         # Conteo, no contenido: cuántos documentos, no cuáles ni su texto.
         fields["doc_count"] = len(selected)
-    if verify_docket:
+    if vigencia is not None and not all(vigencia.permits(doc) for doc in selected):
+        return {"sources": [], "documentary_answer": None}
+    if verify_docket or vigencia is not None:
         if documentary_answer is not None and not _validate_citations(
             documentary_answer, len(selected)
         ):
@@ -606,6 +668,12 @@ async def generate_node(state: AgentState) -> dict:
         llm = get_generation_llm()
         chain = llm | StrOutputParser()
         question = _compose_generation_question(state)
+        vigencia, _ = vigencia_scope(_temporal_question(state))
+        if vigencia is not None:
+            if not all(vigencia.permits(doc) for doc in docs):
+                return {"messages": [AIMessage(content=_NO_EVIDENCE_RESPONSE)], "sources": []}
+            if any(doc.metadata.get(CONTROL) is True for doc in docs):
+                question += temporal_instruction(vigencia)
         if docket and instance:
             question += (
                 f"\nAtribución documental verificada: radicado {docket}, {instance}. "

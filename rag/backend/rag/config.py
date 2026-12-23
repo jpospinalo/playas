@@ -139,6 +139,7 @@ CHROMA_PORT: int = int(cast(str, _env("CHROMA_PORT", default="8000")))
 CHROMA_COLLECTION: str = cast(
     str, _env("CHROMA_COLLECTION", "CHROMA_COLLECTION_NAME", default="rag_playas")
 )
+VIGENCIA_FECHA_CORTE: str | None = os.getenv("RAG_VIGENCIA_FECHA_CORTE") or None
 CHROMA_QUERY_TIMEOUT_SECONDS: float = float(os.getenv("RAG_CHROMA_QUERY_TIMEOUT_SECONDS", "30"))
 
 # Activación optativa con un sidecar local autenticado.

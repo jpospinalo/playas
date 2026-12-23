@@ -435,6 +435,14 @@ h3[id] {
   color: var(--foreground);
 }
 
+/* Keep the historical status, date and act readable at narrow widths. */
+.citation-temporal-value,
+.doc-popover-meta dd.citation-temporal-value {
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
 .doc-popover-meta--normative {
   grid-template-columns: auto minmax(0, 1fr);
 }

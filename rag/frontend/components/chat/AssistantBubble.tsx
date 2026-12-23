@@ -403,7 +403,12 @@ export function AssistantBubble({
 									{docMeta.map(({ label, value }) => (
 										<div key={label} className="doc-popover-meta-row">
 											<dt>{label}</dt>
-											<dd translate="no">{value}</dd>
+											<dd
+												className={label === "Vigencia" ? "citation-temporal-value" : undefined}
+												translate="no"
+											>
+												{value}
+											</dd>
 										</div>
 									))}
 								</dl>

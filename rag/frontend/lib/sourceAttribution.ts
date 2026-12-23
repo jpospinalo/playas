@@ -18,8 +18,13 @@ export function normativeAttribution(
 	)
 		? fragment
 		: legacyGroup;
-	return NORMATIVE_LABELS.flatMap(([key, label]) => {
+	const rows: Array<{ label: string; value: string }> = NORMATIVE_LABELS.flatMap(([key, label]) => {
 		const value = metadata[key];
 		return typeof value === "string" && value ? [{ label, value }] : [];
 	});
+	const vigencia = fragment.vigencia_cita;
+	if (typeof vigencia === "string" && vigencia.trim()) {
+		rows.push({ label: "Vigencia", value: vigencia });
+	}
+	return rows;
 }

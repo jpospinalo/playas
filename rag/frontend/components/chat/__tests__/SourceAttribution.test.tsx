@@ -5,6 +5,8 @@ import { AssistantBubble } from "@/components/chat/AssistantBubble";
 import { SourcesAccordion } from "@/components/chat/SourcesAccordion";
 import { normalizeSources, type SourceGroup } from "@/lib/types";
 
+const historicalMark = "Texto histórico · Sustituido desde 2023-11-22";
+
 const normativeSources: SourceGroup[] = [
 	{
 		source: "decreto.pdf",
@@ -19,6 +21,7 @@ const normativeSources: SourceGroup[] = [
 					titulo: "Título primero",
 					capitulo: "Capítulo dos",
 					articulo: "7",
+					vigencia_cita: historicalMark,
 					section_name: "Objeto",
 					summary: "Resumen descriptivo separado.",
 				},
@@ -74,10 +77,12 @@ describe("Atribución de los pasajes citados", () => {
 			"doc-popover-meta--normative",
 		);
 		expect(second.queryByText("7")).not.toBeInTheDocument();
+		expect(second.queryByText(historicalMark)).not.toBeInTheDocument();
 		await user.click(screen.getByRole("button", { name: "Ver fuente 4" }));
 		const first = within(screen.getByRole("region", { name: "Fuente 4: Decreto de prueba" }));
 		expect(first.getByText("7")).toBeInTheDocument();
 		expect(first.getByText("Capítulo dos")).toBeInTheDocument();
+		expect(first.getByText(historicalMark)).toBeInTheDocument();
 		expect(first.queryByText("72")).not.toBeInTheDocument();
 	});
 
@@ -89,6 +94,8 @@ describe("Atribución de los pasajes citados", () => {
 		const second = screen.getByText("Cuerpo del artículo setenta y dos.").closest("li")!;
 		expect(within(first).getByText("7")).toBeInTheDocument();
 		expect(within(first).queryByText("72")).not.toBeInTheDocument();
+		expect(within(first).getByText(historicalMark)).toBeInTheDocument();
+		expect(within(second).queryByText(historicalMark)).not.toBeInTheDocument();
 		expect(within(second).getByText("72")).toBeInTheDocument();
 		expect(within(second).queryByText("7")).not.toBeInTheDocument();
 	});

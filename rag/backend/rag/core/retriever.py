@@ -45,10 +45,17 @@ from langchain_core.retrievers import BaseRetriever
 from pydantic import ConfigDict, Field, model_validator
 
 from rag.config import CHROMA_COLLECTION as CHROMA_COLLECTION_NAME
-from rag.config import CHROMA_HOST, CHROMA_PORT, CHROMA_QUERY_TIMEOUT_SECONDS
+from rag.config import CHROMA_HOST, CHROMA_PORT, CHROMA_QUERY_TIMEOUT_SECONDS, VIGENCIA_FECHA_CORTE
 
 from .chroma_query import ChromaQuery
 from .embeddings import OllamaEmbeddings, QueryEmbedder
+from .vigencia import (
+    CONTROL,
+    TemporalScope,
+    parse_cutoff,
+    scope_for_question,
+    validate_temporal_metadata,
+)
 
 CandidateSelector = Callable[[list[Document], tuple[Document, ...]], list[Document]]
 
@@ -146,6 +153,7 @@ class BM25Retriever(BaseRetriever):
     vectorizer: Any | None
     docs: list[Document] = Field(repr=False)
     k: int = 4
+    vigencia: TemporalScope | None = None
 
     model_config = ConfigDict(arbitrary_types_allowed=True)
 
@@ -174,7 +182,10 @@ class BM25Retriever(BaseRetriever):
                 # Sin señal léxica real: no fabricar evidencia solo para
                 # completar el top-k solicitado.
                 continue
-            selected.append(self.docs[idx])
+            doc = self.docs[idx]
+            if self.vigencia is not None and not self.vigencia.permits(doc):
+                continue
+            selected.append(doc)
         return selected
 
 
@@ -243,6 +254,8 @@ def _get_bm25_base() -> BM25Retriever:
             return base
 
         docs = load_all_docs_from_chroma()
+        cutoff = parse_cutoff(VIGENCIA_FECHA_CORTE) if VIGENCIA_FECHA_CORTE else None
+        validate_temporal_metadata(docs, cutoff)
 
         if not docs:
             candidate = BM25Retriever(vectorizer=None, docs=[], k=50)
@@ -287,6 +300,15 @@ def bm25_index_is_empty() -> bool:
 def bm25_documents() -> list[Document]:
     """Read the current snapshot without initializing or querying Chroma."""
     return _bm25_base.docs if _bm25_base is not None else []
+
+
+def vigencia_scope(question: str) -> tuple[TemporalScope | None, tuple[Document, ...]]:
+    if VIGENCIA_FECHA_CORTE is None:
+        return None, ()
+    docs = tuple(doc for doc in bm25_documents() if doc.metadata.get(CONTROL) is True)
+    if not docs:
+        return None, ()
+    return scope_for_question(question, parse_cutoff(VIGENCIA_FECHA_CORTE), docs), docs
 
 
 def init_retrievers() -> None:
@@ -455,6 +477,7 @@ def get_vector_retriever(
     *,
     chroma_query: ChromaQuery | None = None,
     query_embedder: QueryEmbedder | None = None,
+    vigencia: TemporalScope | None = None,
 ) -> BaseRetriever:
     """
     Retriever semántico (denso) usando el vectorstore Chroma singleton.
@@ -468,6 +491,9 @@ def get_vector_retriever(
     conserva el embedding heredado; la invocación síncrona no lo utiliza.
     """
     where = _build_doc_type_filter(doc_types) if doc_types else None
+    if vigencia is not None:
+        temporal_where = vigencia.where()
+        where = {"$and": [where, temporal_where]} if where is not None else temporal_where
     search_kwargs: dict[str, Any] = {"k": k}
     if where is not None:
         search_kwargs["filter"] = where
@@ -546,6 +572,7 @@ class HybridEnsembleRetriever(BaseRetriever):
     c: int = 160  # constante RRF
     id_key: str | None = "chunk_id"
     max_results: int = 4
+    vigencia: TemporalScope | None = None
 
     @model_validator(mode="after")
     def _validate_retrievers_and_weights_match(self) -> HybridEnsembleRetriever:
@@ -586,6 +613,8 @@ class HybridEnsembleRetriever(BaseRetriever):
         doc_by_id: dict[str, Document] = {}
 
         for docs, w in zip(all_results, self.weights, strict=False):
+            if self.vigencia is not None:
+                docs = [doc for doc in docs if self.vigencia.permits(doc)]
             for rank, doc in enumerate(docs, start=1):
                 if self.id_key and self.id_key in (doc.metadata or {}):
                     doc_id = str(doc.metadata[self.id_key])
@@ -685,6 +714,7 @@ def get_ensemble_retriever(
     *,
     chroma_query: ChromaQuery | None = None,
     query_embedder: QueryEmbedder | None = None,
+    vigencia: TemporalScope | None = None,
 ) -> HybridEnsembleRetriever:
     """
     Construye el retriever híbrido BM25 + vectorial usando componentes cacheados.
@@ -699,26 +729,32 @@ def get_ensemble_retriever(
     """
     final_k = max(1, k)
     candidate_k = max(final_k, k_candidates or final_k)
+    # La vigencia repone solo los puestos que libera. El filtro por tipo
+    # sigue después del cupo léxico, con las mismas profundidades del Gold base.
+    lexical_k = min(candidate_k * 4, 50) if doc_types else candidate_k
+    bm25_inner = get_bm25_retriever(k=lexical_k)
+    if vigencia is None and any(doc.metadata.get(CONTROL) is True for doc in bm25_documents()):
+        raise ValueError(
+            "La colección tiene versiones controladas y requiere un ámbito de vigencia."
+        )
+    vector_options: dict[str, Any] = {}
     if chroma_query is not None:
-        vector_options: dict[str, Any] = {"chroma_query": chroma_query}
+        vector_options["chroma_query"] = chroma_query
         if query_embedder is not None:
             vector_options["query_embedder"] = query_embedder
-        vector_retriever = get_vector_retriever(
-            k=candidate_k, doc_types=doc_types, **vector_options
-        )
-    else:
-        vector_retriever = get_vector_retriever(k=candidate_k, doc_types=doc_types)
+    if vigencia is not None:
+        vector_options["vigencia"] = vigencia
+    vector_retriever = get_vector_retriever(k=candidate_k, doc_types=doc_types, **vector_options)
 
-    if doc_types:
-        # BM25 filtra por metadata después de recuperar. Se amplía su conjunto
-        # de candidatos para evitar quedarse corto tras descartar otros tipos.
-        bm25_inner = get_bm25_retriever(k=min(candidate_k * 4, 50))
-        bm25_retriever: BaseRetriever = _FilteredRetriever(inner=bm25_inner, doc_types=doc_types)
-    else:
-        bm25_retriever = get_bm25_retriever(k=candidate_k)
+    if vigencia is not None:
+        bm25_inner = bm25_inner.model_copy(update={"vigencia": vigencia})
+    bm25_retriever: BaseRetriever = (
+        _FilteredRetriever(inner=bm25_inner, doc_types=doc_types) if doc_types else bm25_inner
+    )
 
     return HybridEnsembleRetriever(
         retrievers=[bm25_retriever, vector_retriever],
         weights=[bm25_weight, vector_weight],
         max_results=final_k,
+        vigencia=vigencia,
     )

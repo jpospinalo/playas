@@ -204,6 +204,18 @@ Una vez disponible el backend, realizar la
 
 ## 6. Operaciones frecuentes
 
+### Colecciones con vigencia controlada
+
+Antes de cambiar la colección, define `RAG_VIGENCIA_FECHA_CORTE` con
+el corte aprobado en formato `AAAA-MM-DD`. A continuación cambia la
+colección y configura la ruta y la huella de su propia procedencia.
+El arranque exige un corte válido cuando encuentra versiones controladas.
+Verifica el conteo en `legal_resolution_snapshot_verified` y la disponibilidad
+del servicio con el candidato antes de considerar terminada la activación.
+
+Para volver al Gold combinado, restaura su colección y su procedencia,
+retira `RAG_VIGENCIA_FECHA_CORTE` y comprueba la paridad de recuperación.
+
 ### Reiniciar un servicio sin reconstruir
 
 ```bash
