@@ -109,8 +109,8 @@ actualiza `rag/.env` cuando existe y prepara
    entrada propia para la tarea backend. En ambos modos, obtiene las IP
    privadas y valida sus asociaciones y reglas antes de consultar las APIs.
 3. Espera a ChromaDB y al modelo de embeddings, sin generarlos desde el restaurador.
-4. Verifica el perfil de consulta y restaura `gold-a-cc7bf44b54a9` en
-   `rag_playas_gold_a_cc7bf44b54a9`, con los vectores existentes.
+4. Verifica el perfil de consulta y restaura `gold-a-86418c3fce3d` en
+   `rag_playas_gold_a_86418c3fce3d`, con los vectores existentes.
 5. Contrasta IDs, textos, metadata y vectores. Si la colección ya existe,
    solo comprueba que coincida completamente; no la sobrescribe ni completa.
 6. Solo después actualiza `rag/.env` y `rag/infrastructure/terraform.tfvars`

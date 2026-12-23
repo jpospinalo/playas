@@ -167,8 +167,8 @@ def scope_for_question(
     ):
         _, month, year = before_month.groups()
         first = date(int(year), _MONTHS.index(month) + 1, 1)
-        day = min(cutoff, parse_cutoff((first - timedelta(days=1)).isoformat()))
-        return TemporalScope(cutoff, day, day)
+        previous_day = min(cutoff, parse_cutoff((first - timedelta(days=1)).isoformat()))
+        return TemporalScope(cutoff, previous_day, previous_day)
     if (change := _BEFORE_CHANGE.search(text)) and not re.search(
         r"\b(?:texto|redaccion|version) original\b", text
     ):

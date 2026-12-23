@@ -216,8 +216,29 @@ El arranque exige un corte válido cuando encuentra versiones controladas.
 Verifica el conteo en `legal_resolution_snapshot_verified` y la disponibilidad
 del servicio con el candidato antes de considerar terminada la activación.
 
-Para volver al Gold combinado, restaura su colección y su procedencia,
-retira `RAG_VIGENCIA_FECHA_CORTE` y comprueba la paridad de recuperación.
+### Vuelta en AWS
+
+1. Revierte en `corpus` el commit de selección `4ee6098`. Si el formato
+   del commit posterior interfiere, revierte juntos el commit de formato y
+   el de selección en orden inverso. Publica la reversión y confirma que
+   `corpus` remoto apunta a esa revisión.
+2. Desde esa revisión, ejecuta primero
+   `vector-infraestructura/scripts/deploy.sh`. Verifica la colección anterior
+   `rag_playas_gold_a_cc7bf44b54a9` con el paquete que selecciona la reversión.
+3. Ejecuta `rag/infrastructure/scripts/deploy.sh` y confirma la colección
+   activa y la disponibilidad de la revisión anterior.
+
+La revisión de la r5 usa los campos `collection` y
+`vigencia_fecha_corte` de su manifiesto para configurar ECS. El
+manifiesto histórico de `cc7bf44b` carece de esos campos. Por eso,
+la reversión restaura juntos el selector, el restaurador y la
+configuración de ECS.
+
+### Vuelta en el lab
+
+El Gold combinado es el punto de vuelta del lab. Restaura su colección y
+su procedencia, retira `RAG_VIGENCIA_FECHA_CORTE` y comprueba la paridad
+con sus listas archivadas.
 
 ### Reiniciar un servicio sin reconstruir
 

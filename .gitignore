@@ -135,3 +135,12 @@ data/chroma-releases/gold-a-c0f00d37730b/*
 !data/chroma-releases/gold-a-c0f00d37730b/manifest.json
 !data/chroma-releases/gold-a-c0f00d37730b/README.md
 !data/chroma-releases/gold-a-c0f00d37730b/verificar_paquete.py
+
+# Gold r5 seleccionado en corpus.
+!data/chroma-releases/gold-a-86418c3fce3d/
+data/chroma-releases/gold-a-86418c3fce3d/*
+!data/chroma-releases/gold-a-86418c3fce3d/GOLD_A.jsonl.gz
+!data/chroma-releases/gold-a-86418c3fce3d/PROCEDENCIA_GOLD_A.json
+!data/chroma-releases/gold-a-86418c3fce3d/manifest.json
+!data/chroma-releases/gold-a-86418c3fce3d/README.md
+!data/chroma-releases/gold-a-86418c3fce3d/verificar_paquete.py

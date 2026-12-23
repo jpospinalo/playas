@@ -1032,7 +1032,9 @@ print(json.dumps(result))
         seed_anchor = "# ── 5. Cargar las cuentas de prueba faltantes"
         self.assertLess(source.index("aws ecs wait services-stable"), source.index(seed_anchor))
         start = source.index("\nTASK_ARN=$(aws ecs list-tasks")
-        self.assertLess(source.index("corpus_release_verify_snapshot", start), source.index(seed_anchor))
+        self.assertLess(
+            source.index("corpus_release_verify_snapshot", start), source.index(seed_anchor)
+        )
         seed = source[start:].split("# ── 6. Resumen", 1)[0]
         mocks = """
 set -euo pipefail
@@ -1056,9 +1058,24 @@ aws() {
 }
 """
         for task, reply, exit_code, expected in (
-            ("arn:aws:ecs:us-east-1:111111111111:task/fixture/0123456789abcdef0123456789abcdef", "ATLAS_TEST_USERS_READY", "0", 0),
-            ("arn:aws:ecs:us-east-1:111111111111:task/fixture/0123456789abcdef0123456789abcdef", "unconfirmed", "0", 1),
-            ("arn:aws:ecs:us-east-1:111111111111:task/fixture/0123456789abcdef0123456789abcdef", "ATLAS_TEST_USERS_READY", "1", 1),
+            (
+                "arn:aws:ecs:us-east-1:111111111111:task/fixture/0123456789abcdef0123456789abcdef",
+                "ATLAS_TEST_USERS_READY",
+                "0",
+                0,
+            ),
+            (
+                "arn:aws:ecs:us-east-1:111111111111:task/fixture/0123456789abcdef0123456789abcdef",
+                "unconfirmed",
+                "0",
+                1,
+            ),
+            (
+                "arn:aws:ecs:us-east-1:111111111111:task/fixture/0123456789abcdef0123456789abcdef",
+                "ATLAS_TEST_USERS_READY",
+                "1",
+                1,
+            ),
             ("None", "", "0", 1),
         ):
             with self.subTest(task=task, reply=reply, exit_code=exit_code):
@@ -1712,9 +1729,17 @@ corpus_release_restore() { printf '%s\n' RESTORE_REACHED; }
         )
         self.assertIn("/app/rag/PROCEDENCIA_GOLD_A.json", environment.group(1))
         self.assertIn('trimprefix(var.chroma_collection, "rag_playas_gold_a_")', ecs)
-        self.assertIn("data/chroma-releases/gold-a-${local.corpus_release_suffix}/manifest.json", ecs)
-        self.assertIn('name = "RAG_VIGENCIA_FECHA_CORTE", value = local.corpus_release.vigencia_fecha_corte', ecs)
-        self.assertIn("var.legal_resolution_enabled && var.chroma_collection == local.corpus_release.collection", ecs)
+        self.assertIn(
+            "data/chroma-releases/gold-a-${local.corpus_release_suffix}/manifest.json", ecs
+        )
+        self.assertIn(
+            'name = "RAG_VIGENCIA_FECHA_CORTE", value = local.corpus_release.vigencia_fecha_corte',
+            ecs,
+        )
+        self.assertIn(
+            "var.legal_resolution_enabled && var.chroma_collection == local.corpus_release.collection",
+            ecs,
+        )
         self.assertIn("local.corpus_release", environment.group(1))
         self.assertIn('.files["PROCEDENCIA_GOLD_A.json"].sha256', environment.group(1))
         self.assertEqual(ecs.count("], local.legal_resolution_environment)"), 1)
