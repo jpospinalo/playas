@@ -118,6 +118,7 @@ reconcile_sg "aws_security_group.frontend" "${NAME_PREFIX}-frontend" "${VPC_ID}"
 
 # ── 2. Infraestructura necesaria para construir las imágenes ─────────────────
 APPLY_ARGS=(-var "chroma_collection=${CORPUS_RELEASE_COLLECTION}"
+            -var "legal_resolution_enabled=true"
             -var "ollama_embedding_model=${CORPUS_RELEASE_MODEL}"
             -var "chroma_host=${CHROMA_HOST_VAL}"
             -var "chroma_port=${CHROMA_PORT_VAL}"
@@ -166,15 +167,19 @@ aws ecs wait services-stable --cluster "${CLUSTER}" --services "${CLUSTER}-app" 
   --region "${REGION}"
 private_vector_profile "${REPO_DIR}" "${REGION}" --require-vectors --require-backend
 
-# ── 5. Cargar las cuentas de prueba faltantes ──────────────────────
 TASK_ARN=$(aws ecs list-tasks \
   --cluster "${CLUSTER}" --service-name "${CLUSTER}-app" \
   --desired-status RUNNING --query 'taskArns[0]' --output text --region "${REGION}")
-[[ -n "${TASK_ARN}" && "${TASK_ARN}" != "None" ]] || {
+[[ "${TASK_ARN##*/}" =~ ^[0-9a-f]{32}$ ]] || {
   warn "No se encontró la tarea backend para cargar las cuentas de prueba."
   exit 1
 }
 
+EXPECTED_RECORDS="$(corpus_release_expected_records "${REPO_DIR}")"
+corpus_release_verify_snapshot "${REGION}" "${CLUSTER}" "${TASK_ARN}" "${EXPECTED_RECORDS}"
+ok "Procedencia verificada para ${EXPECTED_RECORDS} registros"
+
+# ── 5. Cargar las cuentas de prueba faltantes ──────────────────────
 if ! SEED_RESULT=$(aws ecs execute-command \
   --cluster "${CLUSTER}" --task "${TASK_ARN}" --container backend \
   --interactive --region "${REGION}" --command "sh -c 'cd /app && exec python -B -m rag.api.seed_users'" \

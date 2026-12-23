@@ -195,7 +195,7 @@ variable "chroma_port" {
 variable "chroma_collection" {
   description = "Colección de la entrega Gold A; el deploy la verifica antes de aplicar ECS"
   type        = string
-  default     = "rag_playas_gold_a_cc7bf44b54a9"
+  default     = "rag_playas_gold_a_86418c3fce3d"
 }
 
 # ── Ollama ────────────────────────────────────────────────────────────────────
@@ -222,7 +222,7 @@ variable "query_enrichment_enabled" {
 variable "legal_resolution_enabled" {
   description = "Habilitar la resolución documental con la procedencia de Gold A"
   type        = bool
-  default     = false
+  default     = true
 }
 
 # ── Autenticación ─────────────────────────────────────────────────────────────

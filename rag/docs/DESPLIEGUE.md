@@ -16,7 +16,7 @@ Para ejecutar el backend y el frontend directamente, seguir la
 
 Para consultar o evaluar desde la aplicación, pedir al responsable del
 entorno la URL y una cuenta habilitada. Confirmar que el backend de esa URL
-usa la colección `rag_playas_gold_a_cc7bf44b54a9` y el
+usa la colección `rag_playas_gold_a_86418c3fce3d` y el
 [perfil de embeddings de Gold A](../../data/chroma-releases/README.md#perfil-y-lectura-vectorial).
 Iniciar sesión con el correo y la contraseña de esa cuenta. Hacer una consulta
 con evidencia conocida, como qué establece el artículo 166 del Decreto Ley 2324
@@ -55,20 +55,16 @@ El backend verifica los cuerpos, metadata e IDs del snapshot antes de habilitar
 ese contexto. La capacidad y sus límites se describen en
 [Arquitectura](ARCHITECTURE.md#2-agente-rag-langgraph).
 
-En ECS, `legal_resolution_enabled` conserva el valor **false** por defecto.
-El contexto de imagen que prepara `infrastructure/scripts/push_images.sh`
-incluye la procedencia; al habilitar expresamente la variable, Terraform fija
-su ruta y hash. Véanse [la configuración de ECS](../infrastructure/ecs.tf) y
-[su variable de activación](../infrastructure/variables.tf).
+En ECS, la r5 exige la procedencia habilitada. Terraform toma del
+manifiesto de la colección la huella del archivo y la fecha de corte
+`2026-12-21`. El backend recibe el archivo desde su propia imagen.
+El script de despliegue espera en el registro de la tarea activa
+`legal_resolution_snapshot_verified records=5878` antes de completar.
+Comprueba también `/api/ready` para confirmar la disponibilidad del servicio.
 
-El Docker Compose estándar y `docker/Dockerfile.backend` no montan ni incluyen
-esa procedencia. Para usar el perfil optativo en ese entorno, el responsable
-debe suministrar el archivo de solo lectura y las dos variables; añadirlas al
-entorno sin que exista la ruta no basta. Esta guía no cambia Compose ni activa
-la capacidad. El registro `legal_resolution_state=snapshot_verified` confirma
-su habilitación al arrancar; `/api/ready` comprueba grafo, BM25 y SQL y no
-sustituye ese control. Confirmar ambos datos antes de atribuir resultados al
-perfil optativo.
+En Docker Compose estándar, suministra la procedencia de solo lectura y las
+dos variables del perfil documental si vas a probarlo. Comprueba su
+verificación en el registro de arranque del backend.
 
 ---
 
@@ -109,7 +105,8 @@ Valores obligatorios a definir:
 # ── Servicios externos autorizados, accesibles desde el backend ──────────────
 CHROMA_HOST=<IP-privada-o-destino-local-autorizado-ChromaDB>
 CHROMA_PORT=8000
-CHROMA_COLLECTION=rag_playas_gold_a_cc7bf44b54a9
+CHROMA_COLLECTION=rag_playas_gold_a_86418c3fce3d
+RAG_VIGENCIA_FECHA_CORTE=2026-12-21
 
 OLLAMA_BASE_URL=http://<IP-privada-o-destino-local-autorizado-Ollama>:11434
 OLLAMA_EMBEDDING_MODEL=embeddinggemma:latest
@@ -205,6 +202,12 @@ Una vez disponible el backend, realizar la
 ## 6. Operaciones frecuentes
 
 ### Colecciones con vigencia controlada
+
+En AWS, ejecuta primero `vector-infraestructura/scripts/deploy.sh`. Crea
+y verifica la colección nueva junto a la anterior. A continuación ejecuta
+`rag/infrastructure/scripts/deploy.sh`. El segundo verifica la colección
+declarada y se detiene si falta. La colección anterior queda disponible
+para la vuelta.
 
 Antes de cambiar la colección, define `RAG_VIGENCIA_FECHA_CORTE` con
 el corte aprobado en formato `AAAA-MM-DD`. A continuación cambia la

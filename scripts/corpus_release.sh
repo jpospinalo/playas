@@ -2,8 +2,8 @@
 # Defaults and local checks shared by the corpus deployment entrypoints.
 # Sourcing this file does not connect to AWS, Chroma or Ollama.
 
-CORPUS_RELEASE_PACKAGE="gold-a-cc7bf44b54a9"
-CORPUS_RELEASE_COLLECTION="rag_playas_gold_a_cc7bf44b54a9"
+CORPUS_RELEASE_PACKAGE="gold-a-86418c3fce3d"
+CORPUS_RELEASE_COLLECTION="rag_playas_gold_a_86418c3fce3d"
 CORPUS_RELEASE_MODEL="embeddinggemma:latest"
 
 corpus_release_python() {
@@ -203,5 +203,62 @@ PY
     sleep 5
   done
   echo "Ollama model tags did not become available within 900 seconds; no inference was requested." >&2
+  return 1
+}
+
+corpus_release_expected_records() {
+  local repo="$1" python
+  python="$(corpus_release_python "${repo}")" || return 1
+  "${python}" -I -S -B - "${repo}/data/chroma-releases/${CORPUS_RELEASE_PACKAGE}/manifest.json" <<'PY'
+import json
+import sys
+
+with open(sys.argv[1], encoding="utf-8") as stream:
+    count = json.load(stream)["content"]["records"]
+if type(count) is not int or count <= 0:
+    raise SystemExit("El manifiesto debe declarar un conteo positivo")
+print(count)
+PY
+}
+
+corpus_release_verify_snapshot() {
+  local region="$1" cluster="$2" task="$3" count="$4"
+  local task_id="${task##*/}" service="${cluster}-app" expected_revision actual_revision
+  local attempt messages
+  [[ "$task_id" =~ ^[0-9a-f]{32}$ && "$count" =~ ^[1-9][0-9]*$ ]] || return 1
+  expected_revision="$(aws ecs describe-services --cluster "$cluster" --services "$service" \
+    --query 'services[0].taskDefinition' --output text --region "$region")" || return 1
+  actual_revision="$(aws ecs describe-tasks --cluster "$cluster" --tasks "$task" \
+    --query 'tasks[0].taskDefinitionArn' --output text --region "$region")" || return 1
+  if [[ "$actual_revision" != arn:*:ecs:*:task-definition/* || "$actual_revision" != "$expected_revision" ]]; then
+    echo "La tarea backend no pertenece a la revisión activa de ECS." >&2
+    return 1
+  fi
+  for ((attempt=1; attempt<=12; attempt++)); do
+    # The task-specific stream prevents an earlier revision from satisfying this check.
+    if messages="$(aws logs filter-log-events --log-group-name "/ecs/${service}" \
+      --log-stream-names "backend/backend/${task_id}" \
+      --filter-pattern '"legal_resolution_snapshot_verified"' \
+      --query 'events[].message' --output json --region "$region" 2>/dev/null)" &&
+      python3 -I -S -B -c '
+import json
+import re
+import sys
+
+events = json.load(sys.stdin)
+counts = {
+    value
+    for event in events
+    for value in re.findall(r"\blegal_resolution_snapshot_verified records=([0-9]+)\b", event)
+}
+raise SystemExit(counts != {sys.argv[1]})
+' "$count" <<<"$messages"; then
+      return 0
+    fi
+    if (( attempt < 12 )); then
+      sleep 5
+    fi
+  done
+  echo "La tarea backend no confirmó legal_resolution_snapshot_verified records=${count}." >&2
   return 1
 }

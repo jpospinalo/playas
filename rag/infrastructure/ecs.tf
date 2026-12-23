@@ -60,11 +60,14 @@ locals {
     local.llm_secret_refs,
   )
 
+  corpus_release_suffix = trimprefix(var.chroma_collection, "rag_playas_gold_a_")
+  corpus_release        = jsondecode(file("${path.module}/../../data/chroma-releases/gold-a-${local.corpus_release_suffix}/manifest.json"))
+
   legal_resolution_environment = var.legal_resolution_enabled ? [
     { name = "LEGAL_RESOLUTION_PROVENANCE_PATH", value = "/app/rag/PROCEDENCIA_GOLD_A.json" },
     {
       name  = "LEGAL_RESOLUTION_PROVENANCE_SHA256"
-      value = jsondecode(file("${path.module}/../../data/chroma-releases/gold-a-cc7bf44b54a9/manifest.json")).files["PROCEDENCIA_GOLD_A.json"].sha256
+      value = local.corpus_release.files["PROCEDENCIA_GOLD_A.json"].sha256
     }
   ] : []
 }
@@ -81,6 +84,11 @@ resource "aws_ecs_task_definition" "app" {
   task_role_arn            = data.aws_iam_role.lab.arn
 
   lifecycle {
+    precondition {
+      condition     = var.legal_resolution_enabled && var.chroma_collection == local.corpus_release.collection
+      error_message = "El servicio requiere la procedencia habilitada y la colección declarada en el paquete Gold."
+    }
+
     precondition {
       condition     = var.backend_image_digest != null
       error_message = "La tarea de backend requiere backend_image_digest."
@@ -198,6 +206,7 @@ resource "aws_ecs_task_definition" "app" {
         { name = "CHROMA_HOST", value = var.chroma_host },
         { name = "CHROMA_PORT", value = tostring(var.chroma_port) },
         { name = "CHROMA_COLLECTION", value = var.chroma_collection },
+        { name = "RAG_VIGENCIA_FECHA_CORTE", value = local.corpus_release.vigencia_fecha_corte },
         { name = "OLLAMA_BASE_URL", value = var.ollama_base_url },
         { name = "OLLAMA_EMBEDDING_MODEL", value = var.ollama_embedding_model },
         { name = "QUERY_ENRICHMENT_ENABLED", value = tostring(var.query_enrichment_enabled) },

@@ -20,8 +20,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
 HELPER = ROOT / "scripts/corpus_release.sh"
-PACKAGE = "gold-a-cc7bf44b54a9"
-COLLECTION = "rag_playas_gold_a_cc7bf44b54a9"
+PACKAGE = "gold-a-86418c3fce3d"
+COLLECTION = "rag_playas_gold_a_86418c3fce3d"
 MODEL = "embeddinggemma:latest"
 HEAD = "a" * 40
 ECS_REFERENCE_FIXTURE = (
@@ -1031,11 +1031,15 @@ print(json.dumps(result))
         self.assertNotIn("SEED_NEW_DATABASE", source)
         seed_anchor = "# ── 5. Cargar las cuentas de prueba faltantes"
         self.assertLess(source.index("aws ecs wait services-stable"), source.index(seed_anchor))
-        seed = source.split(seed_anchor, 1)[1].split("# ── 6. Resumen", 1)[0].split("\n", 1)[1]
+        start = source.index("\nTASK_ARN=$(aws ecs list-tasks")
+        self.assertLess(source.index("corpus_release_verify_snapshot", start), source.index(seed_anchor))
+        seed = source[start:].split("# ── 6. Resumen", 1)[0]
         mocks = """
 set -euo pipefail
 warn() { printf '%s\\n' "$*" >&2; }
 ok() { printf '%s\\n' "$*"; }
+corpus_release_expected_records() { echo 5878; }
+corpus_release_verify_snapshot() { [[ "$4" == 5878 ]]; }
 aws() {
     case "$*" in
         "ecs list-tasks "*) printf '%s\\n' "$SEED_TASK" ;;
@@ -1052,9 +1056,9 @@ aws() {
 }
 """
         for task, reply, exit_code, expected in (
-            ("synthetic-task", "ATLAS_TEST_USERS_READY", "0", 0),
-            ("synthetic-task", "unconfirmed", "0", 1),
-            ("synthetic-task", "ATLAS_TEST_USERS_READY", "1", 1),
+            ("arn:aws:ecs:us-east-1:111111111111:task/fixture/0123456789abcdef0123456789abcdef", "ATLAS_TEST_USERS_READY", "0", 0),
+            ("arn:aws:ecs:us-east-1:111111111111:task/fixture/0123456789abcdef0123456789abcdef", "unconfirmed", "0", 1),
+            ("arn:aws:ecs:us-east-1:111111111111:task/fixture/0123456789abcdef0123456789abcdef", "ATLAS_TEST_USERS_READY", "1", 1),
             ("None", "", "0", 1),
         ):
             with self.subTest(task=task, reply=reply, exit_code=exit_code):
@@ -1067,6 +1071,7 @@ aws() {
                         **self.env,
                         "REGION": "test-region",
                         "CLUSTER": "synthetic",
+                        "REPO_DIR": str(ROOT),
                         "SEED_TASK": task,
                         "SEED_REPLY": reply,
                         "SEED_EXIT": exit_code,
@@ -1469,6 +1474,11 @@ OLLAMA_URL_VAL=http://127.0.0.1:11434
 CLIENT_GROUP=sg-synthetic
 REPO_DIR="$1"
 corpus_release_python() { printf '%s\n' "$PYTHON_TEST_PATH"; }
+corpus_release_expected_records() { echo 5878; }
+corpus_release_verify_snapshot() {
+  [[ "$*" == 'us-east-1 fixture-cluster arn:aws:ecs:us-east-1:111111111111:task/fixture-cluster/0123456789abcdef0123456789abcdef 5878' ]]
+  printf '%s\n' VERIFY_SNAPSHOT >> "$CORPUS_CONTRACT_LOG"
+}
 log() { :; }
 ok() { :; }
 private_vector_profile() { :; }
@@ -1494,6 +1504,8 @@ terraform() {
 aws() {
   case "$*" in
     'ecs wait services-stable --cluster fixture-cluster --services fixture-cluster-app fixture-cluster-frontend '*) ;;
+    'ecs list-tasks --cluster fixture-cluster --service-name fixture-cluster-app --desired-status RUNNING '*)
+      echo arn:aws:ecs:us-east-1:111111111111:task/fixture-cluster/0123456789abcdef0123456789abcdef ;;
     *) return 97 ;;
   esac
 }
@@ -1501,11 +1513,11 @@ aws() {
         self.env.update(PYTHON_TEST_PATH=sys.executable)
         tags = set()
         for case, expected in (
-            ("cold", ["BOOTSTRAP", "PUSH", "APPLY_DIGEST"]),
+            ("cold", ["BOOTSTRAP", "PUSH", "APPLY_DIGEST", "VERIFY_SNAPSHOT"]),
             ("cold_frontend_failed", ["BOOTSTRAP", "PUSH"]),
             ("cold_backend_failed", ["BOOTSTRAP", "PUSH"]),
-            ("update", ["PUSH", "APPLY_DIGEST"]),
-            ("same_digests", ["PUSH", "APPLY_DIGEST"]),
+            ("update", ["PUSH", "APPLY_DIGEST", "VERIFY_SNAPSHOT"]),
+            ("same_digests", ["PUSH", "APPLY_DIGEST", "VERIFY_SNAPSHOT"]),
             ("frontend_failed", ["PUSH"]),
             ("backend_failed", ["PUSH"]),
             ("invalid_frontend", ["PUSH"]),
@@ -1527,6 +1539,35 @@ aws() {
                 tag = next(event[1] for event in events if event[0] == "PUSH")
                 self.assertNotIn(tag, tags)
                 tags.add(tag)
+
+    def test_ecs_snapshot_check_requires_a_matching_task_and_count(self):
+        mock_aws = r"""
+revision=arn:aws:ecs:us-east-1:111111111111:task-definition/fixture-app:42
+task=arn:aws:ecs:us-east-1:111111111111:task/fixture/0123456789abcdef0123456789abcdef
+sleep() { :; }
+aws() {
+  case "$*" in
+    "ecs describe-services --cluster fixture --services fixture-app "*) echo "$revision" ;;
+    "ecs describe-tasks --cluster fixture --tasks $task "*)
+      if [[ "$CASE" == wrong_revision ]]; then echo "${revision%:*}:41"
+      else echo "$revision"; fi ;;
+    'logs filter-log-events --log-group-name /ecs/fixture-app --log-stream-names backend/backend/0123456789abcdef0123456789abcdef '*)
+      printf '%s\n' "$LOG_EVENTS" ;;
+    *) return 97 ;;
+  esac
+}
+corpus_release_verify_snapshot us-east-1 fixture "$task" 5878
+"""
+        for case, events, valid in (
+            ("ok", ["2026-12-21 legal_resolution_snapshot_verified records=5878"], True),
+            ("missing", ["legal_resolution_snapshot_missing"], False),
+            ("wrong_count", ["legal_resolution_snapshot_verified records=5862"], False),
+            ("wrong_revision", ["legal_resolution_snapshot_verified records=5878"], False),
+        ):
+            with self.subTest(case=case):
+                self.env.update(CASE=case, LOG_EVENTS=json.dumps(events))
+                result = self.bash(f'source "{ROOT / "scripts/corpus_release.sh"}"\n' + mock_aws)
+                self.assertEqual(result.returncode == 0, valid, result.stderr)
 
     def test_vector_rejects_stale_or_missing_outputs_before_restoring(self):
         source = (ROOT / "vector-infraestructura/scripts/deploy.sh").read_text()
@@ -1650,13 +1691,13 @@ corpus_release_restore() { printf '%s\n' RESTORE_REACHED; }
         self.assertNotIn("private_vector_access", config)
         self.assertNotIn("VECTOR_BASTION", config)
 
-    def test_ecs_documentary_resolution_is_opt_in_and_uses_the_versioned_manifest(self):
+    def test_ecs_documentary_resolution_is_required_and_uses_the_versioned_manifest(self):
         infra = ROOT / "rag/infrastructure"
         variables = (infra / "variables.tf").read_text()
         opt_in = re.search(r'variable "legal_resolution_enabled"\s*\{([^}]+)\}', variables)
         self.assertIsNotNone(opt_in)
         self.assertRegex(opt_in.group(1), r"type\s*=\s*bool")
-        self.assertRegex(opt_in.group(1), r"default\s*=\s*false")
+        self.assertRegex(opt_in.group(1), r"default\s*=\s*true")
 
         ecs = (infra / "ecs.tf").read_text()
         environment = re.search(
@@ -1670,7 +1711,11 @@ corpus_release_restore() { printf '%s\n' RESTORE_REACHED; }
             names, ["LEGAL_RESOLUTION_PROVENANCE_PATH", "LEGAL_RESOLUTION_PROVENANCE_SHA256"]
         )
         self.assertIn("/app/rag/PROCEDENCIA_GOLD_A.json", environment.group(1))
-        self.assertIn(f"data/chroma-releases/{PACKAGE}/manifest.json", environment.group(1))
+        self.assertIn('trimprefix(var.chroma_collection, "rag_playas_gold_a_")', ecs)
+        self.assertIn("data/chroma-releases/gold-a-${local.corpus_release_suffix}/manifest.json", ecs)
+        self.assertIn('name = "RAG_VIGENCIA_FECHA_CORTE", value = local.corpus_release.vigencia_fecha_corte', ecs)
+        self.assertIn("var.legal_resolution_enabled && var.chroma_collection == local.corpus_release.collection", ecs)
+        self.assertIn("local.corpus_release", environment.group(1))
         self.assertIn('.files["PROCEDENCIA_GOLD_A.json"].sha256', environment.group(1))
         self.assertEqual(ecs.count("], local.legal_resolution_environment)"), 1)
 

@@ -24,13 +24,14 @@ from datetime import UTC, datetime
 from pathlib import Path
 from urllib.parse import quote, urlsplit
 
-DEFAULT_PACKAGE = Path(__file__).resolve().parent / "chroma-releases/gold-a-cc7bf44b54a9"
+DEFAULT_PACKAGE = Path(__file__).resolve().parent / "chroma-releases/gold-a-86418c3fce3d"
 REPO_ROOT = Path(__file__).resolve().parents[1]
-COLLECTION_NAME = "rag_playas_gold_a_cc7bf44b54a9"
+COLLECTION_NAME = "rag_playas_gold_a_86418c3fce3d"
+RECORDS = 5878
 COLS = "/api/v2/tenants/default_tenant/databases/default_database/collections"
-MANIFEST_SHA256 = "6386e128c1bde3564215732a11b1521fbb9f0346a8569390ae8ebeac979a7f97"
-VERIFIER_SHA256 = "eedaf648011513aa6cca5c84042ceba53f0c0ed4bee986f4f0f5d2b48cbe234d"
-PAYLOAD_SHA256 = "cc7bf44b54a9309d67e52d77cf7e41fd5e4cd7063168dfc70ffd57785ba7657d"
+MANIFEST_SHA256 = "5b2b554a95e72ecdf2c0c541a6d3a34564e47b248b7c88b31682f89be6cee4b1"
+VERIFIER_SHA256 = "48377fcce4e54846d806709e6b6e44b764d9e6a577898bf9e2e74721869ff811"
+PAYLOAD_SHA256 = "86418c3fce3dd1abae1a687176562ebf0e831c2f914d5693ecf1f37af1873895"
 MODEL = "embeddinggemma:latest"
 DIGEST = "85462619ee721b466c5927d109d4cb765861907d5417b9109caebc4e614679f1"
 OLLAMA_VERSION = "0.40.13"
@@ -115,7 +116,7 @@ def load_package(root=DEFAULT_PACKAGE):
             header == {"__manifest__": manifest["content"]["payload_manifest"]}, "package_header"
         )
         records = [decode(line) for line in stream if line.strip()]
-    require(len(records) == 5862 and len({r["id"] for r in records}) == 5862, "package_records")
+    require(len(records) == RECORDS and len({r["id"] for r in records}) == RECORDS, "package_records")
     return manifest, records
 
 
@@ -557,7 +558,7 @@ def main(argv=None):
             {
                 "payload_sha256": PAYLOAD_SHA256,
                 "manifest_sha256": MANIFEST_SHA256,
-                "release": "gold-a-cc7bf44b54a9",
+                "release": DEFAULT_PACKAGE.name,
                 "at_utc": datetime.now(UTC).isoformat(),
                 "host": args.host,
                 "port": args.port,

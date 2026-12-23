@@ -1,18 +1,19 @@
 # Respaldos lógicos Gold de Chroma
 
 Los paquetes contienen documentos, metadata adaptada y vectores de respaldo.
-`gold-a-c0f00d37730b` corresponde al Gold documental actualizado. Los scripts
-de despliegue y el restaurador seleccionan `gold-a-cc7bf44b54a9` y la
-colección `rag_playas_gold_a_cc7bf44b54a9` en `main` y `corpus`.
-Agregar un respaldo al repositorio no lo importa ni lo activa en Chroma.
-La selección operativa del nuevo paquete requiere un cambio separado.
+En `corpus`, los scripts de despliegue y el restaurador seleccionan la r5,
+`gold-a-86418c3fce3d`, en la colección
+`rag_playas_gold_a_86418c3fce3d`. El despliegue vectorial crea la colección
+junto a la anterior. El despliegue de ECS verifica la colección y la
+procedencia de la tarea activa.
 
 ## Paquetes
 
 | Entrega | Función |
 | --- | --- |
+| [gold-a-86418c3fce3d](gold-a-86418c3fce3d/README.md) | Gold r5 seleccionado en `corpus`: 5.878 registros y corte de vigencia 2026-12-21. |
 | [gold-a-c0f00d37730b](gold-a-c0f00d37730b/README.md) | Respaldo documental actualizado con 5.862 registros, 5.860 vectores heredados de cc7 y dos P2, y dos resúmenes corregidos. Restauración aislada verificada. Sigue sin activar. |
-| [gold-a-cc7bf44b54a9](gold-a-cc7bf44b54a9/README.md) | Paquete seleccionado por el despliegue actual: 5.862 registros, 5.852 vectores reutilizados y diez nuevos en esa revisión; once payloads actualizados. |
+| [gold-a-cc7bf44b54a9](gold-a-cc7bf44b54a9/README.md) | Selección histórica del despliegue: 5.862 registros, 5.852 vectores reutilizados y diez nuevos en esa revisión; once payloads actualizados. |
 | [gold-a-769a847f096b](gold-a-769a847f096b/README.md) | Paquete padre y referencia de procedencia de los vectores reutilizados. |
 
 Conservar juntos los cinco archivos de cada paquete: `GOLD_A.jsonl.gz`,

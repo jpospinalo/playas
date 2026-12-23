@@ -243,8 +243,8 @@ class GoldReleaseContracts(unittest.TestCase):
                 return exc.code
 
     def test_default_release_is_current_and_check_is_offline(self):
-        self.assertEqual(self.m.DEFAULT_PACKAGE.name, "gold-a-cc7bf44b54a9")
-        self.assertEqual(self.m.COLLECTION_NAME, "rag_playas_gold_a_cc7bf44b54a9")
+        self.assertEqual(self.m.DEFAULT_PACKAGE.name, "gold-a-86418c3fce3d")
+        self.assertEqual(self.m.COLLECTION_NAME, "rag_playas_gold_a_86418c3fce3d")
         self.assertEqual(self.production_batch_size, 25)
         with (
             mock.patch.object(self.m, "load_package", return_value=({}, self.source)),
