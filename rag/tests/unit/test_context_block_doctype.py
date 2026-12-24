@@ -219,6 +219,25 @@ def test_missing_optional_metadata_keeps_fallbacks_and_body(doc_type: str) -> No
     assert block.endswith("Texto del fragmento:\n" + doc.page_content)
 
 
+def test_jurisprudence_vigencia_belongs_to_the_fragment() -> None:
+    note = "El fallo cita el artículo 20, derogado por el Decreto 1561 de 2002."
+    first = Document(
+        page_content="La Sala transcribe el artículo.",
+        metadata={"doc_type": "jurisprudencia", "source": "palencia.md", "vigencia_cita": note},
+    )
+    second = Document(
+        page_content="La Sala decide.",
+        metadata={"doc_type": "jurisprudencia", "source": "palencia.md"},
+    )
+
+    cited, uncited = build_context_block(
+        [first, second], include_source_identifiers=False
+    ).split("\n\n")
+
+    assert cited == f"[doc1]\nVigencia: {note}\nTexto del fragmento:\nLa Sala transcribe el artículo."
+    assert uncited == "[doc2]\nTexto del fragmento:\nLa Sala decide."
+
+
 @pytest.mark.parametrize("doc_type", [None, "desconocido"])
 def test_legacy_document_type_keeps_jurisprudencia_and_id_fallback(doc_type: str | None) -> None:
     metadata = {

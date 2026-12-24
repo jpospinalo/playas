@@ -195,7 +195,7 @@ variable "chroma_port" {
 variable "chroma_collection" {
   description = "Colección de la entrega Gold A; el deploy la verifica antes de aplicar ECS"
   type        = string
-  default     = "rag_playas_gold_a_b83389e19163"
+  default     = "rag_playas_gold_a_f1f52a8d992d"
 }
 
 # ── Ollama ────────────────────────────────────────────────────────────────────

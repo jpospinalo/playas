@@ -6,6 +6,11 @@ const NORMATIVE_LABELS = [
 	["articulo", "Artículo"],
 ] as const;
 
+export function vigenciaAttribution(fragment: SourceMetadata): Array<{ label: string; value: string }> {
+	const value = fragment.vigencia_cita;
+	return typeof value === "string" && value.trim() ? [{ label: "Vigencia", value }] : [];
+}
+
 /** Hierarchy belongs to the cited fragment, not to every article in its file. */
 export function normativeAttribution(
 	fragment: SourceMetadata,
@@ -18,13 +23,9 @@ export function normativeAttribution(
 	)
 		? fragment
 		: legacyGroup;
-	const rows: Array<{ label: string; value: string }> = NORMATIVE_LABELS.flatMap(([key, label]) => {
+	const rows = NORMATIVE_LABELS.flatMap(([key, label]) => {
 		const value = metadata[key];
 		return typeof value === "string" && value ? [{ label, value }] : [];
 	});
-	const vigencia = fragment.vigencia_cita;
-	if (typeof vigencia === "string" && vigencia.trim()) {
-		rows.push({ label: "Vigencia", value: vigencia });
-	}
-	return rows;
+	return [...rows, ...vigenciaAttribution(fragment)];
 }

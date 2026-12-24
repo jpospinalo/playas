@@ -20,7 +20,7 @@ import type {
 } from "@/lib/types";
 import { SourcesAccordion } from "@/components/chat/SourcesAccordion";
 import { MessageRatingPopover } from "@/components/chat/MessageRatingPopover";
-import { normativeAttribution } from "@/lib/sourceAttribution";
+import { normativeAttribution, vigenciaAttribution } from "@/lib/sourceAttribution";
 import { queryRouteLabel } from "@/lib/queryRoute";
 import {
 	citedIndices,
@@ -339,12 +339,13 @@ export function AssistantBubble({
 		if (activeDocType === "normativa") {
 			return normativeAttribution(active.fragment.metadata, active.group.metadata);
 		}
-		return POPOVER_JURIS_META
+		const attribution = POPOVER_JURIS_META
 			.map(([key, label]) => {
 				const value = metaString(active.group.metadata, key);
 				return value ? { label, value } : null;
 			})
 			.filter((x): x is { label: string; value: string } => x !== null);
+		return [...attribution, ...vigenciaAttribution(active.fragment.metadata)];
 	}, [active, activeDocType]);
 
 	return (

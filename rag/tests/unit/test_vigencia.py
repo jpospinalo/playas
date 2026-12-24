@@ -17,13 +17,12 @@ from rag.core.vigencia import (
     START,
     TemporalScope,
     current_evidence_gap,
-    scope_for_question,
     temporal_instruction,
     validate_temporal_metadata,
 )
 
 CUTOFF = 20261221
-NOW = TemporalScope(CUTOFF, CUTOFF, CUTOFF)
+NOW = TemporalScope(CUTOFF)
 
 
 def record(key, article, start, end, group=""):
@@ -51,70 +50,43 @@ MANAGED = [TRANSITION, WIND, OLD_171, NEW_66]
 
 
 @pytest.mark.parametrize(
-    ("question", "eligible", "asks_date", "gap"),
+    ("question", "gap"),
     [
-        (
-            "¿Qué regla de transición aplica hoy al trámite del artículo 5.3.2.16?",
-            {"nuevo-66"},
-            False,
-            True,
-        ),
-        (
-            "¿Qué decía el artículo 5.3.2.16 del REMAC 5 en 2022?",
-            {"transicion", "eolica", "nuevo-66"},
-            False,
-            False,
-        ),
-        (
-            "¿Qué procedimiento rige hoy para energía eólica costa afuera?",
-            {"nuevo-66"},
-            False,
-            True,
-        ),
-        (
-            "¿Qué procedimiento describía el Título 10 en 2021 para energía eólica costa afuera?",
-            {"transicion", "eolica", "nuevo-66"},
-            False,
-            False,
-        ),
-        (
-            "¿Cuál es la regla actual de publicidad del artículo 171 del Decreto Ley 2324 de 1984?",
-            {"nuevo-66"},
-            False,
-            False,
-        ),
-        (
-            "¿Qué preveía el texto original del artículo 171 del Decreto Ley 2324 de 1984 antes de la reforma de 2019?",
-            {"viejo-171"},
-            False,
-            False,
-        ),
-        (
-            "¿Qué regla de transición aplicaba a mi trámite del artículo 5.3.2.16 en 2023?",
-            {"nuevo-66"},
-            True,
-            False,
-        ),
-        (
-            "¿Qué debo publicar antes de presentar la solicitud de concesión marítima?",
-            {"nuevo-66"},
-            False,
-            False,
-        ),
+        ("¿Qué regla de transición aplica hoy al trámite del artículo 5.3.2.16?", True),
+        ("¿Qué decía el artículo 5.3.2.16 del REMAC 5 en 2022?", True),
+        ("¿Qué procedimiento rige hoy para energía eólica costa afuera?", True),
+        ("¿Qué procedimiento describía el Título 10 en 2021 para energía eólica costa afuera?", True),
+        ("¿Cuál es la regla actual de publicidad del artículo 171?", False),
+        ("¿Qué preveía el texto original del artículo 171 antes de la reforma de 2019?", False),
     ],
 )
-def test_temporal_routes(question, eligible, asks_date, gap):
-    scope = scope_for_question(question, CUTOFF, MANAGED)
-    assert bool(scope.clarification) is asks_date
-    assert {doc.page_content for doc in MANAGED if scope.permits(doc)} == eligible
-    assert bool(current_evidence_gap(question, scope, MANAGED)) is gap
+def test_eligibility_at_cutoff(monkeypatch, question, gap):
+    monkeypatch.setattr(retriever, "VIGENCIA_FECHA_CORTE", "2026-12-21")
+    monkeypatch.setattr(retriever, "bm25_documents", lambda: MANAGED)
+    scope, managed = retriever.vigencia_scope()
+    assert scope == NOW
+    assert {doc.page_content for doc in managed if scope.permits(doc)} == {"nuevo-66"}
+    assert bool(current_evidence_gap(question, scope, managed)) is gap
 
 
 def test_boundary_is_exclusive():
-    scope = scope_for_question("¿Qué regía para el artículo 171 al 2019-11-22?", CUTOFF, MANAGED)
+    scope = TemporalScope(20191122)
     assert not scope.permits(OLD_171)
     assert scope.permits(NEW_66)
-    assert not scope.clarification
+
+
+@pytest.mark.parametrize(
+    ("date", "expected"),
+    [(20270131, ("614",)), (20270201, ("532",)), (20270413, ("532",)), (20270414, ("376",))],
+)
+def test_temporary_schedules_respect_cutoff(date, expected):
+    schedules = (
+        record("614", "1", 20261221, 20270201),
+        record("532", "2", 20270201, 20270414),
+        record("376", "9", 20270414, OPEN_END),
+    )
+    scope = TemporalScope(date)
+    assert tuple(doc.page_content for doc in schedules if scope.permits(doc)) == expected
 
 
 def test_missing_cutoff_and_malformed_interval_block():
@@ -173,9 +145,6 @@ def test_native_chroma_fills_eligible_quota(monkeypatch):
     monkeypatch.setattr(retriever, "_get_chroma_vectorstore", Store)
     actual = retriever.get_vector_retriever(k=8, doc_types=["normativa"], vigencia=NOW)
     assert actual["ids"][0] == [doc.page_content for doc in legacy[:8]]
-    historical = TemporalScope(CUTOFF, 20190101, 20190101)
-    earlier = retriever.get_vector_retriever(k=8, doc_types=["normativa"], vigencia=historical)
-    assert earlier["ids"][0] == [doc.page_content for doc in historic[:8]]
 
 
 def test_fusion_and_selector_do_not_see_ineligible_docs():
@@ -200,7 +169,7 @@ def test_context_and_presentation_preserve_historical_mark():
 
 
 def test_agent_no_evidence_for_current_gap(monkeypatch):
-    monkeypatch.setattr(agent, "vigencia_scope", lambda question: (NOW, tuple(MANAGED)))
+    monkeypatch.setattr(agent, "vigencia_scope", lambda: (NOW, tuple(MANAGED)))
 
     def must_not_invoke(*args, **kwargs):
         pytest.fail("Una cobertura conocida como ausente no debe lanzar una búsqueda")
@@ -210,11 +179,11 @@ def test_agent_no_evidence_for_current_gap(monkeypatch):
         agent.retrieve_forced_node({"question": "¿Qué regla rige hoy en 5.3.2.16?"})
     )
     assert result["sources"] == []
-    assert "texto histórico" in result["documentary_answer"]
+    assert "está derogado" in result["documentary_answer"]
 
 
 def test_agent_filters_snapshot_before_direct_selector(monkeypatch):
-    monkeypatch.setattr(agent, "vigencia_scope", lambda question: (NOW, tuple(MANAGED)))
+    monkeypatch.setattr(agent, "vigencia_scope", lambda: (NOW, tuple(MANAGED)))
 
     class Index:
         snapshot_verified = True
@@ -238,7 +207,7 @@ def test_agent_filters_snapshot_before_direct_selector(monkeypatch):
 def test_combined_keeps_scope_disabled_with_cutoff(monkeypatch):
     monkeypatch.setattr(retriever, "VIGENCIA_FECHA_CORTE", "2026-12-21")
     monkeypatch.setattr(retriever, "bm25_documents", lambda: [Document(page_content="sin marca")])
-    assert retriever.vigencia_scope("¿Qué regula la eólica costa afuera?") == (None, ())
+    assert retriever.vigencia_scope() == (None, ())
 
 
 def test_factory_rejects_unscoped_managed_collection_on_first_call(monkeypatch):
@@ -249,27 +218,10 @@ def test_factory_rejects_unscoped_managed_collection_on_first_call(monkeypatch):
         retriever.get_ensemble_retriever()
 
 
-@pytest.mark.parametrize("year", (2026, 2027))
-def test_start_of_project_does_not_set_future_legal_regime(year):
-    scope = scope_for_question(
-        f"¿Qué obligaciones establece el artículo 5.3.1.11 para una concesión que inicia en {year}?",
-        CUTOFF,
-        MANAGED,
-    )
-    assert scope.start == scope.end == CUTOFF
-    assert not scope.clarification
-    instruction = temporal_instruction(scope)
+def test_generation_instruction_uses_current_law():
+    instruction = temporal_instruction(NOW)
     assert "normas actuales" in instruction
-    assert "2026-12-21" not in instruction
-
-
-@pytest.mark.parametrize(
-    "expression", ("versión anterior", "antes de la reforma de 2023", "en el año 2022")
-)
-def test_historical_intent(expression):
-    scope = scope_for_question(f"¿Qué decía el artículo 5.3.2.16 {expression}?", CUTOFF, MANAGED)
-    assert scope.permits(TRANSITION)
-    assert not scope.clarification
+    assert "fecha pasada" in instruction
 
 
 def test_followup_inherits_article_but_not_year_of_prior_question():
@@ -283,55 +235,5 @@ def test_followup_inherits_article_but_not_year_of_prior_question():
         ],
     }
     question = agent._temporal_question(state)
-    scope = scope_for_question(question, CUTOFF, MANAGED)
-    assert scope.start == 20220101
-    assert scope.permits(TRANSITION)
-
-
-@pytest.mark.parametrize(
-    ("expression", "expected_day"),
-    [
-        ("antes de noviembre de 2023", 20231031),
-        ("antes de la modificación de 2023", 20231121),
-        ("antes de la Resolución 0846 de 2023", 20231121),
-        ("antes de la Resolución DIMAR 846 de 2023", 20231121),
-    ],
-)
-def test_before_known_temporal_boundary(expression, expected_day):
-    previous = record("anterior", "5.3.1.10", 20190530, 20231122)
-    previous.metadata["vigencia_acto"] = "Resolución DIMAR 0846 de 2023"
-    replacement = record("actual", "5.3.1.10", 20231122, OPEN_END)
-    scope = scope_for_question(
-        f"¿Qué decía el artículo 5.3.1.10 {expression}?", CUTOFF, (previous, replacement)
-    )
-    assert scope.start == scope.end == expected_day
-    assert scope.permits(previous) and not scope.permits(replacement)
-    assert not scope.clarification
-
-
-def test_unknown_change_act_requires_clarification():
-    question = "¿Qué decía el artículo 5.3.2.16 antes de la Resolución 0892 de 2023?"
-    assert scope_for_question(question, CUTOFF, MANAGED).clarification
-
-
-def test_historical_question_without_article():
-    scope = scope_for_question("¿Quién otorgaba la concesión en 2022?", CUTOFF, MANAGED)
-    assert (scope.start, scope.end, scope.clarification) == (20220101, 20221231, None)
-
-
-@pytest.mark.parametrize(
-    "question",
-    [
-        "Un hotel tiene concesión desde antes de marzo de 2020. ¿Puede impedir el paso por la playa?",
-        "Mi kiosco funciona en la playa desde antes de enero de 2022. ¿Qué permiso necesito?",
-        "Presenté la solicitud de concesión antes de noviembre de 2023. ¿Quién decide ahora?",
-        "Presenté la solicitud antes de noviembre de 2023. ¿Qué exige el artículo 5.3.1.10?",
-        "¿Qué exige el artículo 5.3.1.10 si la concesión existe desde antes de noviembre de 2023?",
-        "Mi concesión es de antes de marzo de 2020. ¿Quién decide el permiso?",
-    ],
-)
-def test_past_fact_does_not_change_current_legal_date(question):
-    scope = scope_for_question(question, CUTOFF, MANAGED)
-    assert scope.start == scope.end == CUTOFF
-    assert not scope.clarification and not scope.original
-    assert not scope.permits(TRANSITION)
+    assert question == "¿y en 2022? (artículo 5.3.2.16)"
+    assert not NOW.permits(TRANSITION)

@@ -84,10 +84,6 @@ def build_context_block(docs: list[Document], *, include_source_identifiers: boo
                 meta_lines.append(f"Capítulo: {capitulo}")
             if articulo:
                 meta_lines.append(f"Artículo: {articulo}")
-            if vigencia := sanitize_replacement_chars(meta.get("vigencia_cita", "")):
-                meta_lines.append(f"Vigencia: {vigencia}")
-            if summary:
-                meta_lines.append(f"Resumen auxiliar (contrastar con el cuerpo): {summary}")
         else:
             # Jurisprudencia (o tipo ausente/desconocido por compatibilidad).
             # Chroma puede almacenar la clave con distintas variantes de encoding
@@ -110,8 +106,10 @@ def build_context_block(docs: list[Document], *, include_source_identifiers: boo
                 meta_lines.append(f"Sección: {section}")
             if section_heading:
                 meta_lines.append(f"Encabezado: {section_heading}")
-            if summary:
-                meta_lines.append(f"Resumen auxiliar (contrastar con el cuerpo): {summary}")
+        if vigencia := sanitize_replacement_chars(meta.get("vigencia_cita", "")):
+            meta_lines.append(f"Vigencia: {vigencia}")
+        if summary:
+            meta_lines.append(f"Resumen auxiliar (contrastar con el cuerpo): {summary}")
 
         parts = [header]
         if meta_lines:

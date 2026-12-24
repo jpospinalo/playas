@@ -1,6 +1,4 @@
-DECRETO No. Q7J
-
-## ( 1T9 MAR 2013 )
+DECRETO No. 075 (19 MAR 2013)
 
 ·Por medio de la cual se reglamenta el área de playa en el Balnearic Turístico El Rodadero'
 
@@ -16,9 +14,9 @@ Que entre sus áreas de responsabilidad está el cuidado, vigilancia y desarroll
 
 Que la Dirección General Marítima como rectora de los asuntos marítimos nacionales, tiene un amplio campo de acción en el desarrollo general del país y dentro del ámbito local deberá trabajar armónicamente con las autoridades municipales o distritales para poder salvaguardar la zona marítima y del litoral;
 
-Que el Ministerio de Defensa Nacional, Armada Nacional, Dirección General Marítima, Capitanía de Puerto de Santa Marta, mediante circular 003-DIMAR-CP4DL, del de febrero de 1998, estipuló el uso y goce de la playas en la jurisdicción de Santa Marta en ejercicio de su competencia constitucional y legal;
+Que el Ministerio de Defensa Nacional, Armada Nacional, Dirección General Marítima, Capitanía de Puerto de Santa Marta, mediante circular 003-DIMAR-CP4DL, del 19 de febrero de 1998, estipuló el uso y goce de la playas en la jurisdicción de Santa Marta en ejercicio de su competencia constitucional y legal;
 
-Que en los artículos y 16 de la Ley 768 de 2002, por medio de la cual se dictan las competencias y atribuciones para reglamentar, dirigir y establecer los usos y actividades que podrán adelantarse en los caños, lagunas interiores y playas turisticas existentes dentro de su jurisdicción territorial, y lo expresado en el
+Que en los artículos 15 y 16 de la Ley 768 de 2002, por medio de la cual se dictan las competencias y atribuciones para reglamentar, dirigir y establecer los usos y actividades que podrán adelantarse en los caños, lagunas interiores y playas turisticas existentes dentro de su jurisdicción territorial, y lo expresado en el
 
 artículo 9º de la Ley 810 de 2003 que dice "la licencia de ocupación temporal del espacio público sobre los bienes de uso públicos bajo jurisdicción de la DIMAR será otorgada por la autoridad municipal o distrital competentes";
 
@@ -32,7 +30,7 @@ Que dichos actos se realizan ante la presencia de niños, niñas, adolescentes y
 
 Que la Alcaldía Distrital de Santa Marta como ente territorial co-responsable de todo lo aquí expuesto, y por delegación expresa de la Dirección General Marítima (DIMAR), pretende a través de su Secretaría de Gobierno reglamentar el uso que se le está dando a la playa del Balneario El Rodadero, de manera permanente;
 
-Que en efecto, mediante Decreto n° 264 de de diciembre de 2012, la Alcaldía Distrital, estableció el reglamento de las zonas de playas en el Distrito de Santa Marta durante la pasada temporada turística navideña, reglamento el cual expiró el día de enero de 2013;
+Que en efecto, mediante Decreto n° 264 de 20 de diciembre de 2012, la Alcaldía Distrital, estableció el reglamento de las zonas de playas en el Distrito de Santa Marta durante la pasada temporada turística navideña, reglamento el cual expiró el día 15 de enero de 2013;
 
 Que se hace necesario implementar de manera permanente en el Balneario turístico El Rodadero, una serie de medidas que permitan el buen uso y goce de la zona de playa, lo cual propenderá por la organización y la prestación de un mejor servicio de las actividades que en ella se encuentren autorizadas;
 

@@ -78,10 +78,10 @@ Refirió que los hechos de la demanda se derivan de la ocurrencia de fenómenos 
 
 Formuló  como  excepciones: (i) indebido agotamiento de los requisitos de procedibilidad; (ii) falta de legitimación en la causa por pasiva; (iii) inexistencia de vulneración  de  derechos  colectivos;  (iv)  indebida  integración  del  litisconsorcio necesario; (v) inexistencia de obligación; (vi) hecho imputable a un tercero, y (vii) carencia de objeto.
 
-2.6. El  día  31 de  mayo  de  2017  se  declaró  fallida  la  audiencia  de  pacto  de cumplimiento .
+2.6. El  día  31 de  mayo  de  2017  se  declaró  fallida  la  audiencia  de  pacto  de cumplimiento . .
 
 - 2.7. CARDIQUE presentó la contestación de la demanda de forma extemporánea .
-- 2.8. A través de auto del 2 de noviembre de 2017, el Juzgado Administrativo de  Cartagena  declaró  su  falta  de  competencia  y  ordenó  remitir  el  asunto  de  la referencia al Tribunal Administrativo de Bolívar .
+- 2.8. A través de auto del 2 de noviembre de 2017, el Juzgado 14 Administrativo de  Cartagena  declaró  su  falta  de  competencia  y  ordenó  remitir  el  asunto  de  la referencia al Tribunal Administrativo de Bolívar .
 
 ## III.
 FALLO DE PRIMERA INSTANCIA
@@ -115,7 +115,9 @@ Para  el  cumplimiento  de  la  anterior  orden,  el  Director  de  la  Corporac
 
 QUINTO:  CONMINAR  al  ALCALDE  DEL  DISTRITO  DE  CARTAGENA  y  al DIRECTOR  DE  LA  CORPORACIÓN  AUTÓNOMA  REGIONAL  DEL  CANAL DEL DIQUE - CARDIQUE y al EPA que, dentro de la órbita de sus funciones, ejerzan la vigilancia necesaria en los sectores restituidos, para evitar nuevas invasiones  del  espacio  público  y  deterioro  del  medio  ambiente  y  equilibrio ecológico, así como la prevención de desastres previsibles técnicamente.
 
-SEXTO: CONFORMAR un COMITÉ DE VERIFICACIÓN para la constatación de  la  ejecución  de  las  órdenes  contenidas  en  la  presente  sentencia,  en  los términos del artículo 34 de la Ley 472 de 1998, el cual estará integrado por: i) un representante de la Personería Distrital de Cartagena; como actor de esta acción; ii) un representante de la Defensoría del Pueblo; iii) un representante del  Distrito  de  Cartagena;  iv)  un  representante  de  la  Corporación  Autónoma Regional del Canal del Dique (CARDIQUE); v) un representante del Establecimiento Público Ambiental de Cartagena -EPA-; vi) un representante de la empresa en Desarrollo Urbano de Bolívar -EDURBE S.A.-; vii) el Agente del Ministerio Público delegado ante el Tribunal Administrativo de Bolívar; viii) el Procurador  Ambiental  y  Agrario  de  Bolívar;  ix)  dos  representantes  de  la comunidad de la Ciénaga la Virgen; quienes estarán ejerciendo el control para la sujeción de los accionados, de la orden judicial que aquí se dicta.
+SEXTO: CONFORMAR un COMITÉ DE VERIFICACIÓN para la constatación de  la  ejecución  de  las  órdenes  contenidas  en  la  presente  sentencia,  en  los términos del artículo 34 de la Ley 472 de 1998, el cual estará integrado por: i) un representante de la Personería Distrital de Cartagena; como actor de esta acción; ii) un representante de la Defensoría del Pueblo; iii) un representante del  Distrito  de  Cartagena;  iv)  un  representante  de  la  Corporación  Autónoma Regional del Canal del Dique (CARDIQUE); v) un representante del Establecimiento Público Ambiental de Cartagena -EPA-; vi) un representante de la empresa en Desarrollo Urbano de Bolívar -EDURBE S.A
+
+.A.-; vii) el Agente del Ministerio Público delegado ante el Tribunal Administrativo de Bolívar; viii) el Procurador  Ambiental  y  Agrario  de  Bolívar;  ix)  dos  representantes  de  la comunidad de la Ciénaga la Virgen; quienes estarán ejerciendo el control para la sujeción de los accionados, de la orden judicial que aquí se dicta.
 
 SÉPTIMO: Denegar en lo demás, según lo considerado.'
 
@@ -125,9 +127,11 @@ Como  fundamento  de  ello,  esa  autoridad  judicial,  luego  de  exponer  el  
 
 y  lagunas  interiores' ,  tenía  plena  competencia  para  desarrollar  actividades  de protección y cuidado del medio ambiente.
 
-- 3.1.2.  En  relación  con  el  EPA  sostuvo  que  fue  creado  por  medio  del  Acuerdo número 029 del 30 de diciembre de 2002, modificado por el Acuerdo número 003 del  10 de  febrero  de 2003,  correspondiéndole  el  ejercicio  de  las  mismas competencias de las Corporaciones Autónomas Regionales, en los términos de los artículos  y  66  de  la  Ley  99  de  1993,  por  lo  cual  desempeña  funciones  de autoridad  ambiental  en  el  área  de  su  jurisdicción,  esto  es,  dentro  del  perímetro urbano de la cabecera distrital.
+- 3.1.2.  En  relación  con  el  EPA  sostuvo  que  fue  creado  por  medio  del  Acuerdo número 029 del 30 de diciembre de 2002, modificado por el Acuerdo número 003 del  10 de  febrero  de 2003,  correspondiéndole  el  ejercicio  de  las  mismas competencias de las Corporaciones Autónomas Regionales, en los términos de los artículos  31 y  66  de  la  Ley  99  de  1993,  por  lo  cual  desempeña  funciones  de autoridad  ambiental  en  el  área  de  su  jurisdicción,  esto  es,  dentro  del  perímetro urbano de la cabecera distrital.
+
 - 3.1.3.  Sobre CARDIQUE, abordó de oficio su legitimación para intervenir en este asunto; para el efecto trajo a colación las funciones establecidas en el artículo 31 de la Ley 99 de 1993, puntualmente los numerales 2, 4, 12, 17, 18, 19 y 20, para señalar que, como máxima autoridad ambiental en la jurisdicción del Distrito, es a quien le corresponde ejercer la evaluación, control y seguimiento ambiental de los usos del agua, el suelo y los demás recursos naturales renovables. Agregó que la Ciénaga de la Virgen es un cuerpo hídrico que recibe influencia del Canal del Dique.
 - 3.1.4.  En cuanto a EDURBE S.A., luego de exponer algunas normas de la Ley 62 de 1937 y del Decreto 7 de 1984, comentó que, como encargada de la limpieza y canalización de los caños de la bahía, era evidente que estaba involucrada en el trámite de la referencia.
+
 - 3.1.5.  Enseguida, enunció las pruebas aportadas al plenario y señaló que estaba acreditada la vulneración a los derechos colectivos al goce a un ambiente sano y al equilibrio ecológico por la existencia de una invasión en la rivera del Caño Luisa, alrededor del puente que lleva el mismo nombre y otras zonas cercanas, lo que ha generado el  estrechamiento  del  cauce  del  Canal  del  Dique  y  ha  derivado  en  la contaminación del ecosistema, propiciando la reproducción de bacterias y desfavoreciendo  el  bosque  de  mangle.  Además,  reprochó  que  dicho  sector  no cuenta  con  manejo  de  basuras,  por  lo  que  se  encuentra  una  gran  cantidad  de residuos  sólidos  que  impiden  la  normal  circulación  del  caño  y  ha  provocado situaciones  de  salubridad  y  de  contaminación  que  podían  llegar  a  afectar  las
 
 localidades vecinas, por las inundaciones que, además de los daños materiales, coadyuvarían a la propagación de epidemias.
@@ -149,7 +153,7 @@ sólidos,  remoción de rellenos que se hubieren efectuado, dragando los sectore
 TRÁMITE EN SEGUNDA INSTANCIA.1. Mediante auto del 8 de marzo de 2021, el Despacho admitió los recursos de apelación  y con proveído del 29 de abril de 2022 corrió traslado para alegar de conclusión .
 
 - 5.2. En memorial del 9 de mayo de 2022, CARDIQUE reiteró  los  argumentos expuestos en el recurso de alzada .
-- 5.3. Por  medio  de  escrito  del  6 de  mayo  de  2022,  el Distrito ratificó  los argumentos expuestos en la contestación del libelo introductorio y en el recurso de apelación .
+- 5.3. Por  medio  de  escrito  del  16 de  mayo  de  2022,  el Distrito ratificó  los argumentos expuestos en la contestación del libelo introductorio y en el recurso de apelación .
 
 .4. Con oficio del 16 de mayo de 2022, el EPA insistió en que los Caños Luisa, Brazuelo, La Boquilla, Limón y Juan Polo, no se encuentran dentro del perímetro urbano de su jurisdicción, motivo por el cual afirmó que no era competente para resolver la situación de vulneración de derechos colectivos planteada por la parte actora.  Agregó  que  la  solución  de  la  problemática  ambiental  y  de  saneamiento básico  que  presenta  el  canal  pluvial  del  corregimiento  de  La  Boquilla  era responsabilidad  del  Distrito,  por  medio  de  la  Secretaría  de  Infraestructura  y  del Departamento Administrativo de Valorización .
 
@@ -178,6 +182,8 @@ CONSIDERACIONES DE LA SALA
 ## 7.1. Competencia
 
 De conformidad con lo dispuesto en el artículo 37 de la Ley 472 de 1998, el artículo 150 de la Ley 1437 de 2011 y el artículo 13 del Acuerdo 080 de 2019, proferido por el consejo de Estado, esta Corporación es competente para conocer, en segunda instancia, de los recursos de apelación en contra de las sentencias emitidas por los Tribunales  Administrativos  en  los  medios  de  control  de  defensa  de  intereses  y derechos colectivos.
+
+## 7.2. Cuestión previa
 
 ## 7.2. Cuestión previa
 
@@ -212,6 +218,10 @@ Por su parte, los estatutos de CARDIQUE precisaron las facultades de la entidad,
 'Artículo 5 Jurisdicción: La Corporación Autónoma Regional del Canal del Dique - CARDIQUE, tendrá jurisdicción en los municipios del Departamento de Bolívar que la integran de conformidad con lo previsto en el artículo anterior de los presentes  estatutos  y  en  el  área  rural  del  Distrito  Turístico  y  Cultural  de Cartagena de Indias' (Subrayas de la Sala).
 
 Además, resulta relevante indicar que, para el desarrollo de sus funciones, dicha autoridad ambiental se divide en ecorregiones, que son las siguientes: (i) la Zona Costera  y  la Ciénaga de la Virgen, que incluye  la  zona rural del  Distrito  de "19
+
+JBL
+
+ECORREGIÓN
 
 JBL
 
@@ -267,9 +277,11 @@ Así, como se vio, el Tribunal determinó los plazos para su cumplimiento y prec
 
 Sin embargo, dicha orden no es clara frente a lo que le corresponde efectuar a cada entidad demandada, dado que expuso que esas actividades debían ser efectuadas por  todas  las  entidades  demandadas,  ignorando  que  éstas  tienen  competencias diferenciables, lo que podría afectar la correcta ejecución de lo allí previsto.
 
-7.4.2.1. En efecto, téngase en cuenta que, conforme se vio precedentemente, CARDIQUE únicamente tiene jurisdicción sobre los cuerpos de agua ubicados en la zona  rural  del  Distrito  de  Cartagena .  De  modo  es  claro  que  solamente  los mandatos que deban ser desarrollados en esa área deben ser cumplidos por esa entidad,  ello  en  cumplimiento  de  las  facultades  asignadas  a  esa  clase  de Corporaciones Ambientales en los numerales 4, 7, 12 y 17 del artículo 31 de la Ley 99 de 1993, que les imponen: (i) coordinar el proceso de preparación de los planes, programas  y  proyectos  de  desarrollo  medioambiental  que  deban  formular  los diferentes  organismos  y  entidades  integradas  del  Sistema  Nacional  Ambiental (SINA) en el área de su jurisdicción, y en especial, asesorar a los Departamentos, Distritos y Municipios de su comprensión territorial en la definición de los planes de desarrollo ambiental y en sus programas y proyectos en materia de protección del medio ambiente y los recursos naturales renovables, de manera que se asegure la armonía  y  coherencia  de  las  políticas  y  acciones  adoptadas  por  las  distintas entidades territoriales; (ii) promover y realizar conjuntamente con los organismos nacionales  adscritos  y  vinculados  al  Ministerio  del  Medio  Ambiente,  y  con  las entidades  de  apoyo  técnico  y  científico  del  Sistema  Nacional  Ambiental  (SINA), estudios  e  investigaciones  en  materia  de  medio  ambiente  y  recursos  naturales
+7.4.2.1. En efecto, téngase en cuenta que, conforme se vio precedentemente, CARDIQUE únicamente tiene jurisdicción sobre los cuerpos de agua ubicados en la zona  rural  del  Distrito  de  Cartagena
 
-Radicado: 13001-23-33-0002017-01038 -01 Demandante: Personería Distrital de Cartagena de Indias renovables; (iii) ejercer las funciones de evaluación, control y seguimiento ambiental de los usos del agua, el suelo, el aire y los demás recursos naturales renovables,  lo  cual  comprenderá  el  vertimiento,  emisión  o  incorporación  de sustancias o residuos líquidos, sólidos y gaseosos y a las aguas, al aire o a los suelos, así como los vertimientos o emisiones que puedan causar daño o poner en peligro  el  normal  desarrollo  sostenible  de  los  recursos  naturales  renovables  o impedir  u  obstaculizar  su  empleo  para  otros  usos  y (iv) imponer  y ejecutar  a prevención  y  sin  perjuicio  de  las  competencias  atribuidas  por  la  ley  a  otras autoridades, las medidas de policía y las sanciones previstas en la ley, en caso de violación a las normas de protección ambiental y de manejo de recursos naturales renovables y exigir, con sujeción a las regulaciones pertinentes, la reparación de los daños causados.
+.  De  modo  es  claro  que  solamente  los mandatos que deban ser desarrollados en esa área deben ser cumplidos por esa entidad,  ello  en  cumplimiento  de  las  facultades  asignadas  a  esa  clase  de Corporaciones Ambientales en los numerales 4, 7, 12 y 17 del artículo 31 de la Ley 99 de 1993, que les imponen: (i) coordinar el proceso de preparación de los planes, programas  y  proyectos  de  desarrollo  medioambiental  que  deban  formular  los diferentes  organismos  y  entidades  integradas  del  Sistema  Nacional  Ambiental (SINA) en el área de su jurisdicción, y en especial, asesorar a los Departamentos, Distritos y Municipios de su comprensión territorial en la definición de los planes de desarrollo ambiental y en sus programas y proyectos en materia de protección del medio ambiente y los recursos naturales renovables, de manera que se asegure la armonía  y  coherencia  de  las  políticas  y  acciones  adoptadas  por  las  distintas entidades territoriales; (ii) promover y realizar conjuntamente con los organismos nacionales  adscritos  y  vinculados  al  Ministerio  del  Medio  Ambiente,  y  con  las entidades  de  apoyo  técnico  y  científico  del  Sistema  Nacional  Ambiental  (SINA), estudios  e  investigaciones  en  materia  de  medio  ambiente  y  recursos  naturales
+
+Radicado: 13001-23-33-0002017-01038 -01 Demandante: Personería Distrital de Cartagena de Indias renovables; (iii) ejercer las funciones de evaluación, control y seguimiento ambiental de los usos del agua, el suelo, el aire y los demás recursos naturales renovables,  lo  cual  comprenderá  el  vertimiento,  emisión  o  incorporación  de sustancias o residuos líquidos, sólidos y gaseosos y a las aguas, al aire o a los suelos, así como los vertimientos o emisiones que puedan causar daño o poner en peligro  el  normal  desarrollo  sostenible  de  los  recursos  naturales  renovables  o impedir  u  obstaculizar  su  empleo  para  otros  usos  y (iv) imponer  y ejecutar  a prevención  y  sin  perjuicio  de  las  competencias  atribuidas  por  la  ley  a  otras autoridades, las medidas de policía y las sanciones previstas en la ley, en caso de violación a las normas de protección ambiental y de manejo de recursos naturales renovables y exigir, con sujeción a las regulaciones pertinentes, la reparación de los daños causados
 
 7.4.2.2. Por su parte, EPA es la máxima autoridad ambiental en área urbana de esa ciudad, en virtud de lo dispuesto en los artículos 66 de la Ley 99 de 1993 y 13 de la Ley 768 de 2002, que prevén:
 
@@ -341,6 +353,7 @@ Indias.4.2.4. Y, a su vez, al Distrito de Cartagena, entre otras, le corresponde
 - 4) Participar en la elaboración de planes, programas y proyectos de desarrollo ambiental y de los recursos naturales renovables a nivel departamental.
 - 5) Colaborar con las Corporaciones Autónomas Regionales, en la elaboración de los planes regionales y en la ejecución de programas, proyectos y tareas necesarias para la conservación del medio ambiente y los recursos naturales renovables;
 - 6) Ejercer, a través del alcalde como primera autoridad de policía con el apoyo de la Policía Nacional y en Coordinación con las demás entidades del Sistema Nacional Ambiental (SINA), con sujeción a la distribución legal de competencias,  funciones  de  control  y  vigilancia  del  medio  ambiente  y  los recursos naturales renovables, con el fin de velar por el cumplimiento de los deberes del Estado y de los particulares en materia ambiental y de proteger el derecho constitucional a un ambiente sano;
+
 - 7)  Coordinar  y  dirigir,  con  la  asesoría  de  las  Corporaciones  Autónomas Regionales,  las  actividades  permanentes  de  control  y  vigilancia  ambientales que se realicen en el territorio del municipio o distrito con el apoyo de la fuerza pública, en relación con la movilización, procesamiento, uso, aprovechamiento y  comercialización  de  los  recursos  naturales  renovables  o  con  actividades contaminantes y degradantes de las aguas, el aire o el suelo;
 
 - 10) Promover, cofinanciar o ejecutar, en coordinación con los entes directores y organismos ejecutores del Sistema Nacional de Adecuación de Tierras y con las  Corporaciones  Autónomas  Regionales,  obras  y  proyectos  de  irrigación, drenaje, recuperación de tierras, defensa contra las inundaciones y regulación de cauces o corrientes de agua, para el adecuado manejo y aprovechamiento de cuencas y micro-cuencas hidrográficas.' (Subrayas de la Sala).
@@ -349,6 +362,8 @@ Indias.4.2.4. Y, a su vez, al Distrito de Cartagena, entre otras, le corresponde
 Demandante: Personería Distrital de Cartagena de Indias per se no implica que deban actuar de manera aislada; por el contrario, exige que entre ellas colaboren para la ejecución de las soluciones adoptadas en la sentencia recurrida. En otras palabras, para la superación del estado de vulneración de los derechos  colectivos  en  este  asunto,  es  imprescindible  que  las  autoridades accionadas  intervengan  de  manera  coordinada  y  concurrente  para  resolver  la problemática en cuestión.
 
 En consecuencia, es menester modificar el numeral cuarto de la sentencia recurrida en el sentido de aclarar que las órdenes allí mencionadas deberán ser adelantadas por CARDIQUE, EPA, ENDURBE y el Distrito de Cartagena, de manera coordinada y concurrente, dentro del ámbito de las competencias y en el marco de jurisdicción de cada una de esas entidades.
+
+El anotado numeral quedará así:
 
 El anotado numeral quedará así:
 
@@ -381,7 +396,7 @@ Una vez presentado el Plan de Acción, el Tribunal convocará al Comité de Veri
 
 La ejecución total del Plan de Acción, incluida la reubicación y la restitución del espacio público, se hará en un plazo máximo de dos (2) años contados a partir de su aprobación, término dentro del cual el Alcalde de Cartagena deberá rendir al Comité de Verificación, a través del Tribunal Administrativo de Bolívar, informes escritos trimestrales de gestión .'
 
-En efecto, téngase en cuenta que esa entidad fue creada por el Concejo Distrital de Cartagena  de  Indias,  mediante  Acuerdo  del  19 de  junio  de  1991,  como  un establecimiento descentralizado, con personería jurídica, autonomía administrativa y patrimonio independiente. Ahora, en el artículo 2º de esa norma se determinó que Coordinar  con  la ella  debía  '
+En efecto, téngase en cuenta que esa entidad fue creada por el Concejo Distrital de Cartagena  de  Indias,  mediante  Acuerdo  37 del  19 de  junio  de  1991,  como  un establecimiento descentralizado, con personería jurídica, autonomía administrativa y patrimonio independiente. Ahora, en el artículo 2º de esa norma se determinó que Coordinar  con  la ella  debía  '
 
 empresa de desarrollo  urbano  de  Bolívar  SA desarrollo  de  proyectos  para  la  reubicación el ,  rehabilitación,  mejoramiento  y construcción,  de  viviendas  de  interés  social,  cuando  sea  necesaria  la recuperación de playas, playones, y negrillas de la Sala).
 
@@ -405,6 +420,8 @@ En desarrollo de esta disposición se expidió la Ley 1551 de 2012,
 
 . Corresponde al municipio:
 
+. Corresponde al municipio:
+
 'Artículo 3o. Funciones de los municipios. Formular y adoptar los planes de ordenamiento territorial, reglamentando de manera específica los usos del suelo en las áreas urbanas, de expansión y rurales,  de  acuerdo  con  las  leyes  y  teniendo  en  cuenta  los  instrumentos definidos por la UPRA para el ordenamiento y el uso eficiente del suelo rural.
 
 Optimizar los usos de las tierras disponibles y coordinar los planes sectoriales en  armonía  con  las  políticas  nacionales  y  los  planes  departamentales  y metropolitanos. Los Planes de Ordenamiento Territorial serán presentados para revisión ante el Concejo Municipal o Distrital cada 12 años.
@@ -423,7 +440,9 @@ Por lo expuesto, la Sala modificará los literales B) y C) del ordinal segundo d
 
 Al  respecto  se  observa  que  en  el  numeral  sexto  de  la  sentencia  recurrida,  se conformó el Comité de Verificación de la sentencia así:
 
-'SEXTO: CONFORMAR un COMITÉ DE VERIFICACIÓN para la constatación de  la  ejecución  de  las  órdenes  contenidas  en  la  presente  sentencia,  en  los términos del artículo 34 de la Ley 472 de 1998, el cual estará integrado por: i) un representante de la Personería Distrital de Cartagena; como actor de esta acción; ii) un representante de la Defensoría del Pueblo; iii) un representante del  Distrito  de  Cartagena;  iv)  un  representante  de  la  Corporación  Autónoma Regional del Canal del Dique (CARDIQUE); v) un representante del Establecimiento Público Ambiental de Cartagena -EPA-; vi) un representante de la empresa en Desarrollo Urbano de Bolívar -EDURBE S.A.-; vii) el Agente del Ministerio Público delegado ante el Tribunal Administrativo de Bolívar; viii) el Procurador  Ambiental  y  Agrario  de  Bolívar;  ix)  dos  representantes  de  la comunidad de la Ciénaga la Virgen; quienes estarán ejerciendo el control para la sujeción de los accionados, de la orden judicial que aquí se dicta'.
+'SEXTO: CONFORMAR un COMITÉ DE VERIFICACIÓN para la constatación de  la  ejecución  de  las  órdenes  contenidas  en  la  presente  sentencia,  en  los términos del artículo 34 de la Ley 472 de 1998, el cual estará integrado por: i) un representante de la Personería Distrital de Cartagena; como actor de esta acción; ii) un representante de la Defensoría del Pueblo; iii) un representante del  Distrito  de  Cartagena;  iv)  un  representante  de  la  Corporación  Autónoma Regional del Canal del Dique (CARDIQUE); v) un representante del Establecimiento Público Ambiental de Cartagena -EPA-; vi) un representante de la empresa en Desarrollo Urbano de Bolívar -EDURBE S.A
+
+.A.-; vii) el Agente del Ministerio Público delegado ante el Tribunal Administrativo de Bolívar; viii) el Procurador  Ambiental  y  Agrario  de  Bolívar;  ix)  dos  representantes  de  la comunidad de la Ciénaga la Virgen; quienes estarán ejerciendo el control para la sujeción de los accionados, de la orden judicial que aquí se dicta'.
 
 Así, es menester señalar que el inciso 4 del artículo 34 de la Ley 472 de 1998, indica sobre este preciso aspecto que:
 

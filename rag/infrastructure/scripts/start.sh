@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Enciende de forma segura y verificable el cómputo del RAG: EC2 de
 # ChromaDB/Ollama primero (verificadas por HTTP), luego ECS app/frontend.
-# No declara éxito hasta que /api/ready y / responden a través del ALB.
+# Exige disponibilidad por el ALB y el cotejo de procedencia de la tarea backend.
 #
 # Solo requiere AWS CLI 2.x, Python 3 y curl — sin Terraform: todo se descubre por
 # tag/nombre contra AWS. Idempotente y sin operaciones destructivas (nunca
@@ -23,6 +23,8 @@ SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 REPO_DIR="$(cd "${SCRIPT_DIR}/../../.." && pwd)"
 # shellcheck source=../../../scripts/private_vector_access.sh
 source "${REPO_DIR}/scripts/private_vector_access.sh"
+# shellcheck source=../../../scripts/corpus_release.sh
+source "${REPO_DIR}/scripts/corpus_release.sh"
 CLUSTER="${RAG_ECS_CLUSTER:-rag-playas-prod}"
 CHROMADB_TAG_NAME="rag-playas-chromadb"
 OLLAMA_TAG_NAME="rag-playas-ollama"
@@ -314,6 +316,8 @@ require_cmd aws
 require_cmd curl
 require_cmd python3
 [[ "${CLUSTER}" == rag-playas-prod ]] || fail "El perfil privado solo admite rag-playas-prod; no se modifica otro cluster."
+EXPECTED_RECORDS="$(corpus_release_expected_records "${REPO_DIR}")" \
+  || fail "No se pudo leer el conteo del Gold seleccionado en el manifiesto."
 
 show_identity_and_guard || fail "No se pudo verificar la identidad/cuenta AWS activa."
 private_vector_require_region "${REGION}" || fail "Región no admitida."
@@ -392,6 +396,14 @@ poll_one_http "Backend (/api/ready)" "${ALB_URL}/api/ready" "${deadline}" \
 poll_one_http "Frontend (/)" "${ALB_URL}/" "${deadline}" \
   || fail "El frontend (${ALB_URL}/) no respondió tras $(( SECONDS - phase_start ))s (plazo compartido de fase: ${HTTP_PHASE_TIMEOUT}s)."
 
+backend_task="$(aws ecs list-tasks --cluster "${CLUSTER}" --service-name "${CLUSTER}-app" \
+  --desired-status RUNNING --query 'taskArns' --output text --region "${REGION}")" \
+  || fail "No se pudo identificar la tarea backend en ejecución."
+[[ "${backend_task}" =~ ^arn:[^[:space:]]*:ecs:[^[:space:]]*:task/([^[:space:]]*/)?[0-9a-f]{32}$ ]] \
+  || fail "Se esperaba una sola tarea backend en ejecución para verificar la procedencia."
+corpus_release_verify_snapshot "${REGION}" "${CLUSTER}" "${backend_task}" "${EXPECTED_RECORDS}" \
+  || fail "La tarea backend no acreditó la procedencia de los ${EXPECTED_RECORDS} registros del manifiesto."
+
 # ── 5. Éxito ─────────────────────────────────────────────────────────────────
 
 echo ""
@@ -400,6 +412,7 @@ ok "EC2 ChromaDB y Ollama: encendidas y verificadas por HTTP."
 ok "Servicios ECS (app + frontend): encendidos y estables."
 ok "Frontend: disponible (${ALB_URL}/)."
 ok "Backend: listo (${ALB_URL}/api/ready)."
+ok "Procedencia verificada para ${EXPECTED_RECORDS} registros."
 echo ""
 echo -e "  URL: ${ALB_URL}"
 echo -e "${bold}━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━${reset}"

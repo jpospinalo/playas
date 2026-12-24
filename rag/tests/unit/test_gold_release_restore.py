@@ -243,8 +243,8 @@ class GoldReleaseContracts(unittest.TestCase):
                 return exc.code
 
     def test_default_release_is_current_and_check_is_offline(self):
-        self.assertEqual(self.m.DEFAULT_PACKAGE.name, "gold-a-b83389e19163")
-        self.assertEqual(self.m.COLLECTION_NAME, "rag_playas_gold_a_b83389e19163")
+        self.assertEqual(self.m.DEFAULT_PACKAGE.name, "gold-a-f1f52a8d992d")
+        self.assertEqual(self.m.COLLECTION_NAME, "rag_playas_gold_a_f1f52a8d992d")
         self.assertEqual(self.production_batch_size, 200)
         with (
             mock.patch.object(self.m, "load_package", return_value=({}, self.source)),
@@ -261,6 +261,17 @@ class GoldReleaseContracts(unittest.TestCase):
         ):
             with self.assertRaises((self.m.Stop, OSError, KeyError)):
                 self.m.load_package(invalid)
+
+    def test_final_index_search_depth(self):
+        self.assertEqual(self.m.HNSW, {
+            "space": "cosine",
+            "ef_construction": 100,
+            "ef_search": 800,
+            "max_neighbors": 16,
+            "resize_factor": 1.2,
+            "sync_threshold": 1000,
+        })
+        self.assertEqual(self.production_batch_size, 200)
 
     def test_new_collection_exact_batches_and_durable_intents(self):
         original = copy.deepcopy(self.source)

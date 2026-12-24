@@ -86,6 +86,39 @@ describe("Atribución de los pasajes citados", () => {
 		expect(first.queryByText("72")).not.toBeInTheDocument();
 	});
 
+	it("muestra la vigencia de jurisprudencia solo en el fragmento que la declara", async () => {
+		const user = userEvent.setup();
+		renderAnswer([{
+			source: "palencia.pdf",
+			title: "Sentencia de prueba",
+			doc_type: "jurisprudencia",
+			metadata: {
+				doc_type: "jurisprudencia",
+				Corporación: "Consejo de Estado",
+				vigencia_cita: "Aviso de grupo que no corresponde a los pasajes",
+			},
+			fragments: [
+				{ index: 4, content: "Pasaje con vigencia.", metadata: { vigencia_cita: historicalMark } },
+				{ index: 9, content: "Pasaje sin vigencia.", metadata: {} },
+			],
+		}]);
+
+		await user.click(screen.getByRole("button", { name: "Ver fuente 4" }));
+		const firstCitation = within(screen.getByRole("region", { name: "Fuente 4: Sentencia de prueba" }));
+		expect(firstCitation.getByText("Vigencia")).toBeInTheDocument();
+		expect(firstCitation.getByText(historicalMark)).toHaveClass("citation-temporal-value");
+		await user.click(screen.getByRole("button", { name: "Ver fuente 9" }));
+		const secondCitation = within(screen.getByRole("region", { name: "Fuente 9: Sentencia de prueba" }));
+		expect(secondCitation.queryByText("Vigencia")).not.toBeInTheDocument();
+
+		await user.click(screen.getByRole("button", { name: "2 fragmentos citados" }));
+		const first = screen.getByText("Pasaje con vigencia.", { selector: ".line-clamp-3" }).closest("li")!;
+		const second = screen.getByText("Pasaje sin vigencia.", { selector: ".line-clamp-3" }).closest("li")!;
+		expect(within(first).getByText(historicalMark)).toHaveClass("citation-temporal-value");
+		expect(within(second).queryByText("Vigencia:")).not.toBeInTheDocument();
+		expect(screen.queryByText("Aviso de grupo que no corresponde a los pasajes")).not.toBeInTheDocument();
+	});
+
 	it("el acordeón atribuye cada artículo a su propio fragmento", async () => {
 		const user = userEvent.setup();
 		render(<SourcesAccordion sources={normativeSources} />);

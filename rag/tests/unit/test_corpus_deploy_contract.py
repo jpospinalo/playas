@@ -20,8 +20,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
 HELPER = ROOT / "scripts/corpus_release.sh"
-PACKAGE = "gold-a-b83389e19163"
-COLLECTION = "rag_playas_gold_a_b83389e19163"
+PACKAGE = "gold-a-f1f52a8d992d"
+COLLECTION = "rag_playas_gold_a_f1f52a8d992d"
 MODEL = "embeddinggemma:latest"
 HEAD = "a" * 40
 ECS_REFERENCE_FIXTURE = (

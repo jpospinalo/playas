@@ -24,21 +24,21 @@ from datetime import UTC, datetime
 from pathlib import Path
 from urllib.parse import quote, urlsplit
 
-DEFAULT_PACKAGE = Path(__file__).resolve().parent / "chroma-releases/gold-a-b83389e19163"
+DEFAULT_PACKAGE = Path(__file__).resolve().parent / "chroma-releases/gold-a-f1f52a8d992d"
 REPO_ROOT = Path(__file__).resolve().parents[1]
-COLLECTION_NAME = "rag_playas_gold_a_b83389e19163"
-RECORDS = 5890
+COLLECTION_NAME = "rag_playas_gold_a_f1f52a8d992d"
+RECORDS = 5449
 COLS = "/api/v2/tenants/default_tenant/databases/default_database/collections"
-MANIFEST_SHA256 = "349adb118b44c73981d23b73961635e49a12939e74142460de0fc42c522dd640"
-VERIFIER_SHA256 = "53dc80c2abea99b3857faf2623fb6895d96a053baf0cc5eb1e316c8575e81599"
-PAYLOAD_SHA256 = "b83389e191636e1adb5dbdd04b13768d059ab2668c317a22806c475ab76dd235"
+MANIFEST_SHA256 = "b2992f99d2d81b12b8ab5965e435c0c7a6418a97758201f17dfffa6741ca0384"
+VERIFIER_SHA256 = "a613b32dab15a5ebd3bf4efd78abdec875e515a0c00f58bffd8a159e6743f8bd"
+PAYLOAD_SHA256 = "f1f52a8d992dba8f764a939b59da61cfe53d7f6cbab90f60c5a2b6cefbb0f1d0"
 MODEL = "embeddinggemma:latest"
 DIGEST = "85462619ee721b466c5927d109d4cb765861907d5417b9109caebc4e614679f1"
 OLLAMA_VERSION = "0.40.13"
 HNSW = {
     "space": "cosine",
     "ef_construction": 100,
-    "ef_search": 100,
+    "ef_search": 800,
     "max_neighbors": 16,
     "resize_factor": 1.2,
     "sync_threshold": 1000,

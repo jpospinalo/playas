@@ -21,6 +21,11 @@ ANTECEDENTES
 
 ## I.1. La demanda
 
+## I.
+ANTECEDENTES
+
+## I.1. La demanda
+
 1. El Fondo de Empleado de Empresas Públicas de Medellín -FEPEP, a través de apoderado  judicial,  en  ejercicio  de  la  acción  de  nulidad  y  restablecimiento  del derecho prevista en el artículo 85 del Código Contencioso Administrativo -CCA, presentó  demanda  en  contra  del  Ministerio  de  Defensa  Nacional -Dirección General  Marítima -DIMAR,  con  el  fin  de que  se  hicieran las siguientes declaraciones:
 
 '[…]. Que se declare en su integridad, la Nulidad de la Resolución 134 de 31 de Octubre de 2006, expedida por El (sic) Ministerio de Defensa Nacional Dirección General Marítima -DIMAR- (Capitanía de Puerto de Coveñas), "Por medio de la cual se falla una investigación de carácter administrativo" (ver copia auténtica a folios 153-177, Cuaderno No, anexo); así como de la decisión del 23 de Enero de 2003, mediante la cual se resolvió el recurso de apelación (ver copia autentica (sic) a folios 187-193, Cuaderno No, anexo).
@@ -30,6 +35,7 @@ ANTECEDENTES
 - Dirección General Marítima - DIMAR.  Que como consecuencia de lo anterior y a título de Restablecimiento del Derecho:
 2. 2.1. Se ordene dejar sin valor, sin efecto alguno, las órdenes y los envíos a otras  autoridades,  que  se  hicieron  en  los  artículos  segundo  al  sexto  de  la Resolución 134 del 31 de Octubre de 2006, expedida por la DIMAR.
 3. 2.2.  Se  ordene  dejar  sin  valor,  sin  efecto  alguno,  los  posibles  registros  de limitaciones  al  dominio  del  inmueble  donde  está  construido  el  Condominio Palma Caoba; en caso de haberse hecho los mismos por parte de la Oficina de Registro e Instrumentos Públicos de Sincelejo, debe procederse a ordenar su cancelación, con gastos a cargo de la DIMAR.
+
 4. 2.3. Se le reconozca y permita a los propietarios de los inmuebles, terrenos y construcciones  del  Condominio  Palma  Caoba,  continuar  ejerciendo  sus derechos  plenos  de  dominio  sobre  dichos  bienes,  por  tratarse  de  bienes privados adquiridos a particulares con justo título y buena fe, lo cual no se ha logrado desvirtuar plena y válidamente por autoridad competente.
 
 ## Subsidiaria:
@@ -42,7 +48,7 @@ En caso de no acceder a la (sic) pretensiones principales 1, 2.1, 2.2. y 2.3, qu
 ## I.1.1. Los hechos de la demanda
 
 2. Como  fundamentos  fácticos  de  las  pretensiones  se  indicaron,  en  síntesis,  los siguientes:
-3. El apoderado de la parte demandante señaló que, de acuerdo con las escrituras públicas 1282 de 24 de junio de 1996, 2240 de 21 de junio de 1996 y 5988 de 18 de noviembre de 1997, el FEPEP adquirió tres lotes ubicados en el kilómetro de la vía que conduce de Tolú a Coveñas, en el departamento de Sucre, los cuales fueron englobados mediante escritura pública 046 de 14 de enero de 1998.
+3. El apoderado de la parte demandante señaló que, de acuerdo con las escrituras públicas 1282 de 24 de junio de 1996, 2240 de 21 de junio de 1996 y 5988 de 18 de noviembre de 1997, el FEPEP adquirió tres lotes ubicados en el kilómetro 10 de la vía que conduce de Tolú a Coveñas, en el departamento de Sucre, los cuales fueron englobados mediante escritura pública 046 de 14 de enero de 1998.
 
 2 Folio a 2 C pp.
 
@@ -50,8 +56,9 @@ En caso de no acceder a la (sic) pretensiones principales 1, 2.1, 2.2. y 2.3, qu
 
 ![Image](./CE_2da_NYR_2009_164_FEPEP_VS_DIMAR_Playa_Uso_Urbanistico/assets/image_000002_95381532c7007237cc1bd4cd5c75df78ab3e70d8de9ff250c220dc637f8feaa1.png)
 
-Demandada: Ministerio de Defensa Nacional - Dirección General Marítima - DIMAR. Sostuvo que, luego de cumplir con todos los requisitos, trámites y permisos de las autoridades locales y nacionales, la demandante construyó un complejo como sede vacacional  denominado '[…] Condominio  Palmacaoba […]' que  consta  de cabañas  las  cuales  fueron  vendidas  a  24  copropietarios  en  el  sistema  tiempo compartido, para un total de 768 copropietarios, quienes están sometidos al régimen de propiedad horizontal según las escrituras públicas 3034 de 8 de octubre de 1999 y 834 de 31 de mayo de 2000.
+Demandada: Ministerio de Defensa Nacional - Dirección General Marítima - DIMAR. Sostuvo que, luego de cumplir con todos los requisitos, trámites y permisos de las autoridades locales y nacionales, la demandante construyó un complejo como sede vacacional  denominado '[…] Condominio  Palmacaoba […]' que  consta  de 32 cabañas  las  cuales  fueron  vendidas  a  24  copropietarios  en  el  sistema  tiempo compartido, para un total de 768 copropietarios, quienes están sometidos al régimen de propiedad horizontal según las escrituras públicas 3034 de 8 de octubre de 1999 y 834 de 31 de mayo de 2000.
 5. Indicó  que,  mediante  auto  de  10 de  mayo  de  2000,  la  capitanía  de  puerto  de Coveñas de la Dirección General Marítima -DIMAR dio apertura a una investigación en contra del FEPEP sin haber citado, notificado y vinculado a los copropietarios del mencionado condominio.
+
 6. Anotó  que,  a  través  la  Resolución  134  de  31 de  octubre  de  2006,  la  DIMAR consideró  que  el  terreno  donde  se  construyó  el  condominio  correspondía  a  su jurisdicción por tratarse de zona de playa marítima y terreno de bajamar.
 7. Finalmente,  manifestó  que,  mediante  acto  administrativo  sin  número  de  23 de enero de 2009, la DIMAR resolvió el recurso de apelación en contra de la Resolución 134 confirmándola en todas su partes.
 
@@ -61,18 +68,22 @@ Demandada: Ministerio de Defensa Nacional - Dirección General Marítima - DIMAR
 
 ## I.1.2.2. El concepto de violación
 
+## I.1.2.2. El concepto de violación
+
 ## I.1.2.2.1.  Desconocimiento de las normas en que debían fundarse los actos administrativos demandados por violación al derecho de audiencia y defensa. El  apoderado  de  la  parte  demandante  aseguró  que  los  actos  administrativos acusados se encuentran viciados de nulidad, toda vez que la DIMAR decidió una investigación administrativa contra el FEPEP sin citar, notificar y realizar publicidad a terceros interesados y afectados con la decisión, desconociéndose los principios Folio a 27 C pp.
 
 ![Image](./CE_2da_NYR_2009_164_FEPEP_VS_DIMAR_Playa_Uso_Urbanistico/assets/image_000003_95381532c7007237cc1bd4cd5c75df78ab3e70d8de9ff250c220dc637f8feaa1.png)
 
 Demandada: Ministerio de Defensa Nacional - Dirección General Marítima - DIMAR de la función administrativa consagrados en el  CCA, aplicables por remisión del artículo 82 del Decreto Ley 2324 de 1984.
 
-10. Advirtió que la demandante construyó el Condominio Palmacaoba que consta de cabañas las cuales fueron vendidas a 24 copropietarios en el sistema tiempo compartido, quienes están sometidos al régimen de propiedad horizontal según las escrituras públicas 3034 de 8 de octubre de 1999 y 834 de 31 de mayo de 2000.
+10. Advirtió que la demandante construyó el Condominio Palmacaoba que consta de 32 cabañas las cuales fueron vendidas a 24 copropietarios en el sistema tiempo compartido, quienes están sometidos al régimen de propiedad horizontal según las escrituras públicas 3034 de 8 de octubre de 1999 y 834 de 31 de mayo de 2000.
 
 ## I.1.2.2.2. Falsa motivación. Mencionó que en los informes técnicos 057 de 2005 y 010 de 2006 elaborados por  la  sección  de  litorales  de  la  DIMAR  se  precisó  que  los  terrenos  objeto  de discusión constituyen bienes de uso público por ser playa marítima y terrenos de bajamar, sin que los mismos cumplieran con los requisitos de ese medio probatorio a luz de lo establecido en el CPC, además fueron emitidos sin motivación y con desconocimiento del derecho de audiencia y defensa.
-12. Anotó que, previo al informe técnico de 2006, la oficina de litorales elaboró los informes técnicos 048 de 2003 y 057 de 2005 los cuales fueron anulados por la DIMAR en atención a los escritos de objeción por error grave presentados por la parte demandante, y que el referido informe técnico 10, reprodujo el informe 057, cambiando solo la fecha en que se presentó la inspección.
+12. Anotó que, previo al informe técnico 10 de 2006, la oficina de litorales elaboró los informes técnicos 048 de 2003 y 057 de 2005 los cuales fueron anulados por la DIMAR en atención a los escritos de objeción por error grave presentados por la parte demandante, y que el referido informe técnico 10, reprodujo el informe 057, cambiando solo la fecha en que se presentó la inspección.
+
 13. Advirtió que los conceptos fueron emitidos con desconocimiento del principio de imparcialidad toda vez que fueron realizados por la oficina de litoral de la DIMAR, aun  cuando  en  los  escritos  de  objeción  solicitó  un  peritazgo  por  el  Instituto Geográfico Agustín Codazzi -IGAC, además de otros argumentos que no fueron resueltos, como el relacionado al hecho de que en las inspecciones realizadas no se citó al FEPEP.
 14. Puso de presente que el acto administrativo sin número de 23 de enero de 2009, resolvió el recurso de apelación en contra de la Resolución 134 de 31 de octubre de 2006 con fundamento en los informes técnicos 057 de 2005 y 010 de 2006, cuando el primero había sido declarado nulo por la DIMAR y, el segundo no fue objeto de traslado, constituyéndose un desconocimiento del derecho del debido proceso.
+
 15. En ese contexto, concluyó que los informes técnicos utilizados para fundamentar los actos administrativos acusados no cumplieron con los requisitos exigidos para que fueran plena prueba, como lo es que la entidad que los emite sea imparcial, que sea motivado con todos los requerimientos técnicos y sometidos al efectivo ejercicio del derecho de defensa
 
 ## I.1.2.2.3. Falta de competencia y desviación de poder. Afirmó que la DIMAR expidió los actos administrativos demandados con falta de competencia por desconocer el término para el ejercicio de la facultad sancionatorio
@@ -87,8 +98,9 @@ Demandada: Ministerio de Defensa Nacional -Dirección General Marítima - DIMAR 
 
 19. Por otra parte, indicó que de acuerdo con el Decreto Ley 2324 de 1984 la DIMAR tiene competencia para vigilar, inspeccionar y adelantar investigaciones administrativas sancionatoria, pero no para declarar o determinar si un bien es de uso público, toda vez que, de acuerdo con los artículos 12 (numerales 10° y 15) y 48 de la Ley 160 de 1994 y el Decreto 2663 de 1994 dicha competencia es del Instituto Colombiano de la Reforma Agraria -INCORA.
 20. Además,  señaló  que  existía  prueba  que  los  terrenos  sobre  los  cuales  se construyó el Condominio Palmacaoba son de propiedad privada y no del Estado, toda vez que fueron adquiridos por particulares a través de diferentes escrituras públicas, debidamente registradas.
-21. Recordó que, de acuerdo con las escrituras públicas 1282 de 24 de junio de 1996, 2240 de 21 de junio de 1996 y 5988 de 18 de noviembre de 1997, el FEPEP adquirió tres lotes ubicados en el kilómetro de la vía que conduce de Tolú a Coveñas, en el departamento de Sucre, los cuales fueron englobados mediante escritura pública 046 de 14 de enero de 1998.
-22. Finalmente, precisó que, luego de cumplir con todos los requisitos, trámites y permisos  de  las  autoridades  locales  y  nacionales,  la  demandante  construyó  un complejo  sede  vacacional  denominado '[…]  Condominio  Palmacaoba  […]' que consta de cabañas las cuales fueron vendidas a 24 copropietarios en el sistema tiempo compartido, quienes están sometidos al régimen de propiedad horizontal según las escrituras públicas 3034 de 8 de octubre de 1999 y 834 de 31 de mayo de 2000.
+
+21. Recordó que, de acuerdo con las escrituras públicas 1282 de 24 de junio de 1996, 2240 de 21 de junio de 1996 y 5988 de 18 de noviembre de 1997, el FEPEP adquirió tres lotes ubicados en el kilómetro 10 de la vía que conduce de Tolú a Coveñas, en el departamento de Sucre, los cuales fueron englobados mediante escritura pública 046 de 14 de enero de 1998.
+22. Finalmente, precisó que, luego de cumplir con todos los requisitos, trámites y permisos  de  las  autoridades  locales  y  nacionales,  la  demandante  construyó  un complejo  sede  vacacional  denominado '[…]  Condominio  Palmacaoba  […]' que consta de 32 cabañas las cuales fueron vendidas a 24 copropietarios en el sistema tiempo compartido, quienes están sometidos al régimen de propiedad horizontal según las escrituras públicas 3034 de 8 de octubre de 1999 y 834 de 31 de mayo de 2000.
 
 ![Image](./CE_2da_NYR_2009_164_FEPEP_VS_DIMAR_Playa_Uso_Urbanistico/assets/image_000005_95381532c7007237cc1bd4cd5c75df78ab3e70d8de9ff250c220dc637f8feaa1.png)
 
@@ -104,6 +116,8 @@ Demandada: Ministerio de Defensa Nacional -Dirección General Marítima - DIMAR 
 27. Recordó que los bienes de uso público como las playas y terrenos de bajamar se  revisten  de  protección  especial  como  la  inoponibilidad  de  los  actos  de enajenación.  En  ese  sentido,  mencionó  que,  de  acuerdo  con  las  fotografías allegadas se corroboraba que el Condominio Palmacaoba se encuentra en bien de uso  público.  Advirtió  que  en  la  actualidad  no  ha  ordenado  el  desalojo,  ni  la demolición de obras, por lo que no se ha consumido hecho dañoso.
 
 ## II.3. Falta de competencia y desviación de poder. Sobre  la  configuración  del  fenómeno  jurídico  de  la  caducidad  de  la  potestad sancionatoria prevista en el artículo 38 del CCA, indicó que la interpretación del demandante no aplicaba al caso concreto toda vez que los actos demandados no versan sobre la imposición de una sanción por parte de la autoridad administrativa sino de la determinación o reconocimiento de condición de un bien de uso público bajo su jurisdicción.
+
+5 Folios 284 a 295 C 2.
 
 5 Folios 284 a 295 C 2.
 
@@ -137,6 +151,7 @@ Demandada: Ministerio de Defensa Nacional - Dirección General Marítima - DIMAR
 ## III.1. Incompetencia de la DIMAR. El a quo señaló que el FEPEP manifestó que existía prueba de que los terrenos sobre  los  cuales  se  construyó  el  Condominio  Palmacaoba  eran  de  propiedad privada  y  no  del  Estado,  por  haber  sido  adquiridos  por  particulares  mediante escrituras públicas debidamente registradas y bajo los principios de la buena fe y confianza legítima, lo que, a su juicio, generaba incompetencia de la DIMAR para adelantar investigaciones, facultad que le correspondía por ley al extinto INCORA.
 
 34. Al  respecto,  manifestó  que  no  se pronunciaría  en  relación  con  la titularidad  y validez de los derechos que adquirió la demandante sobre el predio en cuestión, por no ser de su competencia.
+
 35. Refirió que el Decreto Ley 2324 de 1984, por el cual se reorganiza la Dirección General Marítima -DIMAR, en su artículo 166, relacionó los terrenos de bajamar entre  los  bienes  de  uso  público  y  que  el  artículo  2º ibidem precisó  que  tiene jurisdicción '[…] hasta  el  límite  exterior  de  la  zona  económica  exclusiva  en  las siguientes áreas: aguas interiores marítimas, incluyendo canales intercostales y de tráfico marítimo; y todos aquellos sistemas marino y fluviomarinos; mar territorial, zona  contigua,  zona  económica  exclusiva,  lecho  y  subsuelos  marinos,  aguas supradyacentes, litorales, incluyendo playas y terrenos de bajamar, puertos del país situados  en  su  jurisdicción,  islas,  islotes  y  cayos  y  sobre  los  ríos […] en  una extensión de cincuenta (50) metros medidos desde la línea de la más alta marea y más alta creciente hacia adentro […]'.
 
 36. Aclaró que, por su parte, el artículo 5° ejusdem ,  le  otorgó competencia a ésta autoridad  para  regular,  autorizar  y  controlar  las  concesiones  y  permisos  en  las aguas, terrenos de bajamar, playas '[…] y demás bienes de uso público […]' en las áreas  de  su  jurisdicción,  así  como  lo  facultó  para  fallar  las  investigaciones  por construcciones indebidas o no autorizadas en los bienes de uso público y terrenos sometidos a su jurisdicción.
@@ -152,7 +167,8 @@ Puerto para gozar de dicho bien ni legalizó su situación, a pesar de conocer q
 41. Sobre el particular, el a quo mencionó que revisada la actuación administrativa adelantada por la DIMAR, se pudo advertir que ella no tuvo como finalidad imponer una sanción al FEPEP, sino determinar si se levantó una construcción no autorizada sobre un bien de uso público, por lo que, el artículo 38 ibidem no resultaba aplicable al  caso sub  examine ,  razón  por  la  cual  el  cargo  de  nulidad  de  los  actos administrativos no estaba llamado a prosperar.
 
 ## III.3. Falta de citación de los terceros interesados. En  cuanto  a  la  falta  de  citación  y  notificación  de  la  actuación  a  terceros interesados y afectados con la decisión, el a quo indicó que la parte demandante dijo que en el procedimiento administrativo adelantado por la DIMAR no se citó al representante  de  la  propiedad  horizontal  y  tampoco  a  los  copropietarios  de  los bienes objeto de la investigación, los cuales tenían un interés directo en el resultado de dicho procedimiento, desconociendo los principios de defensa y contradicción en el marco de un procedimiento administrativo.
-43. Al respecto, el a quo recordó que si bien es cierto que el Decreto Ley 2324 de 1984  no  estableció  un  procedimiento  para  llevar  a  cabo  las  investigaciones  por construcciones indebidas o no autorizadas en los bienes de uso público y terrenos sometidos a su jurisdicción, también lo es que de acuerdo con el artículo 82 de la misma disposición se estableció que '[…] l as investigaciones y sanciones por las anteriores infracciones se tramitarán de conformidad con el Código Contencioso Administrativo y en especial con los artículos 28, 29, 34, 35 y 74 […]'.
+
+43. Al respecto, el a quo recordó que si bien es cierto que el Decreto Ley 2324 de 1984  no  estableció  un  procedimiento  para  llevar  a  cabo  las  investigaciones  por construcciones indebidas o no autorizadas en los bienes de uso público y terrenos sometidos a su jurisdicción, también lo es que de acuerdo con el artículo 82 de la misma disposición se estableció que '[…] l as investigaciones y sanciones por las anteriores infracciones se tramitarán de conformidad con el Código Contencioso Administrativo y en especial con los artículos 14 28, 29, 34, 35 y 74 […]'.
 44. Concretamente, expresó que al artículo 14 del CCA dispuso que '[…] c uando de la misma petición o de los registros que lleve la autoridad, resulte que hay terceros determinados  que  pueden  estar  directamente  interesados  en  las  resultas  de  la decisión, se les citará para que puedan hacerse parte y hacer valer sus derechos […]' .
 
 Demandada: Ministerio de Defensa Nacional - Dirección General Marítima - DIMAR. Aseveró que el caso en estudio se demostró que la DIMAR ordenó citar mediante auto del 10 de mayo de 2000 al representante legal del FEPEP, notificación que fue realizada el día 16 del mismo mes y año, fecha, además, en la que se llevó a cabo diligencia de versión libre del referido representante.
@@ -170,9 +186,9 @@ Demandada: Ministerio de Defensa Nacional - Dirección General Marítima - DIMAR
 
 Dirección General Marítima - DIMAR
 
-## III.4. Irregularidad de los informes técnicos. Finalmente, en lo que atañe a la irregularidad de los informes técnicos, los cuales según la parte demandante se constituyeron en el fundamento y prueba única de la decisión expedida por la DIMAR, el a quo consideró que el concepto técnico 57 de 2005  había  sido  declarado  nulo  dentro  del  proceso  administrativo  por  la  misma DIMAR y que el concepto técnico de 2006, era una reproducción literal de aquel, el cual no fue objeto de traslado a los propietarios del condominio.
+## III.4. Irregularidad de los informes técnicos. Finalmente, en lo que atañe a la irregularidad de los informes técnicos, los cuales según la parte demandante se constituyeron en el fundamento y prueba única de la decisión expedida por la DIMAR, el a quo consideró que el concepto técnico 57 de 2005  había  sido  declarado  nulo  dentro  del  proceso  administrativo  por  la  misma DIMAR y que el concepto técnico 10 de 2006, era una reproducción literal de aquel, el cual no fue objeto de traslado a los propietarios del condominio.
 
-53. Anotó que el concepto técnico de 2006 rendido por el área de litorales el 22 de  junio  de  2006  carece  de  los  fundamentos  técnicos  en  sus  conclusiones, contrariando lo preceptuado en el numeral 6° del artículo 237 del CPC; así como tampoco  se  corrió traslado del mismo  a  los interesados en la actuación administrativa  por  el  término  establecido  en  el  artículo  238 ibidem para  que solicitaran su complementación o aclaración, o lo objetaran por error grave.
+53. Anotó que el concepto técnico 10 de 2006 rendido por el área de litorales el 22 de  junio  de  2006  carece  de  los  fundamentos  técnicos  en  sus  conclusiones, contrariando lo preceptuado en el numeral 6° del artículo 237 del CPC; así como tampoco  se  corrió traslado del mismo  a  los interesados en la actuación administrativa  por  el  término  establecido  en  el  artículo  238 ibidem para  que solicitaran su complementación o aclaración, o lo objetaran por error grave.
 
 54. Adicionalmente, subrayó que el acto administrativo que resolvió el recurso de apelación se fundamentó en los conceptos técnicos 057 de 10 de octubre de 2005 y 10 de 22 de junio de 2006, siendo que a través del primero se resolvió la objeción por error grave propuesta por la parte demandante contra el concepto técnico 048 de 10 de junio de 2003, el cual mediante auto de 31 de mayo de 2006 fue declarado nulo.
 
@@ -219,7 +235,7 @@ Palmacaoba  de  propiedad  del  FEPEP,  por  el  hecho  de  no  notificar  a  po
 
 Demandada: Ministerio de Defensa Nacional -Dirección General Marítima - DIMAR afectados  con  la  decisión  administrativa  o  investigación  administrativa,  toda  vez que,  al  momento  de  tener  conocimiento  de  tal  circunstancia  debió  suspender  la construcción  de  dicho  condominio  y no  constituir  propiedad  horizontal  y,  en  ese sentido, no podía alegar dicha culpa a su favor.
 
-## IV.3. Inexistencia de irregularidades en los fundamentos  técnicos  del concepto técnico de 22 de junio de 2006. Manifestó que luego de realizar una inspección del lugar donde se adelantaba la investigación administrativa,  esto  es,  en  la  zona  Norte,  sector  (La  Martha)  del municipio de Coveñas, y luego de describir las construcciones levantadas por el Fondo de Empleados de Empresas Públicas de Medellín, se elaboró el concepto técnico de 22 de junio de 2006, el cual concluyó que en el predio objeto de la actuación administrativa se presentan características de playa marítima, de acuerdo con los parámetros establecidos en el artículo 167 del Decreto Ley 2324 de 1984.
+## IV.3. Inexistencia de irregularidades en los fundamentos  técnicos  del concepto técnico 10 de 22 de junio de 2006. Manifestó que luego de realizar una inspección del lugar donde se adelantaba la investigación administrativa,  esto  es,  en  la  zona  Norte,  sector  6 (La  Martha)  del municipio de Coveñas, y luego de describir las construcciones levantadas por el Fondo de Empleados de Empresas Públicas de Medellín, se elaboró el concepto técnico 10 de 22 de junio de 2006, el cual concluyó que en el predio objeto de la actuación administrativa se presentan características de playa marítima, de acuerdo con los parámetros establecidos en el artículo 167 del Decreto Ley 2324 de 1984.
 
 67. Señaló que el representante legal de la sociedad investigada tuvo conocimiento del  informe  técnico  en  comento,  así  mismo  contó  con  la  oportunidad  legal  de controvertirlo, en garantía del derecho de defensa y contradicción.
 
@@ -232,7 +248,7 @@ Demandada: Ministerio de Defensa Nacional -Dirección General Marítima - DIMAR 
 ## V.
 69. TRÁMITE DE SEGUNDA INSTANCIA
 
-70. El  recurso  de  apelación  fue  concedido  por  la  magistrada  sustanciadora  de  la primera instancia mediante auto de 13 de agosto de 2019 .
+70. El  recurso  de  apelación  fue  concedido  por  la  magistrada  sustanciadora  de  la primera instancia mediante auto de 13 de agosto de 2019 . .
 
 71. Remitido y repartido el proceso entre los diferentes Despachos que integran la Sección Primera del consejo de Estado, a través de autos de 30 de septiembre de 2019 y 13 de noviembre de 2019   se  admitió  el  recurso  interpuesto  y  se  corrió traslado  a  las  partes  para  que  presentaran  sus  alegatos  de  conclusión  y,  al Folios 537 C 3.
 
@@ -244,6 +260,8 @@ Ministerio Público para que rindiera concepto. A lo cual, las partes y el Minis
 
 ## VI.
 CONSIDERACIONES DE LA SALA
+
+## VI.1. Competencia
 
 ## VI.1. Competencia
 
@@ -340,6 +358,8 @@ Esto muestra que la teoría de la comercialidad de los bienes se rompe cuando se
 
 ## RESPONSABILIDAD DEL INCULPADO
 
+## RESPONSABILIDAD DEL INCULPADO
+
 Encuentro el despacho que el Fondo de Empleados de las Empresas Publicas (sic) de Medellín no solicitaron permiso de ninguna clase a esta Capitanía con el  fin  de  gozar  del  bien de uso publico (sic) ,  ni  tampoco como prueba en el paginario  del  expediente  quiso  en  ningún  momento  legalizar  su  situación, estando enterado que cursaba una investigación sobre el terreno que afirma y aporta mediante escritura pública haber adquirido.
 
 El Código de Procedimiento Civil en su artículo 249 nos indica que el juez podrá deducir indicios de la conducta procesal de las partes. La indiciaria es la prueba indirecta por excelencia, como que a partir de algo conocido, y por virtud de una operación apoyada en las reglas de la lógica y en las máximas de la experiencia se  establece  la  existencia  de  una  cosa  desconocida.  Por  eso,  si  del  hecho indiciario no se tiene un convencimiento pleno, la deducción viene a ser contra
@@ -354,7 +374,7 @@ En mérito de lo expuesto podemos concluir que los mencionados señores son resp
 
 Por lo anteriormente expuesto, el Capitán de Puerto de Coveñas:
 
-ARTICULÓ (sic) PRIMERO: Determinar  que  el  área  de.800  Metros Cuadrados metros cuadrados  es Bien de Uso Público, terreno ubicado en el sector No zona norte (La Martha) el cual comprende desde puerto viejo hasta la boca de la Ciénaga, cuyas medidas y linderos quedaron consignados en la parte  considerativa  de  la  presente  Resolución  corresponde  a  zona  de  playa marítima y terreno de Bajamar jurisdicción de la Dirección General Marítima conforme  a  la  ley,  donde  se  adelantaron  obras,  por  parte  del  Fondo  de Empleados  de  Empresas  Publicas (sic) de  Medellín  sin  autorización  de  la autoridad marítima.
+ARTICULÓ (sic) PRIMERO: Determinar  que  el  área  de 10.800  Metros Cuadrados metros cuadrados  es Bien de Uso Público, terreno ubicado en el sector No 06 zona norte (La Martha) el cual comprende desde puerto viejo hasta la boca de la Ciénaga, cuyas medidas y linderos quedaron consignados en la parte  considerativa  de  la  presente  Resolución  corresponde  a  zona  de  playa marítima y terreno de Bajamar jurisdicción de la Dirección General Marítima conforme  a  la  ley,  donde  se  adelantaron  obras,  por  parte  del  Fondo  de Empleados  de  Empresas  Publicas (sic) de  Medellín  sin  autorización  de  la autoridad marítima.
 
 ARTÍCULO  SEGUNDO: Envíese  copia  de  la  presente  Resolución  a  la Alcaldía  del  Municipio  de  Coveñas  (sucre)  para  que  ordene  a  quién corresponda  proceda  a  recuperar  el  Bien  de  Uso  Público  Ilegalmente construido, cuyas medidas y linderos quedaron consignados en la parte considerativa de esta Resolución .
 
@@ -373,6 +393,8 @@ ARTICULO SEXTO: Una  vez  en  firme,  envíese  a  la  Oficina  de  Registro  de
 ## Bogotá, D.C., 23 ENE 2009
 
 Procede el Despacho a resolver el recurso de apelación interpuesto por el señor JORGE IVÁN CLAVIJO FRANCO, representante legal del Fondo de Empleados de Empresas Públicas de Medellín, en contra de la Resolución No. 134 del 31 de octubre de 2006, proferida por el Capitán de Puerto de Coveñas, dentro de la investigación administrativa por construcciones indebidas o no autorizadas en los terrenos sometidos bajo jurisdicción de la Dirección General Marítima, previos los siguientes:
+
+## CONSIDERACIONES DEL CAPITAN DE PUERTO DE COVEÑAS
 
 ## ANTECEDENTES.
 1. El 10 de mayo de 2000, el Capitán de Puerto de Coveñas abrió investigación administrativa en contra del Fondo de Empleados de las Empresas Públicas de Medellín,  FEPEP,  por  la  presunta  ocupación  y  construcciones  indebidas  en terrenos  de  uso  público  y  de  propiedad  de  la  Nación,  sujetos  al  control  y jurisdicción de la Dirección General Marítima.
@@ -402,6 +424,8 @@ Sobre  una  antigua  barra  litoral,  18  cabañas  de 7.98  metros  'x  8.09  m
 
 Área total construida 8145 metros cuadrados.". Concepto Técnico No. 010 del 22 de junio de 2006, emitido por el Suboficial Segundo JAIRO PATERNINA YÉPES, donde confirma el concepto No. 057 del 10 de octubre de 2005, obrante a folios 140 y 141.
 
+## CONSIDERACIONES DEL DIRECTOR GENERAL MARÍTIMO AL RESOLVER EL RECURSO DE APELACIÓN
+
 ## DECISIÓN
 
 Una vez valorada la totalidad de las pruebas, mediante Resolución No. 134 del 31 de octubre de 2006, el Capitán de Puerto de Coveñas determinó que el área de  10800  metros  cuadrados  ubicado  en  el  sector  No.  6  zona  norte , cuyas medidas  y  linderos  quedaron  consignados  en  la  parte  considerativa  de  la Resolución sancionatoria, donde se adelantaron obras por parte del Fondo de Empleados de Empresas Públicas de Medellín FEPEP, sin autorización de la Autoridad  Marítima,  corresponde  a  zona  de  playa  marítima  y  terreno  de bajamar, jurisdicción de la Dirección General Marítima conforme a la ley.
@@ -414,6 +438,7 @@ El señor JORGE IVÁN CLAVIJO FRANCO, representante legal del Fondo de Empleados
 
 1. Considera que la Dirección General Marítima incurre en error al determinar como bienes de uso público,  sin  contar  con  sustento  legal  ni  de  hecho,  los terrenos sobre los cuales se encuentra construido el condominio Palmacaoba, adquiridos de buena fe mediante escritura pública, que no corresponden a playa marítima ni son terrenos de bajamar, por cuanto no quedan al descubierto al bajar la más alta marea.
 2.  Previa  entrada  en  vigencia  del  Decreto  Ley  2324  de  1984,  ya  existían construcciones sobre los citados terrenos, específicamente una Cabaña donde habitaba la familia del señor BERCELIO MARTÍNEZ, frente al primer proyecto de  cabañas  de  Palmacaoba  y  hace  alusión  a  la  carretera  Tolú  -  Coveñas ubicada frente a las construcciones citadas y entre éstas y la playa marítima.
+
 3. Se puede presumir que los bienes en cuestión son privados, ya que sobre las primeras  construcciones  que  hubo  en  ellos,  hay  sentencia  de  prescripción adquisitiva del dominio.
 4. Estima que es incompetente la Alcaldía de Coveñas, para realizar la restitución del bien de uso público, solicitado en la Resolución No. 134 del 31 de octubre de 2006.
 
@@ -423,9 +448,9 @@ Por lo anteriormente expuesto, concluye que las construcciones hechas por el Fon
 
 Procede el despacho de conformidad con el numeral 5° artículo 2° del Decreto 1561  de  2002,  a  resolver  el  recurso  de  apelación  interpuesto  por  el  señor JORGE IVÁN CLAVIJO FRANCO, representante legal del Fondo de Empleados de Empresas Púbicas de Medellín, FEPEP, contra la Resolución No. 134 del 31 de octubre de 2006, proferida por el Capitán de Puerto de Coveñas.
 
-Este  Despacho,  considera  que  se  debe  tener  en  cuenta  el  régimen  jurídico reconocido a nivel doctrinario, legal y jurisprudencial al cual esta (sic) sometido esta clase de bienes […]
+Este  Despacho,  considera  que  se  debe  tener  en  cuenta  el  régimen  jurídico reconocido a nivel doctrinario, legal y jurisprudencial al cual esta (sic) sometido esta clase de bienes […] […]
 
-## FRENTE A LOS ARGUMENTOS DEL APELANTE.
+## FRENTE A LOS ARGUMENTOS DEL APELANTE 1.
 Frente al argumento de que la Dirección General Marítima incurre en error al determinar  que  los  terrenos  sobre  los  cuales  se  encuentra  construido  el condominio Palmacaoba, adquiridos de buena fe mediante escritura pública, no corresponden a playa marítima y terrenos de bajamar, considera esta Dirección que se trata de una mera apreciación subjetiva que no cuenta con sustento legal ni probatorio.
 
 En el caso sub examine, se trata de un condominio vacacional construido por el FONDO  DE  DE (sic) EMPLEADOS  DE  EMPRESAS  PÚBLICAS  DE MEDELLÍN, FEPEP, en el predio ubicado en la zona norte, sector No. 6 (La Martha) en Coveñas, a una distancia aproximada de 20.5 metros desde la línea de más alta marea.
@@ -473,11 +498,13 @@ En mérito de lo anteriormente expuesto, el Director General Marítimo,
 
 ARTÍCULO 1°. CONFIRMAR en todas sus partes la Resolución 134 CP9 – OFJUR  del  31 de  octubre  de  2006,  proferida  por  el  Capitán  de  Puerto  de Coveñas, de conformidad con la parte motiva del presente proveído.
 
-ARTÍCULO 2°. NOTIFICAR personalmente por conducto de la Capitanía de Puerto  de  Coveñas,  el  contenido  del  presente  fallo  al  doctor  JORGE  IVÁN CLAVIJO  FRANCO, […] representante  legal  del  Fondo  de  Empleados  de Empresas Púbicas de Medellín, FEPEP, dentro de los cinco (5) días hábiles siguientes al envío de la citación o, subsidiariamente, por edicto que se fijara por el término de diez (10) días hábiles, de conformidad con lo establecido en los artículos y 45 del Código Contencioso Administrativo.
+ARTÍCULO 2°. NOTIFICAR personalmente por conducto de la Capitanía de Puerto  de  Coveñas,  el  contenido  del  presente  fallo  al  doctor  JORGE  IVÁN CLAVIJO  FRANCO, […] representante  legal  del  Fondo  de  Empleados  de Empresas Púbicas de Medellín, FEPEP, dentro de los cinco (5) días hábiles siguientes al envío de la citación o, subsidiariamente, por edicto que se fijara por el término de diez (10) días hábiles, de conformidad con lo establecido en los artículos 44 y 45 del Código Contencioso Administrativo.
 
 ARTÍCULO 3°. - Devolver el presente expediente a la Capitanía de Puerto de Coveñas, para la correspondiente notificación y cumplimiento de lo resuelto.
 
 ARTICULO 4°. - Una vez ejecutoriado el presente fallo, envíese copia del mismo con la respectiva constancia, a la División de Litorales y Áreas Marítimas y al Grupo  Legal  Marítimo  de  esta Dirección  […] (mayúsculas  y  negrilla  del original) .
+
+## VI.2.2. Análisis del caso concreto
 
 ## VI.2.2. Análisis del caso concreto
 
@@ -515,17 +542,17 @@ ARTICULO 4°. - Una vez ejecutoriado el presente fallo, envíese copia del mismo
 
 88. Para resolver, la Sala advierte que el Decreto Ley 2324 de 1984, por el cual se reorganiza la Dirección General Marítima - DIMAR en el artículo 82 estableció que las investigaciones y sanciones que adelante la autoridad marítima se tramitarán de conformidad con lo dispuesto en el CCA. La norma en comento es del siguiente tenor:
 
-- […] Artículo  82.  Procedimientos.  Las  investigaciones  y  sanciones  por  las anteriores infracciones se tramitarán de conformidad con el Código Contencioso Administrativo y en especial con los artículos, 28, 29, 34, 35 y 74 […]' (negrilla fuera de texto).
+- […] Artículo  82.  Procedimientos.  Las  investigaciones  y  sanciones  por  las anteriores infracciones se tramitarán de conformidad con el Código Contencioso Administrativo y en especial con los artículos 14, 28, 29, 34, 35 y 74 […]' (negrilla fuera de texto).
 
-89. Como  se  observa,  el  artículo transcrito dispuso  que  el  trámite para  la investigación, determinación y aplicación, cuando hubiere lugar, de las sanciones disciplinarias  o  multas  por  infracciones  o  violaciones  a  normas  relativas  a  las actividades marítimas debe regirse especialmente por los artículos, 28, 29, 34, 35 y 74 del CCA.
+89. Como  se  observa,  el  artículo transcrito dispuso  que  el  trámite para  la investigación, determinación y aplicación, cuando hubiere lugar, de las sanciones disciplinarias  o  multas  por  infracciones  o  violaciones  a  normas  relativas  a  las actividades marítimas debe regirse especialmente por los artículos 14, 28, 29, 34, 35 y 74 del CCA.
 
 90. Es  así  que  el  artículo  28 ibidem consagró  el  deber  de  la  administración  de comunicar la existencia  de  la  actuación  a  los  particulares  que  pudieren  resultar afectados, tal y como se observa a continuación:
 
 - […] Artículo 28. Deber  de  Comunicar . Cuando  de  la actuación administrativa iniciada de oficio se desprenda que hay particulares que pueden resultar afectados en forma directa, a estos se les comunicará la existencia de la actuación y el objeto de la misma .
 
-En  estas  actuaciones  se  aplicará,  en  lo  pertinente ,  lo  dispuesto  en  los artículos, 34 y 35 […]' (negrilla fuera de texto).
+En  estas  actuaciones  se  aplicará,  en  lo  pertinente ,  lo  dispuesto  en  los artículos 14, 34 y 35 […]' (negrilla fuera de texto).
 
-91. Tal disposición se remite a lo dispuesto en los artículos, 34 y 35 ejusdem , normas que son del siguiente tenor:
+91. Tal disposición se remite a lo dispuesto en los artículos 14, 34 y 35 ejusdem , normas que son del siguiente tenor:
 2. '[…] Artículo 14. Citación de terceros . Cuando de la misma petición o de los registros que lleve la autoridad, resulte que hay terceros determinados que pueden estar directamente interesados en las resultas de la decisión, se les  citará para que puedan hacer parte y hacer valer sus derechos. La citación se hará por correo a la dirección que se conozca si no hay otro medio más eficaz.
 
 En el acto de citación se dará a conocer claramente el nombre del peticionario y el objeto de la petición.
@@ -533,6 +560,7 @@ En el acto de citación se dará a conocer claramente el nombre del peticionario
 - Si  la  citación  no  fuere  posible,  o pudiere  resultar  demasiado  costosa  o demorada, se hará la publicación de que trata el artículo siguiente […]'.
 - '[…] Artículo  15.  Publicidad. Cuando de la misma petición aparezca que terceros  no  determinados  pueden  estar  directamente  interesados  o resultar afectados con la decisión, el texto o un extracto de aquélla que permita identificar  su  objeto  se  insertará  en  la  publicación que  para  el efecto tuviere la entidad, o en un periódico de amplia circulación nacional o local, según el caso […]'.
 - '[…] Artículo 34. Pruebas. Durante la actuación administrativa se podrán pedir y decretar pruebas  y allegar informaciones, sin requisitos ni términos especiales, de oficio o a petición del interesado […]'.
+
 - '[…] Artículo 35. Adopción de decisiones. Habiéndose dado oportunidad a los interesados para expresar sus opiniones, y con base en las pruebas e informes disponibles,  se  tomará  la  decisión  que  será  motivada  al  menos  en  forma sumaria si afecta a particulares.
 - En  la  decisión  se  resolverán  todas  las  cuestiones  planteadas,  tanto inicialmente como durante el trámite.
 
@@ -782,7 +810,9 @@ El registrador REGISTRADOR PRINCIPAL (E) ENILDA ALVAREZ TIRADO
 
 100. Con posterioridad, el 20 de noviembre de 2000, mediante escritura pública 1940 de la Notaría 8ª del Círculo de Medellín, se realizó una nueva aclaración sobre los linderos de las cabañas y las áreas comunes del condominio, la cual consistió en ajustar  la  escritura  original  para  garantizar  que  los  linderos  y  las  áreas  de  uso compartido quedaran debidamente precisados.
 
-101. El  18 de  diciembre  de  2001,  el  Juzgado  1º  Civil  del  Circuito  de  Sincelejo, mediante Oficio 1607, ordenó la cancelación del embargo previamente ordenado y el 9 de abril de 2001, mediante escritura pública 568 de la Notaría 8ª del Círculo de Medellín, se llevó a cabo una compraventa sobre 1/24 parte en común y proindiviso del inmueble. En este acto, se registró una compraventa a favor de varias personas, entre  las  que  se  encuentran:  Alfaro  Velásquez  Berta  Luz,  Álzate  Gallego  Elisa, Astrillón  de  Restrepo  Oliva  de  Jesús,  Ceballos  Londoño  Elkin  de  Jesús,  Correa Giraldo  Rubén  Darío,  Echeverri  Vergara  Fernando  de  Jesús,  Giraldo  Castrillón Diana Catalina,  Gómez Gómez Gustavo León, Gómez Giraldo Fabiola, Grajales Restrepo  Isabel  Cristina,  Guzmán  Sánchez  Juan  Carlos,  Jaramillo  Bedoya  Olga Lucía, Jaramillo Vargas Beatriz Elena, Mejía Orozco Gabriel Jorge, Mesa Zapata Guillermo, Olano Ruiz Blanca Lucía, Restrepo Ruiz Gabriel Jaime, Ángel Ruiz Gloria María, Reyes Ocampo María Eugenia, Pérez López Oscar de Jesús y Restrepo López Luis Jairo, lo que les otorgó participación en las áreas comunes y privadas del bien.
+101. El  18 de  diciembre  de  2001,  el  Juzgado  1º  Civil  del  Circuito  de  Sincelejo, mediante Oficio 1607, ordenó la cancelación del embargo previamente ordenado y el 9 de abril de 2001, mediante escritura pública 568 de la Notaría 8ª del Círculo de Medellín, se llevó a cabo una compraventa sobre 1/24 parte en común y proindiviso del inmueble
+
+. En este acto, se registró una compraventa a favor de varias personas, entre  las  que  se  encuentran:  Alfaro  Velásquez  Berta  Luz,  Álzate  Gallego  Elisa, Astrillón  de  Restrepo  Oliva  de  Jesús,  Ceballos  Londoño  Elkin  de  Jesús,  Correa Giraldo  Rubén  Darío,  Echeverri  Vergara  Fernando  de  Jesús,  Giraldo  Castrillón Diana Catalina,  Gómez Gómez Gustavo León, Gómez Giraldo Fabiola, Grajales Restrepo  Isabel  Cristina,  Guzmán  Sánchez  Juan  Carlos,  Jaramillo  Bedoya  Olga Lucía, Jaramillo Vargas Beatriz Elena, Mejía Orozco Gabriel Jorge, Mesa Zapata Guillermo, Olano Ruiz Blanca Lucía, Restrepo Ruiz Gabriel Jaime, Ángel Ruiz Gloria María, Reyes Ocampo María Eugenia, Pérez López Oscar de Jesús y Restrepo López Luis Jairo, lo que les otorgó participación en las áreas comunes y privadas del bien.
 
 102. El  11 de  junio  de  2003,  mediante  escritura  pública  851  de  la  Notaría  8ª  de Medellín,  se  realizó  una  nueva  compraventa  de  una  parte  indivisa  (1/24)  del inmueble en común y proindiviso. Los adquirentes, Mario Jaramillo Lugo y Juan Carlos Guzmán Sánchez, compraron derechos sobre el inmueble.
 
@@ -798,7 +828,7 @@ El registrador REGISTRADOR PRINCIPAL (E) ENILDA ALVAREZ TIRADO
 
 108. Bien lo consideró el a quo cuando señaló que la falta de notificación tanto a la propiedad  horizontal  constituida  desde  noviembre  de  1999  como  a  los  nuevos copropietarios (adquirentes de las fracciones indivisas) representa una omisión que vulnera el derecho al debido proceso.
 
-109. La  recurrente  señala  que  no  se  vulneró  el  derecho  al  debido  proceso  en  el trámite administrativo porque no era necesario notificar a terceros o particulares afectados con la decisión administrativa, al respecto la Sala estima que contrario a lo  afirmado  por  ella,  los  artículos  y  28  del  CCA  son  claros  en  establecer  la obligación de la administración de notificar a los terceros determinados que puedan estar directamente interesados en la actuación administrativa.
+109. La  recurrente  señala  que  no  se  vulneró  el  derecho  al  debido  proceso  en  el trámite administrativo porque no era necesario notificar a terceros o particulares afectados con la decisión administrativa, al respecto la Sala estima que contrario a lo  afirmado  por  ella,  los  artículos  14 y  28  del  CCA  son  claros  en  establecer  la obligación de la administración de notificar a los terceros determinados que puedan estar directamente interesados en la actuación administrativa.
 
 110. Igualmente, la recurrente sostiene que la apertura de la investigación de carácter administrativo por construcción no autorizada en predios de la Nación se efectuó mediante auto de 10 de mayo del año 2000, fecha en la cual los predios ocupados de manera ilegal se registraban a nombre del FEPEP. Puntualmente, indicó que el señor Jorge Iván Clavijo Franco en su condición de representante legal del FEPEP conocía de la apertura de la investigación tal y como lo manifestó en versión libre rendida dentro del proceso.
 
@@ -814,13 +844,13 @@ El registrador REGISTRADOR PRINCIPAL (E) ENILDA ALVAREZ TIRADO
 
 115. Así pues, la administración contaba con herramientas legales para sanear dicha omisión, en cumplimiento del principio de eficacia, esto es, al estar habilitado para corregir el error procedimental en cualquier momento, y de esta forma asegurar que se respetaran los derechos de todos los terceros interesados en el procedimiento administrativo.
 
-116. Para  la  Sala  lo  anterior  resulta  suficiente  para  sostener  que  el  trámite administrativo  objeto  de  análisis  estuvo  viciado  por  las  irregularidades  en  la comunicación del inicio de la actuación a la propiedad horizontal y los copropietarios del condominio Palmacaoba, además no se demostró la imposibilidad de la parte demandada de realizar tal notificación acorde con lo señalado en los artículos,
+116. Para  la  Sala  lo  anterior  resulta  suficiente  para  sostener  que  el  trámite administrativo  objeto  de  análisis  estuvo  viciado  por  las  irregularidades  en  la comunicación del inicio de la actuación a la propiedad horizontal y los copropietarios del condominio Palmacaoba, además no se demostró la imposibilidad de la parte demandada de realizar tal notificación acorde con lo señalado en los artículos 14,
 
 15 y 28 del CCA, de manera que el argumento de apelación no está llamado a prosperar.
 
-## VI.2.2.3.  Inexistencia  de  irregularidades  en  los  fundamentos  técnicos  del concepto técnico de 22 de junio de 2006
+## VI.2.2.3.  Inexistencia  de  irregularidades  en  los  fundamentos  técnicos  del concepto técnico 10 de 22 de junio de 2006
 
-117. El recurrente manifestó que luego de realizar una inspección del lugar donde se adelantaba la investigación administrativa, esto es, en la zona Norte, sector (La Martha)  del  municipio  de  Coveñas,  y  luego  de  describir  las  construcciones levantadas  por  el  Fondo  de  Empleados  de  Empresas  Públicas  de  Medellín,  se elaboró debidamente el concepto técnico de 22 de junio de 2006, el cual concluyó que en el predio objeto de la actuación administrativa se presentan características
+117. El recurrente manifestó que luego de realizar una inspección del lugar donde se adelantaba la investigación administrativa, esto es, en la zona Norte, sector 6 (La Martha)  del  municipio  de  Coveñas,  y  luego  de  describir  las  construcciones levantadas  por  el  Fondo  de  Empleados  de  Empresas  Públicas  de  Medellín,  se elaboró debidamente el concepto técnico 10 de 22 de junio de 2006, el cual concluyó que en el predio objeto de la actuación administrativa se presentan características
 
 Demandada: Ministerio de Defensa Nacional - Dirección General Marítima - DIMAR de playa marítima, de acuerdo con los parámetros establecidos en el artículo 167 del Decreto Ley 2324 de 1984.
 
@@ -830,7 +860,9 @@ Demandada: Ministerio de Defensa Nacional - Dirección General Marítima - DIMAR
 
 120. A través del auto del 8 de octubre de 2003 se ordenó correr traslado del referido concepto  técnico,  razón  por  la  que  se  remitió  comunicación  de  la  misma  fecha dirigida al representante legal del FEPEP, quien presentó escrito de objeción por error grave de la siguiente forma :
 
-'[…] el mencionado concepto técnico se limita a hacer una descripción de la zona en la cual se encuentra ubicado el Condominio Palmacaoba, sin que su conclusión se sustente en razones técnicas ni jurídicas válidas . Constituye un hecho notorio que entre la playa del Golfo de Morrosquillo y la tierra  firme  existió  la  carretera  que  unía  a  Tolú  con  Coveñas  y  que  esa construcción fue objeto de la arremetida del mar hasta el punto de deteriorarse y llegar a ser inservible, lo que llevó a la construcción de la actual. Para contener los efectos de la erosión marina que con ímpetu penetraba apoderándose cada día más de la tierra firme, surgió la necesidad de construir los espolones tal como  está  hoy  en  día,  pero  para  todos  los  que  alguna  vez  tuvieron  la oportunidad  de  conocer  el  sector  donde  se  levanta  el  centro  recreacional "Palmacaoba", es innegable que la marea más alta nunca fue más allá de la franja de arena que se puede observar al frente hacia el mar del terreno de propiedad del Fondo de Empleados y que actualmente gracias a los espolones ni siquiera llega a los límites o linderos del lado del mar del lote donde fueron construidas las cabañas de Palmacaoba.
+'[…] el mencionado concepto técnico se limita a hacer una descripción de la zona en la cual se encuentra ubicado el Condominio Palmacaoba, sin que su conclusión se sustente en razones técnicas ni jurídicas válidas . Constituye un hecho notorio que entre la playa del Golfo de Morrosquillo y la tierra  firme  existió  la  carretera  que  unía  a  Tolú  con  Coveñas  y  que  esa construcción fue objeto de la arremetida del mar hasta el punto de deteriorarse y llegar a ser inservible, lo que llevó a la construcción de la actual
+
+. Para contener los efectos de la erosión marina que con ímpetu penetraba apoderándose cada día más de la tierra firme, surgió la necesidad de construir los espolones tal como  está  hoy  en  día,  pero  para  todos  los  que  alguna  vez  tuvieron  la oportunidad  de  conocer  el  sector  donde  se  levanta  el  centro  recreacional "Palmacaoba", es innegable que la marea más alta nunca fue más allá de la franja de arena que se puede observar al frente hacia el mar del terreno de propiedad del Fondo de Empleados y que actualmente gracias a los espolones ni siquiera llega a los límites o linderos del lado del mar del lote donde fueron construidas las cabañas de Palmacaoba.
 
 Esto significa que si el mar jamás llegó en la alta marea más allá de ese límite, mal puede decirse que la zona posterior sea un terreno de bajamar, pues la definición que de éstos trae la ley así lo enseña.
 
@@ -872,7 +904,7 @@ SUR. Descripción de las construcciones:
 
 este importante ecosistema.
 
-Area Total ocupada.800 metros cuadrados
+Area Total ocupada 10800 metros cuadrados
 
 Area Total construida 8145 metros cuadrados
 
@@ -884,7 +916,7 @@ Anexo: plano a mano alzada sin escala
 
 123. Cabe advertir que la oficina de litorales de la DIMAR mediante auto de 31 de mayo de 2006 anuló los informes técnicos 048 de 10 de junio de 2003 y 057 de 10 de octubre de 2005, ello  en atención  a  los  escritos  de  objeción  por  error  grave presentados por la parte demandante y al hecho de que no se había garantizado el debido proceso y el derecho de defensa del FEPEP .
 
-124. Ahora bien, con posterioridad, se elaboró el concepto técnico de 22 de junio de 2006  por el área de litorales de la DIMAR, el cual, de acuerdo con la Resolución
+124. Ahora bien, con posterioridad, se elaboró el concepto técnico 10 de 22 de junio de 2006  por el área de litorales de la DIMAR, el cual, de acuerdo con la Resolución
 
 19 Folios 135 y 136 C 1.
 
@@ -938,9 +970,9 @@ Demandada: Ministerio de Defensa Nacional - Dirección General Marítima - DIMAR
 
 057 de 2005 elaborado para resolver una objeción sobre el concepto técnico 048 de 2003, fue anulado dentro de la propia actuación administrativa.
 
-135. Por su parte, el concepto técnico de 2006, que fundamentó la Resolución 134  de  2006,  no  cumplió  con  los  requisitos  legales  de  claridad,  precisión  y fundamentación técnica necesarios para ser considerado una prueba válida, lo que afecta su valor probatorio.
+135. Por su parte, el concepto técnico 10 de 2006, que fundamentó la Resolución 134  de  2006,  no  cumplió  con  los  requisitos  legales  de  claridad,  precisión  y fundamentación técnica necesarios para ser considerado una prueba válida, lo que afecta su valor probatorio.
 
-136. Asimismo,  se  evidenció  que  no  se  garantizó  adecuadamente  el  derecho  de defensa y contradicción de la parte demandante, ya que no se demostró que el concepto técnico de 2006 se haya notificado, privando a la parte interesada de la oportunidad de controvertirlo, razón por la cual los argumentos del recurrente no están llamados a prosperar.
+136. Asimismo,  se  evidenció  que  no  se  garantizó  adecuadamente  el  derecho  de defensa y contradicción de la parte demandante, ya que no se demostró que el concepto técnico 10 de 2006 se haya notificado, privando a la parte interesada de la oportunidad de controvertirlo, razón por la cual los argumentos del recurrente no están llamados a prosperar.
 
 ## VI.2.2.4.  Improcedencia  de  la  orden  de  comunicar  la  decisión  a  la  Alcaldía Municipal de Santiago de Tolú
 

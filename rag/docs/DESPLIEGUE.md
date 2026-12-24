@@ -16,7 +16,7 @@ Para ejecutar el backend y el frontend directamente, seguir la
 
 Para consultar o evaluar desde la aplicación, pedir al responsable del
 entorno la URL y una cuenta habilitada. Confirmar que el backend de esa URL
-usa la colección `rag_playas_gold_a_b83389e19163` y el
+usa la colección `rag_playas_gold_a_f1f52a8d992d` y el
 [perfil de embeddings de Gold A](../../data/chroma-releases/README.md#perfil-y-lectura-vectorial).
 Iniciar sesión con el correo y la contraseña de esa cuenta. Hacer una consulta
 con evidencia conocida, como qué establece el artículo 166 del Decreto Ley 2324
@@ -59,7 +59,7 @@ En ECS, el Gold definitivo exige la procedencia habilitada. Terraform toma del
 manifiesto de la colección la huella del archivo y la fecha de corte
 `2026-12-21`. El backend recibe el archivo desde su propia imagen.
 El script de despliegue espera en el registro de la tarea activa
-`legal_resolution_snapshot_verified records=5890` antes de completar.
+`legal_resolution_snapshot_verified records=5449` antes de completar.
 Comprueba también `/api/ready` para confirmar la disponibilidad del servicio.
 
 En Docker Compose estándar, suministra la procedencia de solo lectura y las
@@ -105,7 +105,7 @@ Valores obligatorios a definir:
 # ── Servicios externos autorizados, accesibles desde el backend ──────────────
 CHROMA_HOST=<IP-privada-o-destino-local-autorizado-ChromaDB>
 CHROMA_PORT=8000
-CHROMA_COLLECTION=rag_playas_gold_a_b83389e19163
+CHROMA_COLLECTION=rag_playas_gold_a_f1f52a8d992d
 RAG_VIGENCIA_FECHA_CORTE=2026-12-21
 
 OLLAMA_BASE_URL=http://<IP-privada-o-destino-local-autorizado-Ollama>:11434
@@ -152,7 +152,7 @@ se conservan al actualizar.
 Para un entorno ya preparado, usar la
 [verificación de Gold A en modo de lectura](../../data/chroma-releases/README.md#verificar-una-colección-existente)
 con los mismos endpoints configurados en el backend. Esperar
-`REUSED_VERIFIED`, 5.890 registros y `Chroma_writes: 0`.
+`REUSED_VERIFIED`, 5.449 registros y `Chroma_writes: 0`.
 Si falta la colección, el responsable puede
 [restaurar el paquete](../../data/chroma-releases/README.md#restaurador-del-despliegue).
 
@@ -218,20 +218,33 @@ del servicio con el candidato antes de considerar terminada la activación.
 
 ### Vuelta en AWS
 
-1. Revierte el commit señalado por la etiqueta `gold-a-b83389e19163` en
-   `corpus`. Conserva en la rama el paquete de la r5 y publica la revisión de vuelta.
-   Verifica que incluye la selección, el restaurador y el manifiesto de la
-   colección `rag_playas_gold_a_86418c3fce3d`.
-2. Con ese commit publicado, verifica o restaura primero la colección de la r5
-   con `vector-infraestructura/scripts/deploy.sh`.
+El punto de vuelta del Gold final de 5.449 registros es el Gold publicado
+`gold-a-b83389e19163` (commit `4e2c92f`).
+
+1. En `corpus`, revierte el commit de publicación del Gold de 5.449 registros
+   identificado por la etiqueta final que figure en el recibo de publicación.
+   Comprueba que la revisión de vuelta selecciona el paquete
+   `gold-a-b83389e19163`, su restaurador y su manifiesto para la colección
+   `rag_playas_gold_a_b83389e19163`.
+2. Con la revisión de vuelta publicada, si los servidores de Chroma y Ollama
+   existen, ejecuta `vector-infraestructura/scripts/deploy.sh --reuse-existing`
+   para verificar o restaurar la colección con sus discos existentes.
+   Si la cuenta parte de cero, usa esa misma revisión anterior y ejecuta
+   `vector-infraestructura/scripts/deploy.sh` para crear los servidores y
+   restaurar su paquete de Gold. `--reuse-existing` requiere servidores ya creados.
 3. A continuación, ejecuta `rag/infrastructure/scripts/deploy.sh`.
-   Comprueba la misma fecha de corte (2026-12-21), la propia huella de procedencia
-   de la r5, el arranque con 5.878 registros y la paridad de sus 96 listas.
+   Comprueba el corte `2026-12-21`, la procedencia del paquete seleccionado,
+   el arranque con 5.890 registros y la paridad con las 96 listas del Gold
+   `b83389e19163`. La captura archivada es `CAPTURA-CANDIDATO.json` del recibo
+   de restauración del Gold publicado, con SHA-256
+   `b5a1b9a8b84d2c0366686992bfeb13630d6043de1609edfd3f2ad3da876a30b1`.
 
 ### Vuelta en el lab
 
 La r5 es el punto de vuelta del Gold definitivo y usa el mismo corte.
-Restaura sus contenedores, su colección y su procedencia. Si el lab se reinició,
+Restaura sus contenedores, su colección y su procedencia. En un lab nuevo,
+restaura primero la colección anterior desde su paquete de Gold y verifica
+su procedencia antes de arrancar el backend. Si el lab se reinició,
 revisa los montajes temporales con la [guía de arranque del lab](ARRANQUE_GOLD_COMBINADO_LAB.md).
 Verifica los 5.878 registros y las listas archivadas de r5.
 

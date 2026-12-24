@@ -88,11 +88,28 @@ def test_referencia_desconocida_falla_explicitamente() -> None:
 
 def test_todo_titulo_mapeado_existe_en_la_capa_gold() -> None:
     titulos_gold = set()
+    titulos_por_id = {}
     for path in _GOLD_DIR.glob("*/*.jsonl"):
         with path.open(encoding="utf-8") as f:
-            titulos_gold.add(json.loads(f.readline())["metadata"]["title"])
+            for line in f:
+                meta = json.loads(line)["metadata"]
+                titulos_gold.add(meta["title"])
+                titulos_por_id[meta["chunk_id"]] = meta["title"]
+
+    equivalents_path = _GOLD_DIR.parents[1] / "gold-equivalencias-carrero.json"
+    aliases = {}
+    if equivalents_path.is_file():
+        equivalences = json.loads(equivalents_path.read_text(encoding="utf-8"))
+        for former, current in equivalences["id_anterior_a_id_vigente"].items():
+            prefix, separator, _ = former.rpartition("_s")
+            assert separator and current in titulos_por_id
+            aliases.setdefault(prefix, set()).add(titulos_por_id[current])
     for titulo in DOC_REFERENCE_TO_CORPUS_TITLE.values():
-        assert any(same_title(titulo, gold) for gold in titulos_gold), titulo
+        if any(same_title(titulo, gold) for gold in titulos_gold):
+            continue
+        equivalents = {gold for prefix, titles in aliases.items()
+                       if same_title(titulo, prefix) for gold in titles}
+        assert len(equivalents) == 1 and equivalents <= titulos_gold, titulo
 
 
 def test_compara_titulos_sin_importar_la_forma_unicode() -> None:

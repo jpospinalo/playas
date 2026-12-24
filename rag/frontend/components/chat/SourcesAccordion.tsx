@@ -2,7 +2,7 @@
 
 import { useId, useState } from "react";
 import type { DocType, SourceGroup, SourceMetadata } from "@/lib/types";
-import { normativeAttribution } from "@/lib/sourceAttribution";
+import { normativeAttribution, vigenciaAttribution } from "@/lib/sourceAttribution";
 
 interface SourcesAccordionProps {
   sources: SourceGroup[];
@@ -206,7 +206,7 @@ function SourceGroups({ sources }: { sources: SourceGroup[] }) {
               {group.fragments.map((frag) => {
                 const fragmentMeta = isNorma
                   ? normativeAttribution(frag.metadata, group.metadata)
-                  : [];
+                  : vigenciaAttribution(frag.metadata);
                 const section =
                   metaString(frag.metadata, "section_name") ||
                   metaString(frag.metadata, "section_heading");

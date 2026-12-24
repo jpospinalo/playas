@@ -2,8 +2,8 @@
 
 Los paquetes contienen documentos, metadata adaptada y vectores de respaldo.
 En `corpus`, los scripts de despliegue y el restaurador seleccionan el Gold definitivo,
-`gold-a-b83389e19163`, en la colección
-`rag_playas_gold_a_b83389e19163`. El despliegue vectorial crea la colección
+`gold-a-f1f52a8d992d`, en la colección
+`rag_playas_gold_a_f1f52a8d992d`. El despliegue vectorial crea la colección
 junto a la anterior. El despliegue de ECS verifica la colección y la
 procedencia de la tarea activa.
 
@@ -11,6 +11,8 @@ procedencia de la tarea activa.
 
 | Entrega | Función |
 | --- | --- |
+| [`gold-a-f1f52a8d992d`](gold-a-f1f52a8d992d/README.md) | Gold seleccionado con 5.449 registros, corte 2026-12-21. |
+| [gold-a-67631958c4be](gold-a-67631958c4be/README.md) | Gold anterior de 5.449 registros, punto de vuelta del laboratorio. |
 | [gold-a-b83389e19163](gold-a-b83389e19163/README.md) | Gold definitivo en `corpus` con 5.890 registros y corte 2026-12-21. |
 | [gold-a-86418c3fce3d](gold-a-86418c3fce3d/README.md) | Punto de vuelta r5 con 5.878 registros y el mismo corte. |
 | [gold-a-c0f00d37730b](gold-a-c0f00d37730b/README.md) | Respaldo documental actualizado con 5.862 registros, 5.860 vectores heredados de cc7 y dos P2, y dos resúmenes corregidos. Restauración aislada verificada. Sigue sin activar. |
@@ -163,6 +165,8 @@ detalla las variables y la consulta de comprobación.
 | Runtime Chroma verificado | `chromadb/chroma:1.3.5`, Linux/AMD64 |
 | ID de imagen verificado | `sha256:111a6bd768be19721f5b4e88567d0e1d1f5c2ab5161129e711c0a431e667b128` |
 | Índice HNSW | cosine, `ef_construction=100`, `ef_search=100`, `max_neighbors=16`, `resize_factor=1.2`, `sync_threshold=1000` |
+
+El lote final usa `ef_search=800` con los mismos lotes de 200 y demás parámetros del índice. La tabla conserva el perfil con que se acreditó el respaldo publicado.
 
 El ID observado de imagen identifica el runtime acreditado; no es una instrucción de descarga. La receta y los hashes completos están en el manifiesto. Una etiqueta `latest` o una dimensión coincidente no prueban compatibilidad: las consultas sobre esta colección deben usar embeddings compatibles con ese perfil.
 

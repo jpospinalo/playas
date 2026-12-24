@@ -53,7 +53,6 @@ from .vigencia import (
     CONTROL,
     TemporalScope,
     parse_cutoff,
-    scope_for_question,
     validate_temporal_metadata,
 )
 
@@ -302,13 +301,13 @@ def bm25_documents() -> list[Document]:
     return _bm25_base.docs if _bm25_base is not None else []
 
 
-def vigencia_scope(question: str) -> tuple[TemporalScope | None, tuple[Document, ...]]:
+def vigencia_scope() -> tuple[TemporalScope | None, tuple[Document, ...]]:
     if VIGENCIA_FECHA_CORTE is None:
         return None, ()
     docs = tuple(doc for doc in bm25_documents() if doc.metadata.get(CONTROL) is True)
     if not docs:
         return None, ()
-    return scope_for_question(question, parse_cutoff(VIGENCIA_FECHA_CORTE), docs), docs
+    return TemporalScope(parse_cutoff(VIGENCIA_FECHA_CORTE)), docs
 
 
 def init_retrievers() -> None:

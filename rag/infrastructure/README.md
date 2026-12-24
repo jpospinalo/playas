@@ -41,7 +41,7 @@ El [README de infraestructura vectorial](../../vector-infraestructura/README.md#
 describe cómo cargar las credenciales y preparar el par de claves.
 
 `scripts/deploy.sh` verifica Gold A y el modelo antes de aplicar
-Terraform y selecciona `rag_playas_gold_a_b83389e19163`, incluso si el archivo
+Terraform y selecciona `rag_playas_gold_a_f1f52a8d992d`, incluso si el archivo
 de variables conserva otro nombre. Debe haberse completado el paso vectorial;
 ECS solo verifica y no restaura datos. Antes de contactar esos endpoints,
 valida contexto, región, VPC, grupo de acceso y coincidencia con las IP
@@ -313,7 +313,7 @@ y [verificar Gold A](../../data/chroma-releases/README.md#verificar-una-colecci�
 Crear `rag/infrastructure/terraform.tfvars` desde el ejemplo si falta y
 completar las variables con los valores del entorno. Para Gold A, usar
 `chroma_host` y `chroma_port` del servidor verificado, fijar
-`chroma_collection = "rag_playas_gold_a_b83389e19163"` y configurar
+`chroma_collection = "rag_playas_gold_a_f1f52a8d992d"` y configurar
 `ollama_base_url` y `ollama_embedding_model = "embeddinggemma:latest"`.
 Usar los outputs privados del estado vectorial y su
 `backend_vector_client_sg_id`, en la misma VPC. El grupo se añade solo a

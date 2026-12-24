@@ -280,14 +280,14 @@ async def enrich_query_node(
 ) -> dict:
     _emit_status("enriching", "Analizando el alcance y contexto de tu pregunta…")
     requested_doc_types = state.get("doc_types")
-    vigencia, managed_docs = vigencia_scope(_temporal_question(state))
+    vigencia, managed_docs = vigencia_scope()
     if vigencia is not None:
-        temporal_answer = vigencia.clarification or current_evidence_gap(
+        temporal_answer = current_evidence_gap(
             _temporal_question(state), vigencia, managed_docs
         )
         if temporal_answer is not None:
             return {
-                "query_route": "needs_clarification" if vigencia.clarification else "in_scope",
+                "query_route": "in_scope",
                 "sources": [],
                 "documentary_answer": temporal_answer,
                 "clarification_reason": None,
@@ -453,9 +453,7 @@ async def respond_without_retrieval_node(
     state: AgentState, *, resolution_index: ResolutionIndex | None = None
 ) -> dict:
     route = state.get("query_route")
-    vigencia, _ = vigencia_scope(_temporal_question(state))
-    if vigencia is not None and vigencia.clarification:
-        return {"messages": [AIMessage(content=vigencia.clarification)], "sources": []}
+    vigencia, _ = vigencia_scope()
     if route == "needs_clarification" and state.get("clarify_providencia"):
         return {"messages": [AIMessage(content=_PROVIDENCIA_CLARIFICATION_RESPONSE)], "sources": []}
     if route == "needs_clarification" and state.get("clarification_reason") == "start_date":
@@ -523,9 +521,9 @@ async def retrieve_forced_node(
     chroma_query: ChromaQuery | None = None,
     query_embedder: QueryEmbedder | None = None,
 ) -> dict:
-    vigencia, managed_docs = vigencia_scope(_temporal_question(state))
+    vigencia, managed_docs = vigencia_scope()
     if vigencia is not None:
-        temporal_answer = vigencia.clarification or current_evidence_gap(
+        temporal_answer = current_evidence_gap(
             _temporal_question(state), vigencia, managed_docs
         )
         if temporal_answer is not None:
@@ -668,7 +666,7 @@ async def generate_node(state: AgentState) -> dict:
         llm = get_generation_llm()
         chain = llm | StrOutputParser()
         question = _compose_generation_question(state)
-        vigencia, _ = vigencia_scope(_temporal_question(state))
+        vigencia, _ = vigencia_scope()
         if vigencia is not None:
             if not all(vigencia.permits(doc) for doc in docs):
                 return {"messages": [AIMessage(content=_NO_EVIDENCE_RESPONSE)], "sources": []}
