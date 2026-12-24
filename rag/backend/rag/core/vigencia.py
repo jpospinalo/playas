@@ -40,9 +40,9 @@ _DATE = re.compile(
 )
 # Años que identifican un radicado, una norma, un documento o una enmienda, no la fecha consultada.
 _IDENTIFIER = re.compile(
-    rf"\b(?:\d{{5}}-?\d\d-?\d\d-?\d{{3}}-?{_YEAR}-?\d{{5}}(?:-?\d\d)?|{_YEAR}-\d{{4,6}}(?:-\d\d)?)\b"
+    rf"\b(?:\d{{5}}-?\d\d-?\d\d-?\d{{3}}-?{_YEAR}-?\d{{5}}(?:-?\d\d)?|{_YEAR}-(?!{_YEAR}\b)\d{{4,6}}(?:-\d\d)?)\b"
     r"|\b(?:ley|decreto|resolucion|circular|acuerdo|concepto|sentencia|auto|fallo|providencia"
-    r"|constitucion|codigo(?: \w+){0,2}?|cpaca|conpes|pot|remac|reforma|modificacion)"
+    r"|constitucion|codigo(?: \w+){0,2}?|ntc|iso|cpaca|conpes|pot|remac|reforma|modificacion)"
     # Calificativos («único», «externa», «MD-DIMAR») solo si les sigue el número.
     r"(?:(?: [a-z][a-z-]*){0,3}? (?:[a-z]{1,3}-)?\d[\d.]*)?"
     rf"(?:,? (?:de|del) (?:ano )?|/){_DATE_PATTERN}"
@@ -60,6 +60,13 @@ _ARTICLE = re.compile(
     r"(\d+(?:\.\d+)*(?:\s*(?:,|y|e|o)\s*(?!(?:19|20)\d\d\b)\d+(?:\.\d+)*)*)(?!\d|\.\d)"
     r"|\b(5\.\d+(?:\.\d+){2,})\b"
 )
+# Formas de escribir el mismo dato que se unifican antes de interpretar la pregunta.
+_ACT_SHORT = re.compile(r"\bres\.? ?(?=(?:dimar )?(?:n[o°º]?\.? ?)?\d)")
+_ACT_NUMBER = re.compile(
+    r"\b((?:resolucion|decreto|ley|circular)(?: ley| dimar)?) (?:numero|nro\.?|n[o°º]?\.?) ?(?=\d)"
+)
+_YEAR_RANGE = re.compile(rf"(?<![\w./-])({_YEAR}) ?[-–] ?({_YEAR})(?![\w/-])")
+_CASE_LAW = re.compile(r"\b(?:sentencias?|jurisprudencia|fallos?|providencias?)\b")
 _ORIGINAL_TEXT = re.compile(r"\b(?:texto|redaccion|version) original\b")
 _VERSION = r"\b(?:texto|redaccion|version) (?:original|anterior)\b"
 # «Original» o «anterior» solo piden historia si se refieren a una norma, no a un documento.
@@ -85,7 +92,8 @@ _FOLLOWUP_DATE = re.compile(
 # Verbos con los que se pregunta por una regla pasada; «quería», «podía» o «estaba» son cortesía.
 _PAST_VERB = re.compile(
     r"\b(?:(?:exigi|regi|deci|prevei|estableci|disponi|expedi|pedi|requeri|existi|correspondi"
-    r"|permiti|prohibi|describi|debi|resolvi|concedi)an?"
+    r"|permiti|prohibi|describi|debi|resolvi|concedi|conteni|poni|inclui|defini)an?"
+    r"|tenian?(?! (?:una? )?(?:duda|pregunta|consulta|inquietud))"
     r"|(?!(?:acab|grab|trab|alab|recab|estab|dese|necesit|busc|pens|and)an?\b)\w+aban?"
     r"|habia(?! \w+[ai]do\b)|era(?! (?:para|por) )|eran|rigio|exigio"
     r"|(?:me|se|nos) (?:aplico|evaluo)|se (?:tramito|decidio|resolvio))\b"
@@ -96,7 +104,6 @@ _RELATIVE = re.compile(
     r"|hace (?:\d+|un|una|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|varios|muchos|unos)"
     r" (?:anos?|meses)|dos mil \w+|los (?:anos )?(?:ochenta|noventa)|los anos \d0|pandemia)\b"
     r"|\b\d{1,2}[/-]\d{1,2}[/-]\d\d\b"
-    rf"|\b{_YEAR} ?- ?{_YEAR}\b"
 )
 _OLD_RULE = re.compile(
     r"\b(?:originalmente|anteriormente|antiguamente"
@@ -119,7 +126,17 @@ _FACT = re.compile(
     r"|(?:tiene|tengo|tenemos|existe|funciona|opera|ocup[oa]|ocupamos|viv[eo]|vivimos)\b[^,;?]{0,40}?\bdesde"
     r"|desde antes|mi [\w ]{0,30}?(?:es|data) de|que (?:inicia|inicie|empieza|vence|termina)"
     r"|(?:concesion|permiso|licencia|solicitud|multa|sancion|plano|censo) (?:de|del) (?=19|20)"
-    r"|(?:obtenid|otorgad|concedid|construid|radicad|presentad)[oa]s?)\b"
+    r"|(?:obtenid|otorgad|concedid|construid|radicad|presentad)[oa]s?"
+    # Lo hecho en una fecha es un antecedente; lo exigido o permitido en ella, no.
+    r"|(?:hech|(?!(?:permit|exig|prohib|requer|establec|ped|aplic)id)(?!aplicad)\w+[ai]d)[oa]s?"
+    r" (?:antes de|despues de|desde|hasta|en) (?:el ano )?(?=(?:19|20)\d\d)"
+    r"|(?:19|20)\d\d (?:[oy] )?(?:anterior|posterior)(?:es)?)\b"
+)
+# En presente, «embarcaciones de 1984» describe la cosa; «la norma de 1984» pide una versión.
+_OF_A_THING = re.compile(
+    r"\b(?!(?:antes|despues|partir|fecha|ano|mes|dia|periodo|vigencia|normas?|normativa|reglas?"
+    r"|regimen|version(?:es)?|texto|redaccion|requisitos?|disposicion(?:es)?|articulos?|x)\b)"
+    r"[a-z]+ (?:de|del) (?:ano )?$"
 )
 _CLAUSE_END = re.compile(r"[,;:?¿!]|\.(?!\d)")
 _SENTENCE_END = re.compile(r"(?<!\bart)(?<!\barts)(?<!\bno)[.;!?]\s+")
@@ -134,8 +151,15 @@ _DATE_REPLY = re.compile(
     rf"|antepasado|anos?|mes(?:es)?|fecha|epoca|entonces|pandemia|principios|mediados|finales"
     rf"|antes|resolucion|decreto|ley|{_MONTH_PATTERN})\b"
 )
+# Quien pide otra cosa no está contestando la aclaración.
+_NEW_TOPIC = re.compile(
+    r"\b(?:olvid\w+|expli(?:ca|que)\w*|resum\w+|compar[ae]\w*|busc[ao]\w*|muestr\w+|hablame"
+    r"|cuentame|dime|dame|otra (?:cosa|pregunta|duda)|cambiando de tema)\b"
+)
 # Un seguimiento sin verbo («¿y el artículo 5.3.1.11?») continúa la consulta anterior.
-_ELLIPSIS = re.compile(r"^[¿? ]*y (?:el|la|los|las|para|en|su|sus)\b(?:\s+\S+){0,3}[\s?]*$")
+_ELLIPSIS = re.compile(
+    r"^[¿? ]*y (?:el|la|los|las|para|en|su|sus)\b(?:\s+\S+){0,3}[\s?]*$|^[¿? ]*y si\b"
+)
 # Un seguimiento que habla del presente o del futuro no hereda la fecha anterior.
 _NOW = re.compile(
     r"\b(?:hoy|ahora|actual|actuales|actualmente|actualidad|vigentes?|este ano|todavia|manana)\b"
@@ -189,9 +213,11 @@ def validate_temporal_metadata(docs: Iterable[Document], cutoff: int | None) -> 
 
 
 def _normalize(value: str) -> str:
-    return "".join(
+    text = "".join(
         c for c in unicodedata.normalize("NFD", value.lower()) if not unicodedata.combining(c)
     )
+    text = _ACT_NUMBER.sub(r"\1 ", _ACT_SHORT.sub("resolucion ", text))
+    return _YEAR_RANGE.sub(r"\1 y \2", text)
 
 
 @dataclass(frozen=True)
@@ -298,6 +324,9 @@ def _asked(request: str) -> str:
 
 def _consulted_dates(narrative: str, request: str, past: bool) -> list[re.Match[str]]:
     """Fechas por las que se pregunta; las que solo cuentan un hecho quedan fuera."""
+    if not past and _CASE_LAW.search(_asked(request)):
+        # «Sentencias de 2019» filtra providencias; no pide la norma de ese año.
+        return []
     found = list(_DATE.finditer(request))
     context = request[: max(request.find("¿"), 0)]
     frame = bool(_FRAME.fullmatch(_DATE.sub("", context)))
@@ -305,7 +334,13 @@ def _consulted_dates(narrative: str, request: str, past: bool) -> list[re.Match[
         inside = [m for m in found if m.start() >= len(context)]
         # «Presenté en 2022. ¿Qué exigía entonces?» toma la fecha del relato.
         return inside or found or list(_DATE.finditer(narrative))
-    return [m for m in found if not _is_fact(request, m) and (frame or m.start() >= len(context))]
+    return [
+        m
+        for m in found
+        if not _is_fact(request, m)
+        and not _OF_A_THING.search(request[: m.start()])
+        and (frame or m.start() >= len(context))
+    ]
 
 
 def _day_number(value: date) -> int:
@@ -417,10 +452,13 @@ def scope_for_question(
     notice = None
     if _PAST_VERB.search(masked) or relative or bare:
         notice = UNDATED_PAST
-    elif _DATE.search(masked):
+    elif not _CASE_LAW.search(asked) and any(
+        (period := _date_bounds(m)) is None or _day_number(period[0]) <= cutoff
+        for m in _DATE.finditer(masked)
+    ):
         # Una fecha que no fijó el período nunca se descarta sin decirlo.
         notice = FACT_DATE
-    return TemporalScope(cutoff, cutoff, cutoff, articles=tuple(sorted(articles)), notice=notice)
+    return TemporalScope(cutoff, cutoff, cutoff, notice=notice)
 
 
 def question_with_temporal_reference(
@@ -433,6 +471,9 @@ def question_with_temporal_reference(
     if previous_answer in _CLARIFICATIONS:
         # «Cuando empezó la pandemia» responde a la aclaración; no es una pregunta nueva.
         asks = "?" in current or (_ASKS.search(current) and not current.startswith("cuando "))
+        asks = asks or (
+            _NEW_TOPIC.search(current) and not _DATE.search(_IDENTIFIER.sub(" x ", current))
+        )
         if not asks and _DATE_REPLY.search(current):
             act = re.search(r"\b(?:resolucion|decreto|ley)\b", current)
             lead = "antes de " if act and "antes" in previous and "antes" not in current else ""
@@ -460,7 +501,9 @@ def question_with_temporal_reference(
     return f"{reference}, {question}{suffix}"
 
 
-def temporal_instruction(scope: TemporalScope, *, verified: bool = True) -> str:
+def temporal_instruction(
+    scope: TemporalScope, *, verified: bool = True, partial: bool = False
+) -> str:
     if not scope.original and scope.start == scope.end == scope.cutoff:
         return (
             "\nLa pregunta se responde con las normas actuales. El sistema ya retiró los "
@@ -490,7 +533,10 @@ def temporal_instruction(scope: TemporalScope, *, verified: bool = True) -> str:
             else ""
         )
         + (
-            ""
+            " Parte de las normas recuperadas no tiene vigencia verificada para ese período: "
+            "adviértelo si te apoyas en ellas."
+            if verified and partial
+            else ""
             if verified
             else " El material recuperado no tiene vigencia verificada para ese período: "
             "adviértelo y no presentes su contenido como la regla que regía entonces."

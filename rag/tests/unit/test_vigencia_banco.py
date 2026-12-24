@@ -140,3 +140,16 @@ def test_unused_date_is_never_dropped_in_silence(question):
     scope = scope_for_question(question, CUTOFF, MANAGED)
     assert scope.start == scope.end == CUTOFF
     assert scope.notice == vigencia.FACT_DATE
+
+
+@pytest.mark.parametrize(
+    "question", ["¿Qué exige un proyecto en 2027?", "Busco sentencias de 2015"]
+)
+def test_future_or_case_law_year_offers_no_past_rule(question):
+    assert scope_for_question(question, CUTOFF, MANAGED).notice is None
+
+
+def test_mixed_evidence_warns_about_unverified_rules():
+    scope = scope_for_question("¿Qué regía en 2022 para marinas?", CUTOFF, MANAGED)
+    assert "Parte de las normas" in vigencia.temporal_instruction(scope, partial=True)
+    assert "Parte de las normas" not in vigencia.temporal_instruction(scope)
