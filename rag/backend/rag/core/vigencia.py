@@ -122,6 +122,10 @@ _ASKS = re.compile(
     r"|cuantos|donde|puedo|podemos|debo|debemos|necesito|necesitamos|hay|se puede|se debe|dime"
     r"|muestrame|indica|explica|quiero saber|quisiera saber)\b"
 )
+# Respuestas a una aclaración que todavía no permiten fijar la fecha.
+_VAGUE_REPLY = re.compile(
+    rf"\b(?:no (?:se|recuerdo|tengo|estoy segur[oa])|ayer|pasad[oa]|{_MONTH_PATTERN})\b"
+)
 _CURRENT = re.compile(r"\b(?:hoy|ahora|actualmente|regla actual|vigente hoy)\b")
 
 ASK_PROCEDURE_DATE = (
@@ -130,6 +134,7 @@ ASK_PROCEDURE_DATE = (
 ASK_CHANGE = "¿Puedes indicar la fecha o el acto que modificó la disposición?"
 ASK_EXACT_DATE = "¿Cuál es la fecha exacta que quieres consultar?"
 ASK_PAST_DATE = "¿Para qué fecha quieres consultar la norma? No pude determinarla con la pregunta."
+_CLARIFICATIONS = (ASK_PROCEDURE_DATE, ASK_CHANGE, ASK_EXACT_DATE, ASK_PAST_DATE)
 
 UNDATED_PAST = (
     "La pregunta habla del pasado pero no permite determinar una fecha. Dilo expresamente, "
@@ -377,15 +382,36 @@ def scope_for_question(
     return TemporalScope(cutoff, cutoff, cutoff, articles=tuple(sorted(articles)), notice=notice)
 
 
-def question_with_temporal_reference(question: str, previous_question: str) -> str:
-    """Solo hereda el artículo en un seguimiento que aporta una fecha."""
-    current = _normalize(question)
-    if not _FOLLOWUP_DATE.search(current) or not _DATE.search(current) or _articles(current):
+def question_with_temporal_reference(
+    question: str, previous_question: str, previous_answer: str | None = None
+) -> str:
+    """Completa un turno corto con el artículo o la fecha del turno anterior."""
+    current, previous = _normalize(question), _normalize(previous_question)
+    articles = sorted(_articles(previous)) if not _articles(current) else []
+    suffix = f" (artículo {articles[0]})" if len(articles) == 1 else ""
+    if previous_answer in _CLARIFICATIONS and not _ASKS.search(current):
+        act = re.search(r"\b(?:resolucion|decreto|ley)\b", current)
+        if act or any(p.search(current) for p in (_DATE, _RELATIVE, _BEFORE_REFORM, _VAGUE_REPLY)):
+            lead = "antes de " if act and "antes" in previous and "antes" not in current else ""
+            return f"{lead}{question} — ¿qué aplicaba entonces?{suffix}"
+    if _DATE.search(current):
+        return f"{question}{suffix}" if _FOLLOWUP_DATE.search(current) else question
+    if _CURRENT.search(current) or not (
+        re.match(r"[¿? ]*y\b", current) or _PAST_VERB.search(current)
+    ):
         return question
-    articles = _articles(_normalize(previous_question))
-    if len(articles) != 1:
-        return question
-    return f"{question} (artículo {next(iter(articles))})"
+    if change := _BEFORE_CHANGE.search(previous):
+        reference = change.group(0)
+    else:
+        _, request = _split_request(_IDENTIFIER.sub(" x ", previous))
+        past = bool(_PAST_VERB.search(request))
+        dates = [m for m in _DATE.finditer(request) if past or not _is_fact(request, m)]
+        if not dates:
+            return question
+        opening = re.search(r"\b(?:antes (?:de|del)|desde(?: el)?) $", request[: dates[0].start()])
+        reference = opening.group(0) if opening else "en "
+        reference += " y ".join(m.group(0) for m in dates)
+    return f"{reference}, {question}{suffix}"
 
 
 def temporal_instruction(scope: TemporalScope) -> str:

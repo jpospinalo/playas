@@ -259,16 +259,21 @@ def _is_first_question(state: AgentState) -> bool:
 
 
 def _temporal_question(state: AgentState) -> str:
+    """Recorre el historial para que los seguimientos encadenados conserven su fecha."""
     current = state["question"]
-    messages = state.get("messages", [])
-    for message in reversed(messages):
-        if (
-            isinstance(message, HumanMessage)
-            and isinstance(message.content, str)
-            and message.content != current
-        ):
-            return question_with_temporal_reference(current, message.content)
-    return current
+    history = list(state.get("messages", []))
+    if history and isinstance(history[-1], HumanMessage) and history[-1].content == current:
+        history.pop()
+    previous, answer = "", None
+    for message in history:
+        if not isinstance(message.content, str):
+            continue
+        if isinstance(message, HumanMessage):
+            previous = question_with_temporal_reference(message.content, previous, answer)
+            answer = None
+        elif isinstance(message, AIMessage):
+            answer = message.content
+    return question_with_temporal_reference(current, previous, answer)
 
 
 async def enrich_query_node(
