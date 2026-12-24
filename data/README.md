@@ -137,7 +137,7 @@ Los dumps PostgreSQL de `backups/` son locales y no se versionan.
 La [referencia de versiones y recuperación](chroma-releases/README.md) distingue
 el respaldo documental `gold-a-c0f00d37730b`, correspondiente al Gold local,
 del paquete histórico `gold-a-cc7bf44b54a9`. En `corpus`, los scripts seleccionan
-`gold-a-f1f52a8d992d`, con 5.449 registros. La r5 (`gold-a-86418c3fce3d`) es el punto de vuelta. Se conservan las versiones históricas.
+`gold-a-f1f52a8d992d`, con 5.449 registros. En `corpus` y AWS se vuelve a `gold-a-b83389e19163`. En el laboratorio se vuelve a `gold-a-67631958c4be` y la r5 (`gold-a-86418c3fce3d`) queda como respaldo. Se conservan las versiones históricas.
 
 El respaldo documental histórico corrige dos resúmenes de Carrero y sus vectores asociados;
 conserva los 5.862 IDs y los cuerpos. Contiene 5.860 vectores heredados y dos

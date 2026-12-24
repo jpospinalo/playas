@@ -55,7 +55,10 @@ MANAGED = [TRANSITION, WIND, OLD_171, NEW_66]
         ("¿Qué regla de transición aplica hoy al trámite del artículo 5.3.2.16?", True),
         ("¿Qué decía el artículo 5.3.2.16 del REMAC 5 en 2022?", True),
         ("¿Qué procedimiento rige hoy para energía eólica costa afuera?", True),
-        ("¿Qué procedimiento describía el Título 10 en 2021 para energía eólica costa afuera?", True),
+        (
+            "¿Qué procedimiento describía el Título 10 en 2021 para energía eólica costa afuera?",
+            True,
+        ),
         ("¿Cuál es la regla actual de publicidad del artículo 171?", False),
         ("¿Qué preveía el texto original del artículo 171 antes de la reforma de 2019?", False),
     ],

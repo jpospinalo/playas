@@ -263,14 +263,17 @@ class GoldReleaseContracts(unittest.TestCase):
                 self.m.load_package(invalid)
 
     def test_final_index_search_depth(self):
-        self.assertEqual(self.m.HNSW, {
-            "space": "cosine",
-            "ef_construction": 100,
-            "ef_search": 800,
-            "max_neighbors": 16,
-            "resize_factor": 1.2,
-            "sync_threshold": 1000,
-        })
+        self.assertEqual(
+            self.m.HNSW,
+            {
+                "space": "cosine",
+                "ef_construction": 100,
+                "ef_search": 800,
+                "max_neighbors": 16,
+                "resize_factor": 1.2,
+                "sync_threshold": 1000,
+            },
+        )
         self.assertEqual(self.production_batch_size, 200)
 
     def test_new_collection_exact_batches_and_durable_intents(self):

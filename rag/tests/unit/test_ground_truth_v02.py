@@ -107,8 +107,12 @@ def test_todo_titulo_mapeado_existe_en_la_capa_gold() -> None:
     for titulo in DOC_REFERENCE_TO_CORPUS_TITLE.values():
         if any(same_title(titulo, gold) for gold in titulos_gold):
             continue
-        equivalents = {gold for prefix, titles in aliases.items()
-                       if same_title(titulo, prefix) for gold in titles}
+        equivalents = {
+            gold
+            for prefix, titles in aliases.items()
+            if same_title(titulo, prefix)
+            for gold in titles
+        }
         assert len(equivalents) == 1 and equivalents <= titulos_gold, titulo
 
 

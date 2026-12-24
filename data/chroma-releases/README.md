@@ -13,7 +13,7 @@ procedencia de la tarea activa.
 | --- | --- |
 | [`gold-a-f1f52a8d992d`](gold-a-f1f52a8d992d/README.md) | Gold seleccionado con 5.449 registros, corte 2026-12-21. |
 | [gold-a-67631958c4be](gold-a-67631958c4be/README.md) | Gold anterior de 5.449 registros, punto de vuelta del laboratorio. |
-| [gold-a-b83389e19163](gold-a-b83389e19163/README.md) | Gold definitivo en `corpus` con 5.890 registros y corte 2026-12-21. |
+| [gold-a-b83389e19163](gold-a-b83389e19163/README.md) | Gold anterior en `corpus` y punto de vuelta en AWS, con 5.890 registros y corte 2026-12-21. |
 | [gold-a-86418c3fce3d](gold-a-86418c3fce3d/README.md) | Punto de vuelta r5 con 5.878 registros y el mismo corte. |
 | [gold-a-c0f00d37730b](gold-a-c0f00d37730b/README.md) | Respaldo documental actualizado con 5.862 registros, 5.860 vectores heredados de cc7 y dos P2, y dos resúmenes corregidos. Restauración aislada verificada. Sigue sin activar. |
 | [gold-a-cc7bf44b54a9](gold-a-cc7bf44b54a9/README.md) | Selección histórica del despliegue: 5.862 registros, 5.852 vectores reutilizados y diez nuevos en esa revisión; once payloads actualizados. |
@@ -149,7 +149,7 @@ python3 -I -S -B data/restore_gold_release.py --execute --verify-only \
 ```
 
 La comprobación en modo de lectura debe devolver `REUSED_VERIFIED`,
-5.890 registros y `Chroma_writes: 0`. Coteja IDs, textos, metadata tipada,
+5.449 registros y `Chroma_writes: 0`. Coteja IDs, textos, metadata tipada,
 vectores, configuración del índice y perfil del modelo. Guardar el recibo
 con las evidencias operativas del equipo. Si falla, revisar el destino y el
 resultado antes de conectar el RAG. La

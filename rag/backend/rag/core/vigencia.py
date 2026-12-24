@@ -60,6 +60,7 @@ def _normalize(value: str) -> str:
 @dataclass(frozen=True)
 class TemporalScope:
     cutoff: int
+
     def permits(self, doc: Document) -> bool:
         meta = doc.metadata
         return meta.get(CONTROL) is not True or meta[START] <= self.cutoff < meta[END]

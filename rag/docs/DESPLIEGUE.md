@@ -221,10 +221,9 @@ del servicio con el candidato antes de considerar terminada la activación.
 El punto de vuelta del Gold final de 5.449 registros es el Gold publicado
 `gold-a-b83389e19163` (commit `4e2c92f`).
 
-1. En `corpus`, revierte el commit de publicación del Gold de 5.449 registros
-   identificado por la etiqueta final que figure en el recibo de publicación.
-   Comprueba que la revisión de vuelta selecciona el paquete
-   `gold-a-b83389e19163`, su restaurador y su manifiesto para la colección
+1. En `corpus`, revierte todos los commits posteriores a `gold-a-b83389e19163` hasta la etiqueta `gold-a-f1f52a8d992d`: `git revert --no-edit gold-a-b83389e19163..gold-a-f1f52a8d992d`.
+   Si después se publicó algo más en `corpus`, comprueba que la revisión de vuelta
+   seleccione `gold-a-b83389e19163`, su restaurador y su manifiesto para la colección
    `rag_playas_gold_a_b83389e19163`.
 2. Con la revisión de vuelta publicada, si los servidores de Chroma y Ollama
    existen, ejecuta `vector-infraestructura/scripts/deploy.sh --reuse-existing`
@@ -241,12 +240,13 @@ El punto de vuelta del Gold final de 5.449 registros es el Gold publicado
 
 ### Vuelta en el lab
 
-La r5 es el punto de vuelta del Gold definitivo y usa el mismo corte.
-Restaura sus contenedores, su colección y su procedencia. En un lab nuevo,
-restaura primero la colección anterior desde su paquete de Gold y verifica
+En `corpus` y AWS se vuelve a `gold-a-b83389e19163`. En el laboratorio se vuelve a `gold-a-67631958c4be` y la r5 (`gold-a-86418c3fce3d`) queda como respaldo.
+Restaura los contenedores, la colección y la procedencia del punto de vuelta.
+En un lab nuevo, restaura primero la colección desde su paquete de Gold y verifica
 su procedencia antes de arrancar el backend. Si el lab se reinició,
 revisa los montajes temporales con la [guía de arranque del lab](ARRANQUE_GOLD_COMBINADO_LAB.md).
-Verifica los 5.878 registros y las listas archivadas de r5.
+Verifica los 5.449 registros y las listas archivadas de `67631958c4be`. Si usas
+la r5 como respaldo, verifica sus 5.878 registros y sus listas archivadas.
 
 ### Reiniciar un servicio sin reconstruir
 

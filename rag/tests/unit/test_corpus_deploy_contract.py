@@ -1343,6 +1343,64 @@ elif command != "wait":
         launch = next(row["args"] for row in self.calls("aws") if row["args"][1] == "run-instances")
         self.assertEqual(launch[launch.index("--key-name") + 1], "vockey")
 
+    def test_start_requires_snapshot_from_the_running_task_after_http_ready(self):
+        source = (ROOT / "rag/infrastructure/scripts/start.sh").read_text()
+        check = next(line for line in source.splitlines() if line.startswith("EXPECTED_RECORDS="))
+        self.assertLess(source.index(check), source.index('ensure_instance_running "ChromaDB"'))
+        tail = source[source.index("phase_start=${SECONDS}", source.index("# ── 4.")) :]
+        manifest = self.repo / "data/chroma-releases" / PACKAGE / "manifest.json"
+        manifest.parent.mkdir(parents=True)
+        manifest.write_text(json.dumps({"content": {"records": 5449}}))
+        stubs = r"""
+REPO_DIR="$1"
+REGION=us-east-1
+CLUSTER=rag-playas-prod
+ALB_URL=http://fixture.invalid
+HTTP_PHASE_TIMEOUT=15
+bold='' reset=''
+poll_one_http() { echo "HTTP ready: $2"; }
+ok() { echo "$*"; }
+fail() { echo "$*" >&2; exit 1; }
+sleep() { :; }
+aws() {
+    task=0123456789abcdef0123456789abcdef
+    arn="arn:aws:ecs:us-east-1:123456789012:task/$CLUSTER/$task"
+    revision="arn:aws:ecs:us-east-1:123456789012:task-definition/backend:7"
+    case "$1 $2" in
+        "ecs list-tasks")
+            [[ "$*" == *"--desired-status RUNNING"* ]] || return 2
+            printf '%s\n' "$arn"
+            ;;
+        "ecs describe-services") printf '%s\n' "$revision" ;;
+        "ecs describe-tasks")
+            [[ "$*" == *"$arn"* ]] || return 2
+            printf '%s\n' "$revision"
+            ;;
+        "logs filter-log-events")
+            [[ "$*" == *"backend/backend/$task"* ]] || return 2
+            printf '%s\n' "$CORPUS_TEST_SNAPSHOT_LOGS"
+            ;;
+        *) return 99 ;;
+    esac
+}
+"""
+        cases = (
+            ('["legal_resolution_snapshot_verified records=5449"]', True),
+            ('["legal_resolution_snapshot_verified records=5890"]', False),
+            ('["legal_resolution_snapshot_not_verified"]', False),
+        )
+        for logs, succeeds in cases:
+            with self.subTest(logs=logs):
+                self.env["CORPUS_TEST_SNAPSHOT_LOGS"] = logs
+                result = self.bash(stubs + check.rstrip(" \\") + "\n" + tail, self.repo)
+                self.assertIn("HTTP ready: http://fixture.invalid/api/ready", result.stdout)
+                self.assertEqual(result.returncode == 0, succeeds, result.stderr)
+                self.assertEqual(
+                    "Procedencia verificada para 5449 registros" in result.stdout, succeeds
+                )
+                if not succeeds:
+                    self.assertIn("no acreditó la procedencia", result.stderr)
+
     def test_aws_entrypoints_validate_private_context_before_contact_or_mutation(self):
         vector = (ROOT / "vector-infraestructura/scripts/deploy.sh").read_text()
         preflight = vector.index('private_vector_profile "${REPO_DIR}" "${REGION}"')

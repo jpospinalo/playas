@@ -230,11 +230,13 @@ def test_jurisprudence_vigencia_belongs_to_the_fragment() -> None:
         metadata={"doc_type": "jurisprudencia", "source": "palencia.md"},
     )
 
-    cited, uncited = build_context_block(
-        [first, second], include_source_identifiers=False
-    ).split("\n\n")
+    cited, uncited = build_context_block([first, second], include_source_identifiers=False).split(
+        "\n\n"
+    )
 
-    assert cited == f"[doc1]\nVigencia: {note}\nTexto del fragmento:\nLa Sala transcribe el artículo."
+    assert (
+        cited == f"[doc1]\nVigencia: {note}\nTexto del fragmento:\nLa Sala transcribe el artículo."
+    )
     assert uncited == "[doc2]\nTexto del fragmento:\nLa Sala decide."
 
 

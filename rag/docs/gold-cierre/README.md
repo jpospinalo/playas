@@ -35,7 +35,7 @@ El responsable propuesto es el responsable de producto de Atlas, con apoyo del e
 - **Santa Marta:** el Gold no contiene los decretos 614 y 532. Atlas avisa que el horario cambió, pero no puede decir cuál es el temporal. Tampoco está comprobada la publicación del 614 en la gaceta.
 - **65 fragmentos fuera de las respuestas** por vigencia sin verificar: 28 del Decreto 075 de 2013 (El Rodadero) y 37 del cuadro de Cartagena de 2015.
 - **Vigencia no confirmada, en servicio:** Decreto 803 de 2004 y los artículos 4, 5 (numeral 14), 7, 49, 51 y 74 del Decreto Ley 2324 de 1984, estos con aviso.
-- **REMAC 5:** no incluye agua de lastre, residuos de hidrocarburos ni proyectos de energía en el mar (artículos 5.3.10.19 y 5.3.10.20). Falta el Diario Oficial de la Resolución 0688 de 2020.
+- **REMAC 5:** le faltan los artículos que agregaron la Resolución 0247 de 2022 (agua de lastre) y la 0603 de 2022 (residuos de hidrocarburos), y los de proyectos de energía en el mar (5.3.10.19 y 5.3.10.20). Falta el Diario Oficial de la Resolución 0688 de 2020.
 - **Planta de personal de DIMAR** (Decreto 5058 de 2009): tiene aviso, no el texto actual.
 - **Sentencias:** faltan casi todas las notas al pie y parte de la numeración interna. Hay fragmentos muy cortos y 12 sin palabras clave ni resumen.
 - **Cifras:** la lista de cifras restituidas es un mínimo. Alguna pudo escapar al cotejo.

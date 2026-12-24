@@ -282,9 +282,7 @@ async def enrich_query_node(
     requested_doc_types = state.get("doc_types")
     vigencia, managed_docs = vigencia_scope()
     if vigencia is not None:
-        temporal_answer = current_evidence_gap(
-            _temporal_question(state), vigencia, managed_docs
-        )
+        temporal_answer = current_evidence_gap(_temporal_question(state), vigencia, managed_docs)
         if temporal_answer is not None:
             return {
                 "query_route": "in_scope",
@@ -523,9 +521,7 @@ async def retrieve_forced_node(
 ) -> dict:
     vigencia, managed_docs = vigencia_scope()
     if vigencia is not None:
-        temporal_answer = current_evidence_gap(
-            _temporal_question(state), vigencia, managed_docs
-        )
+        temporal_answer = current_evidence_gap(_temporal_question(state), vigencia, managed_docs)
         if temporal_answer is not None:
             return {"sources": [], "documentary_answer": temporal_answer}
         if verified_documents is not None:
