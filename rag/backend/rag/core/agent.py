@@ -677,8 +677,9 @@ async def generate_node(state: AgentState) -> dict:
         if vigencia is not None:
             if not all(vigencia.permits(doc) for doc in docs):
                 return {"messages": [AIMessage(content=_NO_EVIDENCE_RESPONSE)], "sources": []}
-            if any(doc.metadata.get(CONTROL) is True for doc in docs):
-                question += temporal_instruction(vigencia)
+            verified = any(doc.metadata.get(CONTROL) is True for doc in docs)
+            if verified or not vigencia.is_current:
+                question += temporal_instruction(vigencia, verified=verified)
         if docket and instance:
             question += (
                 f"\nAtribución documental verificada: radicado {docket}, {instance}. "

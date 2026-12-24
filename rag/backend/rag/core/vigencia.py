@@ -414,7 +414,7 @@ def question_with_temporal_reference(
     return f"{reference}, {question}{suffix}"
 
 
-def temporal_instruction(scope: TemporalScope) -> str:
+def temporal_instruction(scope: TemporalScope, *, verified: bool = True) -> str:
     if not scope.original and scope.start == scope.end == scope.cutoff:
         return (
             "\nLa pregunta se responde con las normas actuales. El sistema ya retiró los "
@@ -442,6 +442,12 @@ def temporal_instruction(scope: TemporalScope) -> str:
             "o parte del período consultado."
             if not scope.original
             else ""
+        )
+        + (
+            ""
+            if verified
+            else " El material recuperado no tiene vigencia verificada para ese período: "
+            "adviértelo y no presentes su contenido como la regla que regía entonces."
         )
     )
 
