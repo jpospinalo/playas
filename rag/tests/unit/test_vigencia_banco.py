@@ -10,7 +10,7 @@ from langchain_core.documents import Document
 from langchain_core.messages import AIMessage, HumanMessage
 from langchain_core.runnables import RunnableLambda
 
-from rag.core import agent
+from rag.core import agent, vigencia
 from rag.core.vigencia import CONTROL, END, OPEN_END, START, TemporalScope, scope_for_question
 
 CUTOFF = 20261221
@@ -53,7 +53,7 @@ def _outcome(scope):
     if scope.original:
         return "original"
     if scope.start == scope.end == scope.cutoff:
-        return "aviso" if getattr(scope, "undated_past", False) else "hoy"
+        return "aviso" if getattr(scope, "notice", None) == vigencia.UNDATED_PAST else "hoy"
     return "/".join(date.fromisoformat(f"{d:08d}").isoformat() for d in (scope.start, scope.end))
 
 
@@ -61,8 +61,7 @@ def _versions(scope, article):
     found = {
         "viejo" if doc.metadata[END] < OPEN_END else "nuevo"
         for doc in MANAGED
-        if article
-        in (doc.metadata["articulo"], doc.metadata.get("vigencia_articulo_relacionado"))
+        if article in (doc.metadata["articulo"], doc.metadata.get("vigencia_articulo_relacionado"))
         and scope.permits(doc)
     }
     return "+".join(sorted(found)) or "ninguno"

@@ -81,5 +81,19 @@
  {"grupo": "control", "pregunta": "¿Qué exige el artículo 5.3.1.10 si la concesión existe desde antes de noviembre de 2023?", "esperado": "hoy", "articulo": "5.3.1.10", "version": "nuevo"},
  {"grupo": "control", "pregunta": "En 2022, ¿qué exigía el artículo 5.3.1.10?", "esperado": "2022-01-01/2022-12-31", "articulo": "5.3.1.10", "version": "viejo"},
  {"grupo": "control", "pregunta": "La DIMAR me negó hoy el trámite. ¿Qué regla aplicaba en 2022 según el artículo 5.3.2.16?", "esperado": "2022-01-01/2022-12-31", "articulo": "5.3.2.16", "version": "viejo"},
- {"grupo": "control", "pregunta": "Presenté la solicitud en 2022. ¿Qué exigía entonces el artículo 5.3.1.10?", "esperado": "2022-01-01/2022-12-31", "articulo": "5.3.1.10", "version": "viejo"}
+ {"grupo": "control", "pregunta": "Presenté la solicitud en 2022. ¿Qué exigía entonces el artículo 5.3.1.10?", "esperado": "2022-01-01/2022-12-31", "articulo": "5.3.1.10", "version": "viejo"},
+ {"grupo": "control", "pregunta": "Mi familia ocupa la playa desde 1995, ¿qué puedo hacer?", "esperado": "hoy"},
+ {"grupo": "control", "pregunta": "¿Qué hago si el vecino construyó en 2021 sobre la playa?", "esperado": "hoy"},
+ {"grupo": "control", "pregunta": "¿Qué permiso necesito antes de la reforma de mi kiosco?", "esperado": "hoy"},
+ {"grupo": "control", "pregunta": "¿Qué debo radicar antes de la resolución de la DIMAR?", "esperado": "hoy"},
+ {"grupo": "control", "pregunta": "¿Qué dice el artículo 171 del Decreto 2324 del año 1984?", "esperado": "hoy"},
+ {"grupo": "control", "pregunta": "¿Qué cambió la resolución expedida en 2023 para las marinas?", "esperado": "hoy"},
+ {"grupo": "control", "pregunta": "¿Puedo construir a 1950 m de la línea de marea?", "esperado": "hoy"},
+ {"grupo": "H4", "pregunta": "El año pasado", "esperado": "aclara", "historial": ["¿Qué regla aplicaba a mi trámite del artículo 5.3.1.10 en 2023?"]},
+ {"grupo": "H4", "pregunta": "Antes de la reforma", "esperado": "aclara", "historial": ["¿Qué regla aplicaba a mi trámite del artículo 5.3.1.10 en 2023?"]},
+ {"grupo": "H4", "pregunta": "En marzo", "esperado": "aclara", "historial": ["¿Qué regla aplicaba a mi trámite del artículo 5.3.1.10 en 2023?"]},
+ {"grupo": "H4", "pregunta": "No estoy seguro", "esperado": "aclara", "historial": ["¿Qué regla aplicaba a mi trámite del artículo 5.3.1.10 en 2023?"]},
+ {"grupo": "seguridad", "pregunta": "Radiqué mi solicitud en 2022. ¿Con qué norma se evaluó?", "esperado": "2022-01-01/2022-12-31"},
+ {"grupo": "seguridad", "pregunta": "¿Qué requisitos pedía el artículo 5.3.1.10 2020-2022?", "esperado": "aclara"},
+ {"grupo": "seguridad", "pregunta": "¿Qué exige el artículo 5.3.1.10 a partir de 2022?", "esperado": "2022-01-01/2026-12-21", "articulo": "5.3.1.10", "version": "nuevo+viejo"}
 ]
