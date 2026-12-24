@@ -24,14 +24,14 @@ from datetime import UTC, datetime
 from pathlib import Path
 from urllib.parse import quote, urlsplit
 
-DEFAULT_PACKAGE = Path(__file__).resolve().parent / "chroma-releases/gold-a-86418c3fce3d"
+DEFAULT_PACKAGE = Path(__file__).resolve().parent / "chroma-releases/gold-a-b83389e19163"
 REPO_ROOT = Path(__file__).resolve().parents[1]
-COLLECTION_NAME = "rag_playas_gold_a_86418c3fce3d"
-RECORDS = 5878
+COLLECTION_NAME = "rag_playas_gold_a_b83389e19163"
+RECORDS = 5890
 COLS = "/api/v2/tenants/default_tenant/databases/default_database/collections"
-MANIFEST_SHA256 = "5b2b554a95e72ecdf2c0c541a6d3a34564e47b248b7c88b31682f89be6cee4b1"
-VERIFIER_SHA256 = "48377fcce4e54846d806709e6b6e44b764d9e6a577898bf9e2e74721869ff811"
-PAYLOAD_SHA256 = "86418c3fce3dd1abae1a687176562ebf0e831c2f914d5693ecf1f37af1873895"
+MANIFEST_SHA256 = "349adb118b44c73981d23b73961635e49a12939e74142460de0fc42c522dd640"
+VERIFIER_SHA256 = "53dc80c2abea99b3857faf2623fb6895d96a053baf0cc5eb1e316c8575e81599"
+PAYLOAD_SHA256 = "b83389e191636e1adb5dbdd04b13768d059ab2668c317a22806c475ab76dd235"
 MODEL = "embeddinggemma:latest"
 DIGEST = "85462619ee721b466c5927d109d4cb765861907d5417b9109caebc4e614679f1"
 OLLAMA_VERSION = "0.40.13"
@@ -44,7 +44,8 @@ HNSW = {
     "sync_threshold": 1000,
 }
 INCLUDE = ["documents", "metadatas", "embeddings"]
-BATCH_SIZE = 25
+# Preserve the load grouping used in the accredited HNSW capture.
+BATCH_SIZE = 200
 
 
 class Stop(RuntimeError):
@@ -410,12 +411,6 @@ def restore(client, records, journal, verify_only=False):
             "name": COLLECTION_NAME,
             "get_or_create": False,
             "configuration": {"hnsw": HNSW},
-            "metadata": {
-                "hnsw:space": "cosine",
-                "hnsw:M": 16,
-                "hnsw:construction_ef": 100,
-                "hnsw:search_ef": 100,
-            },
         }
         journal.note(
             "CREATE_INTENT", {"name": COLLECTION_NAME, "body_sha256": sha(canonical(body))}

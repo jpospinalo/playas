@@ -20,8 +20,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
 HELPER = ROOT / "scripts/corpus_release.sh"
-PACKAGE = "gold-a-86418c3fce3d"
-COLLECTION = "rag_playas_gold_a_86418c3fce3d"
+PACKAGE = "gold-a-b83389e19163"
+COLLECTION = "rag_playas_gold_a_b83389e19163"
 MODEL = "embeddinggemma:latest"
 HEAD = "a" * 40
 ECS_REFERENCE_FIXTURE = (
@@ -1040,8 +1040,8 @@ print(json.dumps(result))
 set -euo pipefail
 warn() { printf '%s\\n' "$*" >&2; }
 ok() { printf '%s\\n' "$*"; }
-corpus_release_expected_records() { echo 5878; }
-corpus_release_verify_snapshot() { [[ "$4" == 5878 ]]; }
+corpus_release_expected_records() { echo 5890; }
+corpus_release_verify_snapshot() { [[ "$4" == 5890 ]]; }
 aws() {
     case "$*" in
         "ecs list-tasks "*) printf '%s\\n' "$SEED_TASK" ;;
@@ -1491,9 +1491,9 @@ OLLAMA_URL_VAL=http://127.0.0.1:11434
 CLIENT_GROUP=sg-synthetic
 REPO_DIR="$1"
 corpus_release_python() { printf '%s\n' "$PYTHON_TEST_PATH"; }
-corpus_release_expected_records() { echo 5878; }
+corpus_release_expected_records() { echo 5890; }
 corpus_release_verify_snapshot() {
-  [[ "$*" == 'us-east-1 fixture-cluster arn:aws:ecs:us-east-1:111111111111:task/fixture-cluster/0123456789abcdef0123456789abcdef 5878' ]]
+  [[ "$*" == 'us-east-1 fixture-cluster arn:aws:ecs:us-east-1:111111111111:task/fixture-cluster/0123456789abcdef0123456789abcdef 5890' ]]
   printf '%s\n' VERIFY_SNAPSHOT >> "$CORPUS_CONTRACT_LOG"
 }
 log() { :; }
@@ -1573,13 +1573,13 @@ aws() {
     *) return 97 ;;
   esac
 }
-corpus_release_verify_snapshot us-east-1 fixture "$task" 5878
+corpus_release_verify_snapshot us-east-1 fixture "$task" 5890
 """
         for case, events, valid in (
-            ("ok", ["2026-12-21 legal_resolution_snapshot_verified records=5878"], True),
+            ("ok", ["2026-12-21 legal_resolution_snapshot_verified records=5890"], True),
             ("missing", ["legal_resolution_snapshot_missing"], False),
             ("wrong_count", ["legal_resolution_snapshot_verified records=5862"], False),
-            ("wrong_revision", ["legal_resolution_snapshot_verified records=5878"], False),
+            ("wrong_revision", ["legal_resolution_snapshot_verified records=5890"], False),
         ):
             with self.subTest(case=case):
                 self.env.update(CASE=case, LOG_EVENTS=json.dumps(events))

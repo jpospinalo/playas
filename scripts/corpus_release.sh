@@ -2,8 +2,8 @@
 # Defaults and local checks shared by the corpus deployment entrypoints.
 # Sourcing this file does not connect to AWS, Chroma or Ollama.
 
-CORPUS_RELEASE_PACKAGE="gold-a-86418c3fce3d"
-CORPUS_RELEASE_COLLECTION="rag_playas_gold_a_86418c3fce3d"
+CORPUS_RELEASE_PACKAGE="gold-a-b83389e19163"
+CORPUS_RELEASE_COLLECTION="rag_playas_gold_a_b83389e19163"
 CORPUS_RELEASE_MODEL="embeddinggemma:latest"
 
 corpus_release_python() {

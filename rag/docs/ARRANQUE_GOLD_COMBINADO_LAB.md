@@ -1,5 +1,7 @@
 # Arranque de la r5 y vuelta al Gold combinado en el lab
 
+Para el Gold definitivo, la r5 es el punto de vuelta. El 24 de diciembre se reaprovisionaron los montajes temporales, se arrancó la r5 y se reprodujeron sus 96 listas y tres terminales. Para iniciar el Gold definitivo después de otro reinicio, su contenedor necesita también la copia montada de su propia procedencia, con la huella de su manifiesto.
+
 La r5 quedó en servicio en el lab con 5.878 registros y corte
 `2026-12-21`. El Gold combinado conserva su colección
 `lote_a_49_57_calidad_remac_dl2324_v1_aislada` y su backend

@@ -1,9 +1,9 @@
 # Respaldos lógicos Gold de Chroma
 
 Los paquetes contienen documentos, metadata adaptada y vectores de respaldo.
-En `corpus`, los scripts de despliegue y el restaurador seleccionan la r5,
-`gold-a-86418c3fce3d`, en la colección
-`rag_playas_gold_a_86418c3fce3d`. El despliegue vectorial crea la colección
+En `corpus`, los scripts de despliegue y el restaurador seleccionan el Gold definitivo,
+`gold-a-b83389e19163`, en la colección
+`rag_playas_gold_a_b83389e19163`. El despliegue vectorial crea la colección
 junto a la anterior. El despliegue de ECS verifica la colección y la
 procedencia de la tarea activa.
 
@@ -11,7 +11,8 @@ procedencia de la tarea activa.
 
 | Entrega | Función |
 | --- | --- |
-| [gold-a-86418c3fce3d](gold-a-86418c3fce3d/README.md) | Gold r5 seleccionado en `corpus`: 5.878 registros y corte de vigencia 2026-12-21. |
+| [gold-a-b83389e19163](gold-a-b83389e19163/README.md) | Gold definitivo en `corpus` con 5.890 registros y corte 2026-12-21. |
+| [gold-a-86418c3fce3d](gold-a-86418c3fce3d/README.md) | Punto de vuelta r5 con 5.878 registros y el mismo corte. |
 | [gold-a-c0f00d37730b](gold-a-c0f00d37730b/README.md) | Respaldo documental actualizado con 5.862 registros, 5.860 vectores heredados de cc7 y dos P2, y dos resúmenes corregidos. Restauración aislada verificada. Sigue sin activar. |
 | [gold-a-cc7bf44b54a9](gold-a-cc7bf44b54a9/README.md) | Selección histórica del despliegue: 5.862 registros, 5.852 vectores reutilizados y diez nuevos en esa revisión; once payloads actualizados. |
 | [gold-a-769a847f096b](gold-a-769a847f096b/README.md) | Paquete padre y referencia de procedencia de los vectores reutilizados. |
@@ -69,7 +70,7 @@ cotejaron los 5.862 IDs, cuerpos, metadatos y vectores bajo el contrato de
 lectura verificado para esa imagen. El ensayo JSON/SSE aprobó el transporte
 y conservó G04 y las doce abstenciones de Antioquia. La revisión semántica
 rechazó la promoción por hallazgos de cobertura y atribución en Carrero y el
-caso de erosión y contaminación. `cc7` sigue seleccionada por el despliegue.
+caso de erosión y contaminación. En ese ensayo se mantuvo `cc7` como selección.
 La persistencia tras recrear el entorno sigue pendiente de comprobación.
 
 Comprobación local del respaldo documental, sin servicios:
@@ -78,9 +79,7 @@ Comprobación local del respaldo documental, sin servicios:
 python3 -I -S -B data/chroma-releases/gold-a-c0f00d37730b/verificar_paquete.py
 ```
 
-El restaurador y los comandos operativos siguientes continúan fijados a cc7.
-Cambiar esa selección, importar c0 o activar otra colección requiere una fase
-aprobada aparte; este lote no modifica el modelo ni la política P1–P3.
+La selección de cc7 corresponde al despliegue histórico. El restaurador actual utiliza el Gold definitivo.
 
 ## Obtener y comprobar el respaldo seleccionado por el despliegue
 
@@ -118,6 +117,7 @@ Para preparar una colección ausente, el responsable confirma el servidor,
 el espacio y el perfil de consulta. Ejecuta el comando de la sección
 siguiente con `--execute` como único selector de modo y un recibo nuevo.
 El restaurador carga los vectores del paquete en la colección versionada.
+La restauración del Gold definitivo usa lotes de 200 en el orden del respaldo, igual que la importación auditada. Una restauración aislada con lotes de 25 verificó los registros y difirió en la lista HNSW del caso 007.
 Si ya existe, la reutiliza únicamente cuando coincide completa. Ante una
 carga parcial o una escritura incierta, cotejar el estado antes de continuar.
 
@@ -147,7 +147,7 @@ python3 -I -S -B data/restore_gold_release.py --execute --verify-only \
 ```
 
 La comprobación en modo de lectura debe devolver `REUSED_VERIFIED`,
-5.862 registros y `Chroma_writes: 0`. Coteja IDs, textos, metadata tipada,
+5.890 registros y `Chroma_writes: 0`. Coteja IDs, textos, metadata tipada,
 vectores, configuración del índice y perfil del modelo. Guardar el recibo
 con las evidencias operativas del equipo. Si falla, revisar el destino y el
 resultado antes de conectar el RAG. La
@@ -173,8 +173,7 @@ Los números JSON fuente, su transporte Float32 little-endian/Base64 y el readba
 El bootstrap [deploy_bastion_ec2.sh](../../scripts/deploy_bastion_ec2.sh),
 [el despliegue vectorial](../../vector-infraestructura/scripts/deploy.sh) y
 [el despliegue ECS](../../rag/infrastructure/scripts/deploy.sh) comparten
-la selección de cc7. Sigue la configuración de infraestructura de la rama
-elegida. La colección anterior `rag_playas`, el export de julio y el paquete
+la selección del Gold definitivo en `corpus`. La colección anterior `rag_playas`, el export de julio y el paquete
 padre se conservan como históricos.
 
 [import_to_chromadb.py](../import_to_chromadb.py) puede leer el formato del gzip, pero permite reutilizar una colección, borrarla con `--recreate` y continuar después de errores por lote. La cabecera de este paquete no fija host, puerto o colección: sin argumentos operativos explícitos el importador utiliza sus valores predeterminados. No ofrece las garantías de la recuperación supervisada acreditada.
