@@ -125,3 +125,18 @@ def test_instruction_reaches_model_without_controlled_fragments(
 def test_plain_current_question_keeps_the_current_instruction():
     scope = scope_for_question("¿Qué exige el artículo 5.3.1.10?", CUTOFF, MANAGED)
     assert scope == TemporalScope(CUTOFF, CUTOFF, CUTOFF, articles=scope.articles)
+
+
+@pytest.mark.parametrize(
+    "question",
+    [
+        "Obtuve mi concesión en 2015. ¿Qué póliza exige el artículo 5.3.2.15?",
+        "¿Cuál es la norma para kioscos? Me refiero a 2019.",
+        "Con el censo de 2018 en la mano, ¿qué exige el artículo 5.3.1.10?",
+        "Según la norma vigente en 2022, ¿qué debo presentar?",
+    ],
+)
+def test_unused_date_is_never_dropped_in_silence(question):
+    scope = scope_for_question(question, CUTOFF, MANAGED)
+    assert scope.start == scope.end == CUTOFF
+    assert scope.notice == vigencia.FACT_DATE

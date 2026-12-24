@@ -24,30 +24,35 @@ _MONTH_PATTERN = "|".join([*_MONTHS, "setiembre"])
 _YEAR = r"(?:19|20)\d{2}"
 _DATE_PATTERN = (
     rf"(?:\d{{1,2}} (?:de )?(?:{_MONTH_PATTERN}) (?:de |del |del ano )?{_YEAR}"
+    rf"|(?:{_MONTH_PATTERN}) \d{{1,2}} (?:de |del )?{_YEAR}"
     rf"|\d{{1,2}}[/-]\d{{1,2}}[/-]{_YEAR}|{_YEAR}-\d\d-\d\d"
     rf"|(?:(?:{_MONTH_PATTERN}) (?:de |del |del ano )?|\d{{1,2}}/)?{_YEAR})"
 )
 _DATE = re.compile(
     r"(?<![\w.,/$-])(?:"
     rf"(?P<day>\d{{1,2}}) (?:de )?(?P<month>{_MONTH_PATTERN}) (?:de |del |del ano )?(?P<year>{_YEAR})"
+    rf"|(?P<month2>{_MONTH_PATTERN}) (?P<day2>\d{{1,2}}) (?:de |del )?(?P<year2>{_YEAR})"
     rf"|(?P<nday>\d{{1,2}})[/-](?P<nmonth>\d{{1,2}})[/-](?P<nyear>{_YEAR})"
     rf"|(?P<iyear>{_YEAR})-(?P<imonth>\d\d)-(?P<iday>\d\d)"
     rf"|(?:(?P<mname>{_MONTH_PATTERN}) (?:de |del |del ano )?|(?P<mnum>\d{{1,2}})/)?(?P<only>{_YEAR})"
     r")(?![\w/-]|[.,]\d)"
     r"(?!\s*(?:metros|mts|m2|m\b|km|kilometros|hectareas|pesos|salarios|smmlv|uvt|personas|toneladas)\b)"
 )
-# Años que identifican un radicado, una norma, un fallo o una enmienda, no la fecha consultada.
+# Años que identifican un radicado, una norma, un documento o una enmienda, no la fecha consultada.
 _IDENTIFIER = re.compile(
     rf"\b(?:\d{{5}}-?\d\d-?\d\d-?\d{{3}}-?{_YEAR}-?\d{{5}}(?:-?\d\d)?|{_YEAR}-\d{{4,6}}(?:-\d\d)?)\b"
-    r"|\b(?:ley|decreto(?:[ -]ley)?|resolucion|circular|acuerdo|concepto|sentencia|auto|fallo"
-    r"|providencia|constitucion|codigo(?: \w+){0,2}?|cpaca|remac|reforma|modificacion)"
-    r"(?: dimar)?(?: (?:no\.? |numero )?(?:[a-z]{1,3}-)?\d[\d.]*)?"
+    r"|\b(?:ley|decreto|resolucion|circular|acuerdo|concepto|sentencia|auto|fallo|providencia"
+    r"|constitucion|codigo(?: \w+){0,2}?|cpaca|conpes|pot|remac|reforma|modificacion)"
+    # Calificativos («único», «externa», «MD-DIMAR») solo si les sigue el número.
+    r"(?:(?: [a-z][a-z-]*){0,3}? (?:[a-z]{1,3}-)?\d[\d.]*)?"
     rf"(?:,? (?:de|del) (?:ano )?|/){_DATE_PATTERN}"
-    r"|\b(?:sentencia|fallo|auto|providencia)\b[^.,;:?¿]{0,30}?"
+    rf"|\b[a-z]{{1,3}}-\d{{1,4}} (?:de|del) (?:ano )?{_DATE_PATTERN}"
+    r"|\b(?:ley|decreto|resolucion|circular|sentencia|fallo|auto|providencia)\b"
+    r"[^.,;:?¿]{0,30}?"
     rf"\b(?:proferid|dictad|emitid|expedid)[oa] (?:el |en |del )?{_DATE_PATTERN}"
     r"|\b(?:consejo de estado|corte|tribunal|juzgado)\b[^.,;:?¿]{0,30}?"
     rf"\b(?:en|el|del|de) {_DATE_PATTERN}"
-    rf"|\b(?:modificad|adicionad|reformad|expedid)[oa]s? (?:en |el ){_DATE_PATTERN}"
+    rf"|\b(?:modificad|adicionad|reformad)[oa]s? (?:en |el ){_DATE_PATTERN}"
     rf"|\bsirgas {_YEAR}"
 )
 _ARTICLE = re.compile(
@@ -77,18 +82,19 @@ _BEFORE_CHANGE = re.compile(
 _FOLLOWUP_DATE = re.compile(
     r"^[¿? ]*(?:y|para|en|a fecha de|al|el|durante|antes|desde|hasta|entre)\b"
 )
-# Verbos con los que se pregunta por una regla pasada; «quería» o «podía» son cortesía.
+# Verbos con los que se pregunta por una regla pasada; «quería», «podía» o «estaba» son cortesía.
 _PAST_VERB = re.compile(
     r"\b(?:(?:exigi|regi|deci|prevei|estableci|disponi|expedi|pedi|requeri|existi|correspondi"
-    r"|permiti|prohibi|describi|debi|resolvi|concedi)an?|(?:aplica|senala|regula|otorga|cobra"
-    r"|tramita|contempla|ordena|autoriza|nega|dura|publica|da)ban?|habia|era|eran|rigio|exigio"
+    r"|permiti|prohibi|describi|debi|resolvi|concedi)an?"
+    r"|(?!(?:acab|grab|trab|alab|recab|estab|dese|necesit|busc|pens|and)an?\b)\w+aban?"
+    r"|habia(?! \w+[ai]do\b)|era(?! (?:para|por) )|eran|rigio|exigio"
     r"|(?:me|se|nos) (?:aplico|evaluo)|se (?:tramito|decidio|resolvio))\b"
 )
 # Referencias al pasado que no se pueden convertir en una fecha.
 _RELATIVE = re.compile(
     r"\b(?:el (?:ano|mes) pasado|anos atras|en el pasado|en (?:ese|aquel) entonces|en esa epoca"
     r"|hace (?:\d+|un|una|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|varios|muchos|unos)"
-    r" (?:anos?|meses)|dos mil \w+|los (?:anos )?(?:ochenta|noventa)|los anos \d0)\b"
+    r" (?:anos?|meses)|dos mil \w+|los (?:anos )?(?:ochenta|noventa)|los anos \d0|pandemia)\b"
     r"|\b\d{1,2}[/-]\d{1,2}[/-]\d\d\b"
     rf"|\b{_YEAR} ?- ?{_YEAR}\b"
 )
@@ -112,21 +118,33 @@ _FACT = re.compile(
     r"|construyo|compro|instalo|monto|levanto|adquirio|heredo|solicito|radico"
     r"|(?:tiene|tengo|tenemos|existe|funciona|opera|ocup[oa]|ocupamos|viv[eo]|vivimos)\b[^,;?]{0,40}?\bdesde"
     r"|desde antes|mi [\w ]{0,30}?(?:es|data) de|que (?:inicia|inicie|empieza|vence|termina)"
-    r"|(?:concesion|permiso|licencia) (?:de|del) (?=19|20)"
+    r"|(?:concesion|permiso|licencia|solicitud|multa|sancion|plano|censo) (?:de|del) (?=19|20)"
     r"|(?:obtenid|otorgad|concedid|construid|radicad|presentad)[oa]s?)\b"
 )
 _CLAUSE_END = re.compile(r"[,;:?¿!]|\.(?!\d)")
-_SENTENCE_END = re.compile(r"(?<!\bart)(?<!\barts)(?<!\bno)[.;!?]+\s+")
+_SENTENCE_END = re.compile(r"(?<!\bart)(?<!\barts)(?<!\bno)[.;!?]\s+")
 _ASKS = re.compile(
     r"[¿?]|^(?:y |entonces |pero )?(?:que|cual|cuales|quien|quienes|como|cuando|cuanto|cuanta"
     r"|cuantos|donde|puedo|podemos|debo|debemos|necesito|necesitamos|hay|se puede|se debe|dime"
     r"|muestrame|indica|explica|quiero saber|quisiera saber)\b"
 )
-# Respuestas a una aclaración que todavía no permiten fijar la fecha.
-_VAGUE_REPLY = re.compile(
-    rf"\b(?:no (?:se|recuerdo|tengo|estoy segur[oa])|ayer|pasad[oa]|{_MONTH_PATTERN})\b"
+# Lo que suele contestarse a una aclaración, permita o no fijar la fecha.
+_DATE_REPLY = re.compile(
+    rf"\d|\b(?:no (?:se|recuerdo|tengo|me acuerdo|estoy segur[oa])|ni idea|cuando|ayer|pasad[oa]"
+    rf"|antepasado|anos?|mes(?:es)?|fecha|epoca|entonces|pandemia|principios|mediados|finales"
+    rf"|antes|resolucion|decreto|ley|{_MONTH_PATTERN})\b"
 )
-_CURRENT = re.compile(r"\b(?:hoy|ahora|actualmente|regla actual|vigente hoy)\b")
+# Un seguimiento sin verbo («¿y el artículo 5.3.1.11?») continúa la consulta anterior.
+_ELLIPSIS = re.compile(r"^[¿? ]*y (?:el|la|los|las|para|en|su|sus)\b(?:\s+\S+){0,3}[\s?]*$")
+# Un seguimiento que habla del presente o del futuro no hereda la fecha anterior.
+_NOW = re.compile(
+    r"\b(?:hoy|ahora|actual|actuales|actualmente|actualidad|vigentes?|este ano|todavia|manana)\b"
+)
+# Palabras que pueden enmarcar una fecha antes de «¿» sin contar un hecho.
+_FRAME = re.compile(
+    r"(?:[\s,]|\b(?:y|en|para|durante|a|al|el|la|de|del|antes|desde|hasta|entre|ano|fecha)\b)*"
+)
+_CURRENT = re.compile(r"\b(?:hoy|ahora|actualmente|actualidad|regla actual|vigente hoy)\b")
 
 ASK_PROCEDURE_DATE = (
     "¿En qué fecha ocurrió el trámite? La versión de la disposición cambió durante ese período."
@@ -137,8 +155,8 @@ ASK_PAST_DATE = "¿Para qué fecha quieres consultar la norma? No pude determina
 _CLARIFICATIONS = (ASK_PROCEDURE_DATE, ASK_CHANGE, ASK_EXACT_DATE, ASK_PAST_DATE)
 
 UNDATED_PAST = (
-    "La pregunta habla del pasado pero no permite determinar una fecha. Dilo expresamente, "
-    "responde con las normas actuales y ofrece consultar la regla de una fecha concreta."
+    "La pregunta menciona el pasado sin una fecha que permita consultarlo. Aclara en una frase "
+    "que respondes con las normas actuales y ofrece consultar la regla de una fecha concreta."
 )
 FACT_DATE = (
     "La fecha que menciona la pregunta se tomó como un antecedente, no como el período "
@@ -255,13 +273,13 @@ def _is_fact(text: str, match: re.Match[str]) -> bool:
 
 def _date_bounds(match: re.Match[str]) -> tuple[date, date] | None:
     part = match.groupdict()
-    year = int(part["year"] or part["nyear"] or part["iyear"] or part["only"])
-    name = part["month"] or part["mname"]
+    year = int(part["year"] or part["year2"] or part["nyear"] or part["iyear"] or part["only"])
+    name = part["month"] or part["month2"] or part["mname"]
     if name:
         month = _MONTHS.index(name.replace("setiembre", "septiembre")) + 1
     else:
         month = int(part["nmonth"] or part["imonth"] or part["mnum"] or 0)
-    day = int(part["day"] or part["nday"] or part["iday"] or 0)
+    day = int(part["day"] or part["day2"] or part["nday"] or part["iday"] or 0)
     try:
         first = date(year, month or 1, day or 1)
         if day:
@@ -271,6 +289,23 @@ def _date_bounds(match: re.Match[str]) -> tuple[date, date] | None:
         return first, date(year, 12, 31)
     except ValueError:
         return None
+
+
+def _asked(request: str) -> str:
+    """La pregunta sin el contexto que la precede antes de «¿»."""
+    return request[max(request.find("¿"), 0) :]
+
+
+def _consulted_dates(narrative: str, request: str, past: bool) -> list[re.Match[str]]:
+    """Fechas por las que se pregunta; las que solo cuentan un hecho quedan fuera."""
+    found = list(_DATE.finditer(request))
+    context = request[: max(request.find("¿"), 0)]
+    frame = bool(_FRAME.fullmatch(_DATE.sub("", context)))
+    if past:
+        inside = [m for m in found if m.start() >= len(context)]
+        # «Presenté en 2022. ¿Qué exigía entonces?» toma la fecha del relato.
+        return inside or found or list(_DATE.finditer(narrative))
+    return [m for m in found if not _is_fact(request, m) and (frame or m.start() >= len(context))]
 
 
 def _day_number(value: date) -> int:
@@ -318,7 +353,8 @@ def scope_for_question(
     articles = _articles(text)
     masked = _IDENTIFIER.sub(" x ", text)
     narrative, request = _split_request(masked)
-    past = bool(_PAST_VERB.search(request))
+    asked = _asked(request)
+    past = bool(_PAST_VERB.search(asked))
     current = bool(_CURRENT.search(request))
     original = bool(_ORIGINAL.search(text)) or bool(
         articles and _BARE_VERSION.search(text) and not _OWN_DOCUMENT.search(text)
@@ -329,20 +365,19 @@ def scope_for_question(
         if scope := _before_change_scope(change, articles, cutoff, managed_docs):
             return replace(scope, end=cutoff) if current and not scope.clarification else scope
 
-    asked = list(_DATE.finditer(request))
-    if past:
-        # «Presenté en 2022. ¿Qué exigía entonces?» toma la fecha del relato.
-        dates = asked or list(_DATE.finditer(narrative))
-    else:
-        dates = [m for m in asked if not _is_fact(request, m)]
+    dates = _consulted_dates(narrative, request, past)
     if dates:
         bounds = [b for m in dates if (b := _date_bounds(m))]
         if len(bounds) != len(dates):
             return _clarify(cutoff, ASK_EXACT_DATE)
         first, last = min(b[0] for b in bounds), max(b[1] for b in bounds)
         prefix = dates[0].string[: dates[0].start()]
-        before = re.search(r"\bantes (?:de|del) (?:el )?(?:ano )?$", prefix)
-        since = re.search(r"\b(?:desde|a partir del?) (?:el )?(?:ano )?$", prefix)
+        before = re.search(
+            r"\b(?:antes (?:de|del)|previo al?|con anterioridad al?) (?:el )?(?:ano )?$", prefix
+        )
+        since = re.search(
+            r"\b(?:desde|despues de|con posterioridad a|a partir del?) (?:el )?(?:ano )?$", prefix
+        )
         if before and len(dates) == 1:
             first = last = first - timedelta(days=1)
             start = end = min(cutoff, _day_number(first))
@@ -370,14 +405,20 @@ def scope_for_question(
 
     relative = [m for m in _RELATIVE.finditer(request) if past or not _is_fact(request, m)]
     old_rule = any(past or not _is_fact(request, m) for m in _OLD_RULE.finditer(request))
-    earlier = bool(_BEFORE_ALONE.search(request) or _BEFORE_REFORM.search(request))
+    bare = bool(_BEFORE_ALONE.search(asked))
+    earlier = bare or bool(_BEFORE_REFORM.search(asked))
     changed_article = any(_matches_article(doc.metadata, articles) for doc in managed_docs)
-    if old_rule or (past and (relative or earlier or (changed_article and not current))):
+    if (
+        old_rule
+        or (past and (relative or earlier))
+        or ((past or bare) and changed_article and not current)
+    ):
         return _clarify(cutoff, ASK_PAST_DATE)
     notice = None
-    if past or relative:
+    if _PAST_VERB.search(masked) or relative or bare:
         notice = UNDATED_PAST
-    elif _DATE.search(masked) and _FACT.search(masked):
+    elif _DATE.search(masked):
+        # Una fecha que no fijó el período nunca se descarta sin decirlo.
         notice = FACT_DATE
     return TemporalScope(cutoff, cutoff, cutoff, articles=tuple(sorted(articles)), notice=notice)
 
@@ -389,26 +430,31 @@ def question_with_temporal_reference(
     current, previous = _normalize(question), _normalize(previous_question)
     articles = sorted(_articles(previous)) if not _articles(current) else []
     suffix = f" (artículo {articles[0]})" if len(articles) == 1 else ""
-    if previous_answer in _CLARIFICATIONS and not _ASKS.search(current):
-        act = re.search(r"\b(?:resolucion|decreto|ley)\b", current)
-        if act or any(p.search(current) for p in (_DATE, _RELATIVE, _BEFORE_REFORM, _VAGUE_REPLY)):
+    if previous_answer in _CLARIFICATIONS:
+        # «Cuando empezó la pandemia» responde a la aclaración; no es una pregunta nueva.
+        asks = "?" in current or (_ASKS.search(current) and not current.startswith("cuando "))
+        if not asks and _DATE_REPLY.search(current):
+            act = re.search(r"\b(?:resolucion|decreto|ley)\b", current)
             lead = "antes de " if act and "antes" in previous and "antes" not in current else ""
             return f"{lead}{question} — ¿qué aplicaba entonces?{suffix}"
-    if _DATE.search(current):
+    if _DATE.search(_IDENTIFIER.sub(" x ", current)):
         return f"{question}{suffix}" if _FOLLOWUP_DATE.search(current) else question
-    if _CURRENT.search(current) or not (
-        re.match(r"[¿? ]*y\b", current) or _PAST_VERB.search(current)
-    ):
+    asked = _asked(current)
+    past_turn = bool(_PAST_VERB.search(asked) or _BEFORE_ALONE.search(asked))
+    if _NOW.search(current) or not (past_turn or _ELLIPSIS.match(current)):
         return question
     if change := _BEFORE_CHANGE.search(previous):
         reference = change.group(0)
     else:
-        _, request = _split_request(_IDENTIFIER.sub(" x ", previous))
-        past = bool(_PAST_VERB.search(request))
-        dates = [m for m in _DATE.finditer(request) if past or not _is_fact(request, m)]
+        narrative, request = _split_request(_IDENTIFIER.sub(" x ", previous))
+        past = bool(_PAST_VERB.search(_asked(request)))
+        dates = _consulted_dates(narrative, request, past)
         if not dates:
-            return question
-        opening = re.search(r"\b(?:antes (?:de|del)|desde(?: el)?) $", request[: dates[0].start()])
+            # «¿Y antes?» sigue hablando del mismo artículo.
+            return f"{question}{suffix}" if past_turn else question
+        opening = re.search(
+            r"\b(?:antes (?:de|del)|desde(?: el)?) $", dates[0].string[: dates[0].start()]
+        )
         reference = opening.group(0) if opening else "en "
         reference += " y ".join(m.group(0) for m in dates)
     return f"{reference}, {question}{suffix}"
