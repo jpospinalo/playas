@@ -4,6 +4,12 @@ Uso (desde ``rag/``)::
 
     uv run python -m evaluation.comparar_gold --salida /tmp/comparar-gold
 
+Con el control contra la colección de la que salieron las listas archivadas
+(servir antes una copia con ``chroma run --path COPIA --port 8011``)::
+
+    uv run python -m evaluation.comparar_gold --salida /tmp/comparar-gold \
+        --captura http://127.0.0.1:8011/rag_playas --continuar-sin-paridad
+
 Carga cada paquete desde su ``GOLD_A.jsonl.gz`` (verificando las huellas de su
 manifiesto) y recupera con el código de **producción**: ``_get_bm25_base``,
 ``vigencia_scope``, ``get_ensemble_retriever`` y su fusión RRF. Solo se sustituyen
@@ -23,6 +29,13 @@ Antes de comparar exige **paridad**: con el paquete de
 ``data/rrf-referencia-v1.json`` deben salir las mismas listas BM25, vectoriales y
 top 4 archivadas. Si no, se detiene sin escribir comparaciones.
 
+Las listas archivadas **no** salieron de los vectores del paquete sino de una
+colección local con los mismos textos y vectores recalculados. Con ``--captura``
+(una copia de esa colección servida por Chroma, identificada por la huella de sus
+vectores) el control usa su índice. ``--continuar-sin-paridad`` permite comparar
+solo si, con la captura, el top 4 y BM25 son idénticos; la salida queda marcada
+como sin paridad estricta.
+
 Qué **no** reproduce: el enriquecimiento y el enrutado con LLM (la consulta es la
 pregunta tal cual y sin filtro por tipo), las rutas documentales verificadas
 (radicado, artículo, adopción de planes) ni la generación.
@@ -39,12 +52,13 @@ import json
 import math
 import subprocess
 import sys
-from collections.abc import Callable, Iterator, Sequence
+from collections.abc import Callable, Iterable, Iterator, Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
 from typing import Any, cast
+from urllib.parse import urlsplit
 
 import httpx
 import numpy as np
@@ -78,6 +92,10 @@ PREGUNTAS_REALES = Path(__file__).resolve().parent / "data" / "preguntas-reales-
 SEMILLA = 20261207
 REPETICIONES = 10000
 METRICAS = ("acierto_top4", "acierto_candidatos", "mrr_top4")
+# Vectores (6 decimales) de la colección de la que salieron las listas de
+# rrf-referencia-v1.json: ``huella.sha256_embeddings_6dec`` del ``carriles.json``
+# del barrido que las capturó.
+HUELLA_VECTORES_CAPTURA = "f1adebdef8229a051230a9a3c73244f10cfe88a355bbbbc2cfaa5586e587d8f1"
 
 
 class ErrorComparacion(RuntimeError):
@@ -336,6 +354,23 @@ def rangos(
         }
 
 
+def carril_chroma(coleccion: Any) -> BuscarVector:
+    """Carril vectorial sobre el índice de una colección de Chroma, con ``where()``."""
+
+    def buscar(
+        _: Paquete, vector: Sequence[float], k: int, ambito: TemporalScope | None
+    ) -> list[str]:
+        res = coleccion.query(
+            query_embeddings=[list(vector)],
+            n_results=k,
+            where=ambito.where() if ambito else None,
+            include=[],
+        )
+        return list(res["ids"][0])
+
+    return buscar
+
+
 def carril_hnsw(paquete: Paquete) -> BuscarVector:
     """Carril vectorial con HNSW de Chroma **en memoria** y el ``where()`` real,
     con la configuración del índice que declara el despliegue."""
@@ -372,18 +407,100 @@ def carril_hnsw(paquete: Paquete) -> BuscarVector:
             ],
         )
 
-    def buscar(
-        _: Paquete, vector: Sequence[float], k: int, ambito: TemporalScope | None
-    ) -> list[str]:
-        res = coleccion.query(
-            query_embeddings=[_normalizar(vector)],
-            n_results=k,
-            where=ambito.where() if ambito else None,
-            include=[],
-        )
-        return list(res["ids"][0])
+    return carril_chroma(coleccion)
 
-    return buscar
+
+# --------------------------------------------------------------------------
+# Colección capturada
+# --------------------------------------------------------------------------
+
+
+def huella_vectores(filas: Iterable[tuple[str, Sequence[float]]]) -> str:
+    """SHA-256 de (id, vector a 6 decimales) ordenados por id, como en el barrido."""
+    h = hashlib.sha256()
+    for ident, vector in sorted(filas, key=lambda f: f[0]):
+        numeros = ",".join(f"{round(float(x), 6):.6f}" for x in vector)
+        h.update((ident + "\x1f" + numeros + "\x1e").encode())
+    return h.hexdigest()
+
+
+@dataclass(frozen=True)
+class Captura:
+    coleccion: Any
+    vectores: np.ndarray  # normalizados, en el orden de ``gold.orden``
+    huella_vectores: str
+
+
+def leer_captura(coleccion: Any, paquete: Paquete, huella_esperada: str | None = None) -> Captura:
+    """Exige que la colección tenga los textos y metadatos del paquete y los
+    vectores de la huella archivada."""
+    ids: list[str] = []
+    textos: list[str] = []
+    metadatos: list[dict[str, Any]] = []
+    vectores: list[Sequence[float]] = []
+    for inicio in range(0, coleccion.count(), 2000):
+        lote = coleccion.get(
+            include=["documents", "metadatas", "embeddings"], limit=2000, offset=inicio
+        )
+        ids += lote["ids"]
+        textos += lote["documents"]
+        metadatos += lote["metadatas"]
+        vectores += list(lote["embeddings"])
+    if cr.huella_filas(zip(ids, textos, metadatos, strict=True)) != paquete.gold.huella:
+        raise ErrorComparacion("Captura: los textos o metadatos no son los del paquete")
+    huella = huella_vectores(zip(ids, vectores, strict=True))
+    if huella != (huella_esperada or HUELLA_VECTORES_CAPTURA):
+        raise ErrorComparacion(f"Captura: vectores con huella {huella[:16]}, no la archivada")
+    por_id = dict(zip(ids, vectores, strict=True))
+    if set(por_id) != set(paquete.gold.orden):
+        raise ErrorComparacion("Captura: los ids no son los chunk_id del paquete")
+    return Captura(coleccion, _normalizar([por_id[i] for i in paquete.gold.orden]), huella)
+
+
+def _coleccion_remota(url: str) -> Any:
+    """``http://host:puerto/colección`` de un Chroma que sirve una **copia**."""
+    import chromadb
+    from chromadb.config import Settings
+
+    partes = urlsplit(url)
+    cliente = chromadb.HttpClient(
+        host=partes.hostname or "127.0.0.1",
+        port=partes.port or 8000,
+        settings=Settings(anonymized_telemetry=False),
+    )
+    return cliente.get_collection(partes.path.strip("/"), embedding_function=None)
+
+
+def distancia_vectores(paquete: Paquete, captura: Captura) -> dict[str, Any]:
+    """Cuánto se separan los vectores del paquete de los capturados."""
+    cosenos = (paquete.vectores * captura.vectores).sum(axis=1)
+    return {
+        "total": len(cosenos),
+        "distintos": int((1 - cosenos > 1e-6).sum()),
+        "coseno_minimo": float(cosenos.min()),
+        "coseno_mediano": float(np.median(cosenos)),
+    }
+
+
+def brecha_similitud(
+    paquete: Paquete, vector: Sequence[float], archivado: list[str], recalculado: list[str]
+) -> float:
+    """Mayor diferencia de coseno entre los fragmentos que ocupan el mismo puesto."""
+    similitud = paquete.vectores @ _normalizar(vector)
+    pos = {i: n for n, i in enumerate(paquete.gold.orden)}
+    return max(
+        (
+            abs(float(similitud[pos[a]] - similitud[pos[b]]))
+            for a, b in zip(archivado, recalculado, strict=False)
+            if a != b
+        ),
+        default=0.0,
+    )
+
+
+def puede_comparar(estricta: bool, top4_captura: bool | None, forzar: bool) -> bool:
+    """Sin paridad estricta solo se compara si se pide y la captura reproduce el top 4."""
+    return estricta or (forzar and top4_captura is True)
 
 
 # --------------------------------------------------------------------------
@@ -401,6 +518,32 @@ def _identidad_ollama() -> dict[str, str]:
     raise ErrorComparacion(f"Ollama no tiene el modelo {OLLAMA_EMBEDDING_MODEL}")
 
 
+def _dispositivo_ollama() -> str:
+    """Dónde quedó cargado el modelo: el resultado numérico depende de ello."""
+    with httpx.Client(base_url=OLLAMA_BASE_URL, timeout=30) as http:
+        cargados = http.get("/api/ps").raise_for_status().json()["models"]
+    for modelo in cargados:
+        if modelo["name"] == OLLAMA_EMBEDDING_MODEL:
+            if not modelo["size_vram"]:
+                return "cpu"
+            return "gpu" if modelo["size_vram"] >= modelo["size"] else "mixto"
+    return "desconocido"
+
+
+def _clave(texto: str) -> str:
+    return hashlib.sha256(texto.encode()).hexdigest()
+
+
+def leer_vectores(cache: Path, textos: Sequence[str]) -> tuple[dict[str, list[float]], str]:
+    """Vectores de una caché ya calculada, sin llamar a Ollama."""
+    datos = json.loads(cache.read_text(encoding="utf-8"))
+    try:
+        vectores = {t: datos["vectores"][_clave(t)] for t in textos}
+    except KeyError as exc:
+        raise ErrorComparacion(f"{cache}: faltan vectores de consulta") from exc
+    return vectores, datos.get("dispositivo", "sin registrar")
+
+
 def vectores_de_consulta(
     textos: Sequence[str],
     *,
@@ -408,6 +551,7 @@ def vectores_de_consulta(
     digest: str,
     embeber: Callable[[str], list[float]] | None = None,
     identidad: Callable[[], dict[str, str]] = _identidad_ollama,
+    dispositivo: Callable[[], str] = _dispositivo_ollama,
 ) -> dict[str, list[float]]:
     """Vector por consulta, desde la caché; solo llama a Ollama por lo que falte."""
     datos: dict[str, Any] = {}
@@ -417,10 +561,7 @@ def vectores_de_consulta(
             raise ErrorComparacion(f"{cache}: digest {datos['digest']} distinto del paquete")
     guardados: dict[str, list[float]] = datos.get("vectores", {})
 
-    def clave(texto: str) -> str:
-        return hashlib.sha256(texto.encode()).hexdigest()
-
-    faltan = [t for t in dict.fromkeys(textos) if clave(t) not in guardados]
+    faltan = [t for t in dict.fromkeys(textos) if _clave(t) not in guardados]
     if faltan:
         actual = identidad()
         if actual["digest"] != digest:
@@ -430,21 +571,27 @@ def vectores_de_consulta(
         if datos and datos["ollama_version"] != actual["ollama_version"]:
             raise ErrorComparacion("La caché es de otra versión de Ollama; usa otro archivo")
         calcular = embeber or OllamaEmbeddings().embed_query
-        for texto in faltan:
-            guardados[clave(texto)] = calcular(texto)
+        nuevos = {_clave(texto): calcular(texto) for texto in faltan}
+        usado = dispositivo()
+        if datos and datos.get("dispositivo") != usado:
+            raise ErrorComparacion(
+                f"La caché es de otro dispositivo ({datos.get('dispositivo')} ≠ {usado})"
+            )
+        guardados.update(nuevos)
         cache.parent.mkdir(parents=True, exist_ok=True)
         cache.write_text(
             json.dumps(
                 {
                     "modelo": OLLAMA_EMBEDDING_MODEL,
                     **actual,
+                    "dispositivo": usado,
                     "contrato": "POST /api/embeddings {model, prompt}",
                     "vectores": guardados,
                 }
             ),
             encoding="utf-8",
         )
-    return {t: guardados[clave(t)] for t in textos}
+    return {t: guardados[_clave(t)] for t in textos}
 
 
 # --------------------------------------------------------------------------
@@ -476,6 +623,75 @@ def paridad(
                     }
                 )
     return diferencias
+
+
+def _listas_iguales(casos: int, diferencias: list[dict[str, Any]]) -> dict[str, int]:
+    return {
+        carril: casos - sum(d["carril"] == carril for d in diferencias)
+        for carril in ("bm25", "vector", "top4")
+    }
+
+
+def informe_de_paridad(
+    referencia: dict[str, Any],
+    base: Paquete,
+    recuperado: dict[str, Recuperacion],
+    preguntas: dict[str, str],
+    vectores: dict[str, list[float]],
+    corte: str,
+    control: list[dict[str, Any]],
+    url_captura: str | None,
+) -> dict[str, Any]:
+    """Paridad con los vectores del paquete y, si hay captura, con su índice. La
+    paridad que decide es la de la captura: de ahí salieron las listas."""
+    n = len(referencia["casos"])
+    bm25_mal = [f for f in control if f["estado"] in ("distinto", "empate_en_corte")]
+
+    def diferencias_de(vistos: dict[str, Recuperacion], paquete: Paquete) -> list[dict[str, Any]]:
+        filas = paridad(referencia, base, vistos)
+        for d in filas:
+            if d["carril"] == "vector":
+                d["brecha_similitud"] = brecha_similitud(
+                    paquete,
+                    vectores[consulta_de(preguntas[d["id"]])],
+                    d["archivado"],
+                    d["recalculado"],
+                )
+        return filas
+
+    diferencias = diferencias_de(recuperado, base)
+    listas = {"vectores del paquete": _listas_iguales(n, diferencias)}
+    captura_informe: dict[str, Any] | None = None
+    decisivas = diferencias
+    if url_captura:
+        captura = leer_captura(_coleccion_remota(url_captura), base)
+        casos_ref = {c["id"]: preguntas[c["id"]] for c in referencia["casos"]}
+        vistos = recuperar(base, casos_ref, vectores, corte, carril_chroma(captura.coleccion))
+        decisivas = diferencias_de(vistos, dataclasses.replace(base, vectores=captura.vectores))
+        listas["colección capturada"] = _listas_iguales(n, decisivas)
+        captura_informe = {
+            "url": url_captura,
+            "huella_vectores": captura.huella_vectores,
+            "vectores_paquete_vs_captura": distancia_vectores(base, captura),
+            "diferencias": decisivas,
+            "top4_y_bm25_identicos": not bm25_mal
+            and not any(d["carril"] in ("bm25", "top4") for d in decisivas),
+        }
+    return {
+        "paquete": base.nombre,
+        "huella_referencia": cr.huella_referencia(referencia),
+        "casos": n,
+        "listas_iguales": listas,
+        "diferencias": diferencias,
+        "control_captura": captura_informe,
+        "control_bm25_top30": {
+            "casos": len(control),
+            "iguales": sum(f["estado"] == "igual" for f in control),
+            "empates_fuera_del_corte": [f["id"] for f in control if f["estado"] == "empate"],
+            "distintos_o_en_corte": bm25_mal,
+        },
+        "paridad": not decisivas and not bm25_mal,
+    }
 
 
 # --------------------------------------------------------------------------
@@ -688,6 +904,14 @@ def tablas_markdown(resultado: dict[str, Any]) -> str:
     lineas = [
         "# Tablas generadas desde resultados.json",
         "",
+    ]
+    if not resultado["paridad"]["estricta"]:
+        lineas += [
+            "**Sin paridad estricta** con las listas archivadas (ver paridad.json): "
+            f"{resultado['paridad']['listas_iguales']}.",
+            "",
+        ]
+    lineas += [
         "## Medias por variante (IC95 bootstrap)",
         "",
         "| Grupo | Variante | Acierto top 4 | Acierto candidatos | MRR top 4 |",
@@ -814,28 +1038,20 @@ def _ejecutar(args: argparse.Namespace) -> int:
 
     args.salida.mkdir(parents=True, exist_ok=True)
     recs = {base.nombre: recuperar(base, preguntas, vectores, corte)}
-    diferencias = paridad(referencia, base, recs[base.nombre])
     control = cr.control_bm25(referencia, base.gold, banco)
-    bm25_mal = [f for f in control if f["estado"] in ("distinto", "empate_en_corte")]
-    informe_paridad = {
-        "paquete": base.nombre,
-        "referencia": args.referencia.name,
-        "huella_referencia": cr.huella_referencia(referencia),
-        "casos": len(referencia["casos"]),
-        "diferencias": diferencias,
-        "control_bm25_top30": {
-            "casos": len(control),
-            "iguales": sum(f["estado"] == "igual" for f in control),
-            "empates_fuera_del_corte": [f["id"] for f in control if f["estado"] == "empate"],
-            "distintos_o_en_corte": bm25_mal,
-        },
-        "paridad": not diferencias and not bm25_mal,
-        "entorno": _entorno(),
-    }
+    informe_paridad = informe_de_paridad(
+        referencia, base, recs[base.nombre], preguntas, vectores, corte, control, args.captura
+    )
+    informe_paridad.update(referencia=args.referencia.name, entorno=_entorno())
     _json(args.salida / "paridad.json", informe_paridad)
-    distintos = len({(d["id"], d["carril"]) for d in diferencias})
-    print(f"Paridad con {base.nombre}: {distintos} listas distintas en {len(casos)} casos")
-    if not informe_paridad["paridad"]:
+    for origen, conteo in informe_paridad["listas_iguales"].items():
+        print(f"Paridad ({origen}): {conteo} de {len(casos)} casos")
+    captura = informe_paridad["control_captura"]
+    if not puede_comparar(
+        informe_paridad["paridad"],
+        captura["top4_y_bm25_identicos"] if captura else None,
+        args.continuar_sin_paridad,
+    ):
         print("Sin paridad: no se comparan paquetes. Ver paridad.json", file=sys.stderr)
         return 1
 
@@ -923,6 +1139,43 @@ def _ejecutar(args: argparse.Namespace) -> int:
                 "sumas": {x: sum(m[c.id][x] for c in casos) for x in METRICAS},
             }
 
+    sensibilidad: dict[str, Any] | None = None
+    if args.cache_alternativa:
+        de_casos = {c.id: preguntas[c.id] for c in casos}
+        otros, dispositivo = leer_vectores(
+            args.cache_alternativa, [consulta_de(q) for q in de_casos.values()]
+        )
+        alternos = {v.nombre: recuperar(v, de_casos, otros, corte) for v in variantes}
+        medidos = {v.nombre: medidas(v, casos, alternos[v.nombre]) for v in variantes}
+        sensibilidad = {
+            "cache": str(args.cache_alternativa),
+            "sha256": _sha256(args.cache_alternativa),
+            "dispositivo": dispositivo,
+            "variantes": {
+                v: {
+                    "sumas": {x: sum(m[c.id][x] for c in casos) for x in METRICAS},
+                    "top4_distinto": [
+                        c.id for c in casos if alternos[v][c.id].top != recs[v][c.id].top
+                    ],
+                    "casos_con_otro_resultado": [
+                        c.id for c in casos if m[c.id] != valores[v][c.id]
+                    ],
+                }
+                for v, m in medidos.items()
+            },
+            "comparaciones": [
+                {
+                    "antes": a,
+                    "despues": b,
+                    "grupos": comparar_medidas(
+                        casos, medidos[a], medidos[b], args.semilla, args.repeticiones
+                    ),
+                }
+                for n, a in enumerate(nombres)
+                for b in nombres[n + 1 :]
+            ],
+        }
+
     perfil = perfil_produccion()
     resultado = {
         "entorno": _entorno(),
@@ -934,7 +1187,13 @@ def _ejecutar(args: argparse.Namespace) -> int:
             "cache": str(args.cache),
             "sha256": _sha256(args.cache),
             **{k: cache[k] for k in ("modelo", "digest", "ollama_version", "contrato")},
+            "dispositivo": cache.get("dispositivo", "sin registrar"),
         },
+        "paridad": {
+            "estricta": informe_paridad["paridad"],
+            "listas_iguales": informe_paridad["listas_iguales"],
+        },
+        "sensibilidad": sensibilidad,
         "paquetes": {
             p.nombre: {
                 "registros": len(p.gold.orden),
@@ -999,6 +1258,20 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--preguntas-reales", type=Path, default=PREGUNTAS_REALES)
     parser.add_argument("--split", type=Path, help="Split externo para cotejar dev/test")
     parser.add_argument("--control-hnsw", action="store_true")
+    parser.add_argument(
+        "--captura",
+        help="http://host:puerto/colección con una COPIA de la colección de las listas archivadas",
+    )
+    parser.add_argument(
+        "--continuar-sin-paridad",
+        action="store_true",
+        help="Comparar aunque difiera una lista vectorial, si la captura reproduce top 4 y BM25",
+    )
+    parser.add_argument(
+        "--cache-alternativa",
+        type=Path,
+        help="Otros vectores de consulta ya calculados, para medir la sensibilidad",
+    )
     parser.add_argument("--semilla", type=int, default=SEMILLA)
     parser.add_argument("--repeticiones", type=int, default=REPETICIONES)
     args = parser.parse_args(argv)

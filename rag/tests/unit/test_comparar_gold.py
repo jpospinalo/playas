@@ -219,19 +219,42 @@ def test_vectores_se_calculan_una_vez_y_quedan_en_cache(tmp_path: Path) -> None:
         llamadas.append(texto)
         return [float(len(texto)), 0.0]
 
-    args: dict[str, Any] = {"cache": cache, "digest": "d1", "identidad": lambda: IDENTIDAD}
+    args: dict[str, Any] = {
+        "cache": cache,
+        "digest": "d1",
+        "identidad": lambda: IDENTIDAD,
+        "dispositivo": lambda: "cpu",
+    }
     uno = cg.vectores_de_consulta(["a", "bb", "a"], embeber=embeber, **args)
     dos = cg.vectores_de_consulta(["bb", "a"], embeber=embeber, **args)
     assert llamadas == ["a", "bb"]
     assert uno == dos == {"a": [1.0, 0.0], "bb": [2.0, 0.0]}
     guardado = json.loads(cache.read_text())
     assert guardado["digest"] == "d1" and guardado["ollama_version"] == "9.9"
+    assert guardado["dispositivo"] == "cpu"
+
+
+def test_no_mezcla_vectores_de_cpu_y_gpu_en_la_misma_cache(tmp_path: Path) -> None:
+    args: dict[str, Any] = {
+        "cache": tmp_path / "c.json",
+        "digest": "d1",
+        "embeber": lambda _: [1.0],
+        "identidad": lambda: IDENTIDAD,
+    }
+    cg.vectores_de_consulta(["a"], dispositivo=lambda: "cpu", **args)
+    with pytest.raises(cg.ErrorComparacion, match="dispositivo"):
+        cg.vectores_de_consulta(["b"], dispositivo=lambda: "gpu", **args)
 
 
 def test_cache_de_otro_modelo_se_rechaza(tmp_path: Path) -> None:
     cache = tmp_path / "c.json"
     cg.vectores_de_consulta(
-        ["a"], cache=cache, digest="d1", embeber=lambda _: [1.0], identidad=lambda: IDENTIDAD
+        ["a"],
+        cache=cache,
+        digest="d1",
+        embeber=lambda _: [1.0],
+        identidad=lambda: IDENTIDAD,
+        dispositivo=lambda: "cpu",
     )
     with pytest.raises(cg.ErrorComparacion, match="digest"):
         cg.vectores_de_consulta(["a"], cache=cache, digest="otro", embeber=lambda _: [1.0])
@@ -285,6 +308,127 @@ def test_paridad_exige_el_mismo_gold(sin_control: cg.Paquete, controlado: cg.Paq
     r = _recuperar(sin_control)
     with pytest.raises(cr.ErrorReferencia):
         cg.paridad(_referencia(sin_control, r), controlado, {"q": r})
+
+
+# --------------------------------------------------------------------------
+# Colección capturada
+# --------------------------------------------------------------------------
+
+
+class _Coleccion:
+    """Imita lo que se usa de una colección de Chroma: ``count``, ``get`` y ``query``."""
+
+    def __init__(self, filas: list[dict[str, Any]]) -> None:
+        self.filas = filas
+        self.filtros: list[Any] = []
+
+    def count(self) -> int:
+        return len(self.filas)
+
+    def get(self, *, include: list[str], limit: int, offset: int) -> dict[str, list[Any]]:
+        lote = self.filas[offset : offset + limit]
+        return {
+            "ids": [f["id"] for f in lote],
+            "documents": [f["document"] for f in lote],
+            "metadatas": [f["metadata"] for f in lote],
+            "embeddings": [f["embedding"] for f in lote],
+        }
+
+    def query(self, **kwargs: Any) -> dict[str, list[list[str]]]:
+        self.filtros.append(kwargs["where"])
+        return {"ids": [["s3", "s1"][: kwargs["n_results"]]]}
+
+
+def test_huella_de_vectores_es_la_del_barrido() -> None:
+    serial = "a\x1f1.000000,0.000000\x1eb\x1f0.333333,0.500000\x1e"
+    filas = [("b", [1 / 3, 0.5]), ("a", [1.0, 0.0])]  # el orden de entrada no importa
+    assert cg.huella_vectores(filas) == hashlib.sha256(serial.encode()).hexdigest()
+
+
+def test_captura_se_lee_y_se_coteja_con_las_dos_huellas(sin_control: cg.Paquete) -> None:
+    filas = _filas(False)
+    huella = cg.huella_vectores((f["id"], f["embedding"]) for f in filas)
+    captura = cg.leer_captura(_Coleccion(filas), sin_control, huella)
+    assert captura.vectores.shape == sin_control.vectores.shape
+    with pytest.raises(cg.ErrorComparacion, match="vectores"):
+        cg.leer_captura(_Coleccion(filas), sin_control, "otra")
+    filas[0]["document"] = "otro texto"
+    with pytest.raises(cg.ErrorComparacion, match="textos"):
+        cg.leer_captura(_Coleccion(filas), sin_control, huella)
+
+
+def test_carril_de_coleccion_usa_su_indice_y_el_filtro(sin_control: cg.Paquete) -> None:
+    coleccion = _Coleccion(_filas(False))
+    r = cg.recuperar(
+        sin_control,
+        {"q": CONSULTA},
+        VECTOR_CONSULTA,
+        CORTE,
+        cg.carril_chroma(coleccion),
+    )["q"]
+    assert r.vector == ["s3", "s1"]
+    assert coleccion.filtros and set(coleccion.filtros) == {None}
+
+
+def test_diferencia_de_vectores_entre_paquete_y_captura(sin_control: cg.Paquete) -> None:
+    filas = _filas(False)
+    filas[4]["embedding"] = [0.0, 1.0, 0.0]  # s3 cambia de dirección
+    huella = cg.huella_vectores((f["id"], f["embedding"]) for f in filas)
+    captura = cg.leer_captura(_Coleccion(filas), sin_control, huella)
+    d = cg.distancia_vectores(sin_control, captura)
+    assert d["total"] == 8 and d["distintos"] == 1
+    assert d["coseno_minimo"] == pytest.approx(0.0)
+
+
+def test_brecha_de_similitud_de_un_intercambio(sin_control: cg.Paquete) -> None:
+    brecha = cg.brecha_similitud(sin_control, [1.0, 0.0, 0.0], ["s1", "s2"], ["s2", "s1"])
+    assert brecha == pytest.approx(0.7071, abs=1e-4)
+
+
+@pytest.mark.parametrize(
+    "estricta, top4_captura, forzar, esperado",
+    [
+        (True, None, False, True),
+        (False, None, True, False),  # sin control de captura no hay cómo justificarlo
+        (False, True, False, False),  # nunca continúa solo
+        (False, True, True, True),
+        (False, False, True, False),  # ni forzado si el top 4 no se reproduce
+    ],
+)
+def test_compuerta_de_paridad(
+    estricta: bool, top4_captura: bool | None, forzar: bool, esperado: bool
+) -> None:
+    assert cg.puede_comparar(estricta, top4_captura, forzar) is esperado
+
+
+def test_la_paridad_la_decide_la_captura(
+    sin_control: cg.Paquete, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    filas = _filas(False)
+    coleccion = _Coleccion(filas)
+    preguntas = {"q": CONSULTA}
+    capturado = cg.recuperar(
+        sin_control, preguntas, VECTOR_CONSULTA, CORTE, cg.carril_chroma(coleccion)
+    )["q"]
+    referencia = _referencia(sin_control, capturado)
+    del_paquete = _recuperar(sin_control)
+    args = (referencia, sin_control, {"q": del_paquete}, preguntas, VECTOR_CONSULTA, CORTE, [])
+
+    sin_captura = cg.informe_de_paridad(*args, None)
+    assert sin_captura["paridad"] is False and sin_captura["control_captura"] is None
+
+    huella = cg.huella_vectores((f["id"], f["embedding"]) for f in filas)
+    monkeypatch.setattr(cg, "HUELLA_VECTORES_CAPTURA", huella)
+    monkeypatch.setattr(cg, "_coleccion_remota", lambda _: coleccion)
+    con_captura = cg.informe_de_paridad(*args, "http://x/c")
+    assert con_captura["paridad"] is True
+    assert con_captura["control_captura"]["top4_y_bm25_identicos"] is True
+    assert con_captura["listas_iguales"]["colección capturada"] == {
+        "bm25": 1,
+        "vector": 1,
+        "top4": 1,
+    }
+    assert con_captura["diferencias"]  # las del paquete se conservan a la vista
 
 
 # --------------------------------------------------------------------------
