@@ -37,6 +37,12 @@ data/gold/
 !data/README.md
 !data/corpus-catalog.json
 !data/corpus-curation.json
+!data/gold-catalogo.json
+!data/gold-exclusiones.json
+!data/gold-equivalencias-carrero.json
+!data/GOLD-VERSIONES.json
+!data/PRUEBA-TRES-CAPAS.json
+!data/GOLD-FORMA-CUERPOS.jsonl
 !data/CORPUS_CATALOG.md
 
 # 5) Resultados de evaluación (pueden contener datos sensibles)
@@ -103,53 +109,18 @@ _claude_sync/
 *.deb
 session-manager-plugin.deb
 
-# Entrega lógica Gold: selección explícita, fuera de data/*.jsonl.gz.
+# Cada respaldo Gold publica los cinco archivos de su contrato.
 !data/chroma-releases/
 data/chroma-releases/*
-!data/chroma-releases/gold-a-769a847f096b/
-data/chroma-releases/gold-a-769a847f096b/*
-!data/chroma-releases/gold-a-769a847f096b/GOLD_A.jsonl.gz
-!data/chroma-releases/gold-a-769a847f096b/PROCEDENCIA_GOLD_A.json
-!data/chroma-releases/gold-a-769a847f096b/manifest.json
-!data/chroma-releases/gold-a-769a847f096b/README.md
-!data/chroma-releases/gold-a-769a847f096b/verificar_paquete.py
 !data/chroma-releases/README.md
-!data/chroma-releases/gold-a-cc7bf44b54a9/
-data/chroma-releases/gold-a-cc7bf44b54a9/*
-!data/chroma-releases/gold-a-cc7bf44b54a9/GOLD_A.jsonl.gz
-!data/chroma-releases/gold-a-cc7bf44b54a9/PROCEDENCIA_GOLD_A.json
-!data/chroma-releases/gold-a-cc7bf44b54a9/manifest.json
-!data/chroma-releases/gold-a-cc7bf44b54a9/README.md
-!data/chroma-releases/gold-a-cc7bf44b54a9/verificar_paquete.py
-!data/chroma-releases/gold-a-cc7bf44b54a9-validation/
-data/chroma-releases/gold-a-cc7bf44b54a9-validation/*
-!data/chroma-releases/gold-a-cc7bf44b54a9-validation/README.md
+!data/chroma-releases/gold-a-*/
+data/chroma-releases/gold-a-*/*
+!data/chroma-releases/gold-a-*/GOLD_A.jsonl.gz
+!data/chroma-releases/gold-a-*/PROCEDENCIA_GOLD_A.json
+!data/chroma-releases/gold-a-*/manifest.json
+!data/chroma-releases/gold-a-*/README.md
+!data/chroma-releases/gold-a-*/verificar_paquete.py
+
+# Validación histórica de cc7.
 !data/chroma-releases/gold-a-cc7bf44b54a9-validation/validation.json
 !data/chroma-releases/gold-a-cc7bf44b54a9-validation/evidence.jsonl.gz
-
-# Gold A documentary release; preserve the existing historical packages.
-!data/chroma-releases/gold-a-c0f00d37730b/
-data/chroma-releases/gold-a-c0f00d37730b/*
-!data/chroma-releases/gold-a-c0f00d37730b/GOLD_A.jsonl.gz
-!data/chroma-releases/gold-a-c0f00d37730b/PROCEDENCIA_GOLD_A.json
-!data/chroma-releases/gold-a-c0f00d37730b/manifest.json
-!data/chroma-releases/gold-a-c0f00d37730b/README.md
-!data/chroma-releases/gold-a-c0f00d37730b/verificar_paquete.py
-
-# Gold r5 seleccionado en corpus.
-!data/chroma-releases/gold-a-86418c3fce3d/
-data/chroma-releases/gold-a-86418c3fce3d/*
-!data/chroma-releases/gold-a-86418c3fce3d/GOLD_A.jsonl.gz
-!data/chroma-releases/gold-a-86418c3fce3d/PROCEDENCIA_GOLD_A.json
-!data/chroma-releases/gold-a-86418c3fce3d/manifest.json
-!data/chroma-releases/gold-a-86418c3fce3d/README.md
-!data/chroma-releases/gold-a-86418c3fce3d/verificar_paquete.py
-
-# Gold definitivo seleccionado en corpus.
-!data/chroma-releases/gold-a-b83389e19163/
-data/chroma-releases/gold-a-b83389e19163/*
-!data/chroma-releases/gold-a-b83389e19163/GOLD_A.jsonl.gz
-!data/chroma-releases/gold-a-b83389e19163/PROCEDENCIA_GOLD_A.json
-!data/chroma-releases/gold-a-b83389e19163/README.md
-!data/chroma-releases/gold-a-b83389e19163/manifest.json
-!data/chroma-releases/gold-a-b83389e19163/verificar_paquete.py

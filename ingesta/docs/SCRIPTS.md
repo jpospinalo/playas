@@ -53,9 +53,11 @@ los errores de LLM y la política de omitir existentes deben revisarse.
 `utils/audit_local_corpus.py` inspecciona `../data/documents/` y genera
 `data/corpus-catalog.json` y `data/CORPUS_CATALOG.md`. Usa solo la biblioteca
 estándar; no importa la ingesta productiva ni consulta S3, ChromaDB, Ollama o
-un LLM. Ver [capas, registro y uso del corpus](../../data/README.md).
+un LLM. Esos artefactos son históricos. El catálogo vigente es
+[data/gold-catalogo.json](../../data/gold-catalogo.json). Conserva los
+inventarios históricos sin regenerarlos con el Gold definitivo.
 
-Desde `ingesta/`, con su Python 3.12 ya instalado:
+Para reproducir el cotejo histórico, desde `ingesta/` con Python 3.12:
 
 ```bash
 # Comprobar los dos inventarios sin escribir archivos.
@@ -63,10 +65,8 @@ Desde `ingesta/`, con su Python 3.12 ya instalado:
 ```
 
 Para inspeccionar sin cotejar los artefactos generados, omitir `--check`.
-Para regenerarlos, reemplazarlo por `--write`: esta opción escribe solamente
-los dos inventarios y no modifica el corpus. No regenerarlos si sus entradas
-no cambiaron. La herramienta también se puede ejecutar por ruta; los argumentos
-relativos, incluido `--export`, se resuelven respecto del repositorio.
+La opción histórica `--write` regenera los dos inventarios a partir de sus
+entradas históricas. Los argumentos relativos se resuelven respecto del repositorio.
 
 El export se indica explícitamente; no se selecciona por fecha. Sin `--export`,
 la comparación con el backup queda sin comprobar. Su colección y fecha se

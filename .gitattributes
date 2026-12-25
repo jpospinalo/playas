@@ -1,2 +1,5 @@
 # Los paquetes Gold A se verifican por bytes, independientemente de core.autocrlf.
 data/chroma-releases/gold-a-*/* -text
+
+# Los originales HTML se conservan byte a byte según su huella en el catálogo.
+data/documents/raw/normativa/DUR-107[1679].html binary

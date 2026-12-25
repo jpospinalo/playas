@@ -24,74 +24,14 @@ Conservar juntos los cinco archivos de cada paquete: `GOLD_A.jsonl.gz`,
 `README.md`. El verificador comprueba sus huellas. El README y el
 manifiesto internos describen el estado al empaquetar.
 
-La fuente documental histórica de cc7 corresponde a
-`323fda951c74099fa92602b7ada634542b967ee3`; ese paquete se incorporó en
-`9c5dc755e327ad02000f7721d08e8728c8f163f8`. Su historial de restauración se
-conserva en las secciones operativas siguientes. Para cotejar campos e IDs,
-consultar el [inventario y la descripción de Gold](../README.md).
-
-## Respaldo documental c0f00d37730b
-
-El origen se acredita mediante un snapshot de 56 fuentes cuyo descriptor está
-embebido en el manifest. SHA-256 del snapshot:
-`3889fd6a6320494eb46119ae1c4a0f8dfdf592625d0ba1c3bb647970fdba928a`.
-Son 55 archivos coincidentes con la base Git `58ef232` y el Gold corregido de
-Carrero aprobado, con 130 IDs. La base Git no se presenta como el commit de
-las correcciones: su `source_commit` permanece nulo de forma deliberada.
-Las 56 copias físicas se conservan fuera del paquete junto con sus evidencias;
-el repositorio conserva las fuentes Gold correspondientes. No se deduplican
-las representaciones de Carrero ni se resuelven reservas jurídicas.
-
-Constancia de verificación lógica posterior al empaquetado de la revisión
-documental v1.0: retorno 0, 5.862 registros, dimensión 768, 5.860 vectores
-heredados y dos P2, tres pares duplicados históricos conservados.
-
-| Archivo comprobado | SHA-256 |
-| --- | --- |
-| `manifest.json` | `bfb2d78c512ad412a2d886ea6332dcbae7c07aa542da93b76c73851f2e1b0d6b` |
-| `verificar_paquete.py` | `f884612be77b096f4133008056a4ec6b5191e7982d8a5a54c4fd52fd06552a1f` |
-| `GOLD_A.jsonl.gz` | `c0f00d37730b36f7e65ce436c60eb59310ec895cfa77b6253f55a6893f871a6c` |
-| `PROCEDENCIA_GOLD_A.json` | `be26114abca63430856091c4ec1ef1e0639cbb253d91f79b4e07768b919b374a` |
-
-Los README/manifiestos internos conservan el estado al empaquetar. La
-comprobación de v1.0 aquí registrada ocurrió después: no se reescribieron
-sus archivos para atribuirles una ejecución anterior. Se reutilizan 40 controles
-offline válidos (34 iniciales más seis ajustados), sin repetirlos; dos fallos
-de expectativa del arnés original se conservan en la evidencia externa. G04
-explica la instancia no acreditada sin atribuir órdenes; las doce reservas de
-Antioquia mantienen la abstención. Las citas del puente de copias equivalentes
-de Carrero se cotejaron en JSON/SSE con recuperación local suministrada.
-La admisión ordinaria de esas copias permanece excluida por diseño.
-
-El anexo externo seleccionado y el cierre histórico del empaquetado están
-identificados por sus hashes en `manifest.evidence`. Los tres pares duplicados
-y la reserva histórica de SQLite se mantienen.
-
-El 29 de noviembre de 2026 se restauró c0 en una colección aislada. Se
-cotejaron los 5.862 IDs, cuerpos, metadatos y vectores bajo el contrato de
-lectura verificado para esa imagen. El ensayo JSON/SSE aprobó el transporte
-y conservó G04 y las doce abstenciones de Antioquia. La revisión semántica
-rechazó la promoción por hallazgos de cobertura y atribución en Carrero y el
-caso de erosión y contaminación. En ese ensayo se mantuvo `cc7` como selección.
-La persistencia tras recrear el entorno sigue pendiente de comprobación.
-
-Comprobación local del respaldo documental, sin servicios:
-
-```sh
-python3 -I -S -B data/chroma-releases/gold-a-c0f00d37730b/verificar_paquete.py
-```
-
-La selección de cc7 corresponde al despliegue histórico. El restaurador actual utiliza el Gold definitivo.
-
 ## Obtener y comprobar el respaldo seleccionado por el despliegue
 
-Trabaja en una copia de la rama que vas a desplegar y registra el commit.
-Este ejemplo usa la versión estable de `main`.
+Trabaja en una copia de `corpus` y registra el commit antes de comprobar el respaldo.
 
 ```sh
-git clone --branch main --single-branch https://github.com/jpospinalo/playas.git playas-main
-git -C playas-main rev-parse HEAD
-python3 -I -S -B playas-main/data/chroma-releases/gold-a-cc7bf44b54a9/verificar_paquete.py
+git clone --branch corpus --single-branch https://github.com/jpospinalo/playas.git playas-corpus
+git -C playas-corpus rev-parse HEAD
+(cd playas-corpus && python3 -I -S -B data/restore_gold_release.py --check)
 ```
 
 El verificador usa Python 3.11 o posterior y solo su biblioteca estándar.
@@ -158,15 +98,15 @@ detalla las variables y la consulta de comprobación.
 
 ## Perfil y lectura vectorial
 
-| Elemento | Contrato operativo acreditado para cc7 |
+| Elemento | Contrato operativo del Gold final |
 | --- | --- |
 | Embeddings documentales | `embeddinggemma:latest`, digest `85462619ee721b466c5927d109d4cb765861907d5417b9109caebc4e614679f1` |
 | Runtime de generación del respaldo | Ollama `0.40.13`, dimensión 768, contexto 2.048, parallel 1, batch/microbatch 2.048 |
 | Runtime Chroma verificado | `chromadb/chroma:1.3.5`, Linux/AMD64 |
 | ID de imagen verificado | `sha256:111a6bd768be19721f5b4e88567d0e1d1f5c2ab5161129e711c0a431e667b128` |
-| Índice HNSW | cosine, `ef_construction=100`, `ef_search=100`, `max_neighbors=16`, `resize_factor=1.2`, `sync_threshold=1000` |
+| Índice HNSW | cosine, `ef_construction=100`, `ef_search=800`, `max_neighbors=16`, `resize_factor=1.2`, `sync_threshold=1000` |
 
-El lote final usa `ef_search=800` con los mismos lotes de 200 y demás parámetros del índice. La tabla conserva el perfil con que se acreditó el respaldo publicado.
+El lote final usa lotes de 200 en el orden del respaldo.
 
 El ID observado de imagen identifica el runtime acreditado; no es una instrucción de descarga. La receta y los hashes completos están en el manifiesto. Una etiqueta `latest` o una dimensión coincidente no prueban compatibilidad: las consultas sobre esta colección deben usar embeddings compatibles con ese perfil.
 
@@ -205,7 +145,68 @@ El anexo de cc7 conserva las trazas en `evidence.jsonl.gz` junto a
 cotejar el resto de sus archivos. Para el paquete padre `769a847f096b`,
 la copia de referencia sigue en Git.
 
-## Evidencia operativa histórica de cc7bf44b54a9
+## Historial de c0f00d37730b y cc7bf44b54a9
+
+La fuente documental histórica de cc7 corresponde a
+`323fda951c74099fa92602b7ada634542b967ee3`; ese paquete se incorporó en
+`9c5dc755e327ad02000f7721d08e8728c8f163f8`. Su historial de restauración se
+conserva en las secciones operativas siguientes. Para cotejar campos e IDs,
+consultar el [inventario y la descripción de Gold](../README.md).
+
+### Respaldo documental c0f00d37730b
+
+El origen se acredita mediante un snapshot de 56 fuentes cuyo descriptor está
+embebido en el manifest. SHA-256 del snapshot:
+`3889fd6a6320494eb46119ae1c4a0f8dfdf592625d0ba1c3bb647970fdba928a`.
+Son 55 archivos coincidentes con la base Git `58ef232` y el Gold corregido de
+Carrero aprobado, con 130 IDs. La base Git no se presenta como el commit de
+las correcciones: su `source_commit` permanece nulo de forma deliberada.
+Las 56 copias físicas se conservan fuera del paquete junto con sus evidencias;
+el repositorio conserva las fuentes Gold correspondientes. No se deduplican
+las representaciones de Carrero ni se resuelven reservas jurídicas.
+
+Constancia de verificación lógica posterior al empaquetado de la revisión
+documental v1.0: retorno 0, 5.862 registros, dimensión 768, 5.860 vectores
+heredados y dos P2, tres pares duplicados históricos conservados.
+
+| Archivo comprobado | SHA-256 |
+| --- | --- |
+| `manifest.json` | `bfb2d78c512ad412a2d886ea6332dcbae7c07aa542da93b76c73851f2e1b0d6b` |
+| `verificar_paquete.py` | `f884612be77b096f4133008056a4ec6b5191e7982d8a5a54c4fd52fd06552a1f` |
+| `GOLD_A.jsonl.gz` | `c0f00d37730b36f7e65ce436c60eb59310ec895cfa77b6253f55a6893f871a6c` |
+| `PROCEDENCIA_GOLD_A.json` | `be26114abca63430856091c4ec1ef1e0639cbb253d91f79b4e07768b919b374a` |
+
+Los README/manifiestos internos conservan el estado al empaquetar. La
+comprobación de v1.0 aquí registrada ocurrió después: no se reescribieron
+sus archivos para atribuirles una ejecución anterior. Se reutilizan 40 controles
+offline válidos (34 iniciales más seis ajustados), sin repetirlos; dos fallos
+de expectativa del arnés original se conservan en la evidencia externa. G04
+explica la instancia no acreditada sin atribuir órdenes; las doce reservas de
+Antioquia mantienen la abstención. Las citas del puente de copias equivalentes
+de Carrero se cotejaron en JSON/SSE con recuperación local suministrada.
+La admisión ordinaria de esas copias permanece excluida por diseño.
+
+El anexo externo seleccionado y el cierre histórico del empaquetado están
+identificados por sus hashes en `manifest.evidence`. Los tres pares duplicados
+y la reserva histórica de SQLite se mantienen.
+
+El 29 de noviembre de 2026 se restauró c0 en una colección aislada. Se
+cotejaron los 5.862 IDs, cuerpos, metadatos y vectores bajo el contrato de
+lectura verificado para esa imagen. El ensayo JSON/SSE aprobó el transporte
+y conservó G04 y las doce abstenciones de Antioquia. La revisión semántica
+rechazó la promoción por hallazgos de cobertura y atribución en Carrero y el
+caso de erosión y contaminación. En ese ensayo se mantuvo `cc7` como selección.
+La persistencia tras recrear el entorno sigue pendiente de comprobación.
+
+Comprobación local del respaldo documental, sin servicios:
+
+```sh
+python3 -I -S -B data/chroma-releases/gold-a-c0f00d37730b/verificar_paquete.py
+```
+
+La selección de cc7 corresponde al despliegue histórico. El restaurador actual utiliza el Gold definitivo.
+
+### Evidencia operativa de cc7bf44b54a9
 
 Se restauraron los 5.862 registros en una colección aislada y se cotejaron
 IDs, textos, metadata y vectores. Una consulta autenticada, con el backend

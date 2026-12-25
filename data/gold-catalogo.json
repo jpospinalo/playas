@@ -6752,7 +6752,10 @@
       "normas": [
         "Resolución DIMAR 0846 de 2023"
       ],
-      "raw_de_repositorio": null,
+      "raw_de_repositorio": {
+        "ruta": "raw/normativa/RES-0846.pdf",
+        "sha256": "b71c58b4a6343d7220368bb1374a6ce58cdffdda59e37563bc2db6d279b30e91"
+      },
       "raw_verificado_en_paquete": [
         "raw/normativa/RES-0846.pdf"
       ],
@@ -6787,7 +6790,10 @@
       "normas": [
         "Resolución DIMAR 0240 de 2021"
       ],
-      "raw_de_repositorio": null,
+      "raw_de_repositorio": {
+        "ruta": "raw/normativa/RES-0240.pdf",
+        "sha256": "cd6cb1865d0fd5dfb6ee3ab751859cdde940b64ed8196790ffd50114839e2d00"
+      },
       "raw_verificado_en_paquete": [
         "raw/normativa/RES-0240.pdf"
       ],
@@ -6819,7 +6825,10 @@
       "normas": [
         "Resolución DIMAR 0811 de 2025"
       ],
-      "raw_de_repositorio": null,
+      "raw_de_repositorio": {
+        "ruta": "raw/normativa/RES-0811.pdf",
+        "sha256": "5f66a726ec6b283b3faf50494e8da90d98f139035799f02a6be3a236fc740626"
+      },
       "raw_verificado_en_paquete": [
         "raw/normativa/RES-0811.pdf"
       ],
@@ -6849,7 +6858,10 @@
       "normas": [
         "Resolución DIMAR 0078 de 2026"
       ],
-      "raw_de_repositorio": null,
+      "raw_de_repositorio": {
+        "ruta": "raw/normativa/RES-0078.pdf",
+        "sha256": "abd1fc548d006a2e1664ccc3ebf9f8ffb146d8b232fd57e03cc5546701d8203f"
+      },
       "raw_verificado_en_paquete": [
         "raw/normativa/RES-0078.pdf"
       ],
@@ -6881,7 +6893,10 @@
       "normas": [
         "Decreto 1079 de 2015"
       ],
-      "raw_de_repositorio": null,
+      "raw_de_repositorio": {
+        "ruta": "raw/normativa/do-53658-decreto-1529.pdf",
+        "sha256": "fcdea2e6b84e303cf46b25387e41b882adf162dd0710d19f8efd5a6385c4e950"
+      },
       "raw_verificado_en_paquete": [
         "raw/normativa/do-53658-decreto-1529.pdf"
       ],
@@ -6911,7 +6926,10 @@
       "normas": [
         "Decreto 1529 de 2026"
       ],
-      "raw_de_repositorio": null,
+      "raw_de_repositorio": {
+        "ruta": "raw/normativa/do-53658-decreto-1529.pdf",
+        "sha256": "fcdea2e6b84e303cf46b25387e41b882adf162dd0710d19f8efd5a6385c4e950"
+      },
       "raw_verificado_en_paquete": [
         "raw/normativa/do-53658-decreto-1529.pdf"
       ],
@@ -6941,7 +6959,10 @@
       "normas": [
         "Decreto 1079 de 2015"
       ],
-      "raw_de_repositorio": null,
+      "raw_de_repositorio": {
+        "ruta": "raw/normativa/decreto-1079.pdf",
+        "sha256": "8ef57c5245225299889860ce2ad4d8e4b8020f3ab694c363c110b9dfcf856a06"
+      },
       "raw_verificado_en_paquete": [
         "raw/normativa/decreto-1079.pdf"
       ],
@@ -6971,7 +6992,10 @@
       "normas": [
         "Decreto 1766 de 2013"
       ],
-      "raw_de_repositorio": null,
+      "raw_de_repositorio": {
+        "ruta": "raw/normativa/decreto-166.pdf",
+        "sha256": "314d297ea9c772204ec8e240a2e83e304be4a76a1d2c089071d82a490012ede2"
+      },
       "raw_verificado_en_paquete": [
         "raw/normativa/decreto-166.pdf"
       ],
@@ -7002,7 +7026,10 @@
       "normas": [
         "Decreto 5057 de 2009"
       ],
-      "raw_de_repositorio": null,
+      "raw_de_repositorio": {
+        "ruta": "raw/normativa/do-47579-decreto-5057.pdf",
+        "sha256": "cd8865784196a592dbc36ef4fa72bad275cd1743abd0b84f57d19e3d5f637ad2"
+      },
       "raw_verificado_en_paquete": [
         "raw/normativa/do-47579-decreto-5057.pdf"
       ],
@@ -7032,7 +7059,10 @@
       "normas": [
         "Decreto Ley 2150 de 1995"
       ],
-      "raw_de_repositorio": null,
+      "raw_de_repositorio": {
+        "ruta": "raw/normativa/decreto-2150-suin.pdf",
+        "sha256": "62b7f07755ba163c9a61b47b0e46d3a4a9b41648e0a14b536915c09637dceee8"
+      },
       "raw_verificado_en_paquete": [
         "raw/normativa/decreto-2150-suin.pdf"
       ],
@@ -7064,7 +7094,10 @@
       "normas": [
         "Ley 1617 de 2013"
       ],
-      "raw_de_repositorio": null,
+      "raw_de_repositorio": {
+        "ruta": "raw/normativa/ley-1617-igac.pdf",
+        "sha256": "7d261fea1aaab6959c8a16ae1c2d41632692efc9db3fbd62f6c45f48a69807af"
+      },
       "raw_verificado_en_paquete": [
         "raw/normativa/ley-1617-igac.pdf"
       ],
@@ -7114,7 +7147,10 @@
       "normas": [
         "Decreto 1811 de 2015"
       ],
-      "raw_de_repositorio": null,
+      "raw_de_repositorio": {
+        "ruta": "raw/normativa/DECRETO-2319-2025-CARTAGENA.pdf",
+        "sha256": "7d23125eff6453719dc1dd2574885c399f75974a2a01a4d83615c14d36d72466"
+      },
       "raw_verificado_en_paquete": [
         "raw/normativa/DECRETO-2319-2025-CARTAGENA.pdf"
       ],
@@ -7145,7 +7181,10 @@
       "normas": [
         "Decreto 2319 de 2025"
       ],
-      "raw_de_repositorio": null,
+      "raw_de_repositorio": {
+        "ruta": "raw/normativa/DECRETO-2319-2025-CARTAGENA.pdf",
+        "sha256": "7d23125eff6453719dc1dd2574885c399f75974a2a01a4d83615c14d36d72466"
+      },
       "raw_verificado_en_paquete": [
         "raw/normativa/DECRETO-2319-2025-CARTAGENA.pdf"
       ],
@@ -7177,7 +7216,10 @@
       "normas": [
         "Decreto 1071 de 2015"
       ],
-      "raw_de_repositorio": null,
+      "raw_de_repositorio": {
+        "ruta": "raw/normativa/DUR-1071.html",
+        "sha256": "8591a3d5d1d079140ecaad8988c55c1175267a15aaae9dde88cdbb3860ea15df"
+      },
       "raw_verificado_en_paquete": [
         "raw/normativa/DUR-1071.html"
       ],
@@ -7208,7 +7250,10 @@
       "normas": [
         "Decreto 1076 de 2015"
       ],
-      "raw_de_repositorio": null,
+      "raw_de_repositorio": {
+        "ruta": "raw/normativa/DUR-1076.html",
+        "sha256": "8cc8a6bff5b0f68118788604735610f186665795acbbdd5b5782682625e89e95"
+      },
       "raw_verificado_en_paquete": [
         "raw/normativa/DUR-1076.html"
       ],
@@ -7242,7 +7287,10 @@
       "normas": [
         "Decreto 1077 de 2015"
       ],
-      "raw_de_repositorio": null,
+      "raw_de_repositorio": {
+        "ruta": "raw/normativa/DUR-1077.html",
+        "sha256": "fbdcf811ce7d4485ef437a3dab06fc781f2eeee7b60473580d24b5baa9ae2c1a"
+      },
       "raw_verificado_en_paquete": [
         "raw/normativa/DUR-1077.html"
       ],
@@ -7278,7 +7326,10 @@
       "normas": [
         "Decreto 1079 de 2015"
       ],
-      "raw_de_repositorio": null,
+      "raw_de_repositorio": {
+        "ruta": "raw/normativa/DUR-1079.html",
+        "sha256": "f31844ba27546383a9b5454b81eec3fdca8681489773cd0188a816d82c0a7cfb"
+      },
       "raw_verificado_en_paquete": [
         "raw/normativa/DUR-1079.html"
       ],
