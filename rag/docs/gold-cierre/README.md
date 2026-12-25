@@ -53,16 +53,16 @@ El responsable propuesto es el responsable de producto de Atlas, con apoyo del e
 - Las capas Bronze y Silver no sirven para volver a generar Gold. Se restaura desde el paquete.
 - La fecha de corte es fija. **Ninguna norma vence sola:** alguien tiene que revisar el calendario.
 
-## 4. Fechas después del cierre
+## Fechas después del cierre
 
 | Cuándo | Qué se hace | ¿Obliga a reabrir? |
 |---|---|---|
-| Día del cierre | Comprobar el Decreto 3888 y si salió alguna norma de playas después del 21 de diciembre | Solo si cambió una norma del Gold |
+| Cierre, 24 de diciembre de 2026 | La revisión conservada no identificó la derogatoria del Decreto 3888 ni un cambio que obligara a reabrir el Gold. Auditoría revisó después las ediciones 53.733 y 53.734 con el mismo resultado. Los actos 0640 a 0645 de Cartagena quedaron sin verificar y la consulta entre autorización y despliegue quedó sin acreditar. | Se mantuvo el Gold publicado |
 | 1 de febrero de 2027 | Primera revisión. El Decreto 614 termina el 31 de enero | Solo si hay prórroga u horario nuevo. La nota lleva las dos fechas |
 | 14 de abril de 2027 | El Decreto 532 termina el 13 de abril | Solo si hay prórroga u horario nuevo. La nota incluye las fechas aprobadas el 24 de diciembre |
 | Cada trimestre | Revisar el inventario | Solo si cambió una norma del Gold |
 
-## 5. Qué obliga a reabrir
+## Qué obliga a reabrir
 
 1. Cambia, se deroga o se prorroga una norma que Atlas usa como vigente.
 2. Llega de Cartagena un documento que cambia una respuesta, como el cuadro nuevo o una fecha de publicación que afecte su vigencia.

@@ -221,10 +221,14 @@ del servicio con el candidato antes de considerar terminada la activación.
 El punto de vuelta del Gold final de 5.449 registros es el Gold publicado
 `gold-a-b83389e19163` (commit `4e2c92f`).
 
-1. En `corpus`, revierte todos los commits posteriores a `gold-a-b83389e19163` hasta la etiqueta `gold-a-f1f52a8d992d`: `git revert --no-edit gold-a-b83389e19163..gold-a-f1f52a8d992d`.
-   Si después se publicó algo más en `corpus`, comprueba que la revisión de vuelta
-   seleccione `gold-a-b83389e19163`, su restaurador y su manifiesto para la colección
-   `rag_playas_gold_a_b83389e19163`.
+1. Parte del `HEAD` publicado de `corpus` y comprueba que el rango desde
+   `gold-a-b83389e19163` sea lineal. Integra los PR de este tramo mediante
+   *squash* o *rebase* para mantenerlo lineal. En la revisión de vuelta ejecuta
+   `git revert --no-edit gold-a-b83389e19163..HEAD`. Esto revierte también
+   lo publicado en `corpus` después de `gold-a-f1f52a8d992d`.
+   Antes de publicar la vuelta, verifica que el árbol resultante sea idéntico
+   al de `gold-a-b83389e19163` con
+   `git diff --exit-code gold-a-b83389e19163 HEAD`.
 2. Con la revisión de vuelta publicada, si los servidores de Chroma y Ollama
    existen, ejecuta `vector-infraestructura/scripts/deploy.sh --reuse-existing`
    para verificar o restaurar la colección con sus discos existentes.

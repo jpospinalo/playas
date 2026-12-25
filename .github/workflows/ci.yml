@@ -12,6 +12,32 @@ permissions:
   contents: read
 
 jobs:
+  gold-corpus-verify:
+    name: Gold de corpus — Respaldo, capas y vigencia
+    if: github.ref == 'refs/heads/corpus' || github.base_ref == 'corpus'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
+        with:
+          python-version: "3.12"
+      - name: Verificar el respaldo publicado
+        run: python3 -I -S -B data/restore_gold_release.py --check
+      - name: Verificar las capas
+        run: |
+          python3 -I -B rag/docs/gold-cierre/verificar_capas.py \
+            data/chroma-releases/gold-a-f1f52a8d992d/GOLD_A.jsonl.gz \
+            data/gold-catalogo.json data/PRUEBA-TRES-CAPAS.json data/documents
+      - name: Verificar la vigencia
+        run: |
+          recibos="$(mktemp -d "$RUNNER_TEMP/atlas-gold.XXXXXX")"
+          python3 -I -S -B rag/docs/gold-cierre/verificar_vigencia.py \
+            data/chroma-releases/gold-a-f1f52a8d992d/GOLD_A.jsonl.gz \
+            rag/docs/gold-cierre/POLITICA-VERIFICACION.json "$recibos/vigencia.json"
+          cat "$recibos/vigencia.json"
+
   ingesta-quality:
     name: Ingesta — Lint
     runs-on: ubuntu-latest
