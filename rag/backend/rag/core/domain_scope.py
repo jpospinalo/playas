@@ -531,6 +531,10 @@ _STRONG_FOLLOW_UP_RE = re.compile(
     re.IGNORECASE,
 )
 _WEAK_FOLLOW_UP_RE = re.compile(r"^\s*[¿?¡!]*\s*y\b", re.IGNORECASE)
+_TOPIC_SWITCH_RE = re.compile(
+    r"^[¿?¡!\s]*(?:cambiando\s+de\s+tema|otro\s+tema|otra\s+pregunta)\b",
+    re.IGNORECASE,
+)
 _PLAN_REFERENCE_RE = re.compile(r"\b(?:ese|dicho)\s+plan\b", re.IGNORECASE)
 _EXPLICIT_PLAN_NAME_RE = re.compile(
     r"\b(?:ese|dicho)\s+plan\s+(?:"
@@ -574,7 +578,7 @@ def _inherit_context_from_history(
     """
     if coastal and legal:
         return coastal, legal
-    if not history_context:
+    if not history_context or _TOPIC_SWITCH_RE.match(clean_question):
         return coastal, legal
 
     strong_marker = bool(_STRONG_FOLLOW_UP_RE.search(clean_question))
@@ -886,17 +890,75 @@ def _access_contextual_question(question: str, history_context: str) -> str | No
     return None
 
 
-def clarification_reason(question: str, history_context: str = "") -> ClarificationReason | None:
+# El lugar no acredita por sí solo la actividad. Excluye las palabras
+# genéricas que podrían coincidir aunque la reformulación cambiara el asunto.
+_LOCATION_GENERIC_WORDS = frozenset(
+    "ahora ante antes costa costera costero cual cuáles cuál cuando cuándo donde dónde "
+    "después esta este esto hacer hace lugar mar municipio para permiso playa playas "
+    "puede pueden puedo quiero saber sobre tengo tiene una zona zonas".split()
+)
+
+
+def _location_words(text: str) -> set[str]:
+    # La puntuación convencional de la hora no cambia el dato aportado.
+    text = re.sub(r"\b([ap])\.?\s*m\b\.?", r"\1m", text.casefold())
+    return set(re.findall(r"[^\W_]+", text))
+
+
+def _location_completes_coastal_question(
+    result: EnrichedQuery, place: str, turns: list[tuple[str, str]]
+) -> bool:
+    """Acredita una reformulación de lugar con el último turno del usuario."""
+    if result.route != "in_scope" or not turns:
+        return False
+    recent = turns[:-1] if turns[-1][0] == "Asistente" else turns
+    if not recent or recent[-1][0] != "Usuario":
+        return False
+    previous = recent[-1][1]
+    if (
+        not _has_coastal_signal(previous)
+        or _has_unambiguous_off_topic_intent(previous)
+        or _MULTIPLE_ACCESS_CASES_RE.search(previous)
+        or not _has_coastal_signal(result.standalone_question)
+    ):
+        return False
+
+    place_words = _location_words(place)
+    activity_words = {
+        word
+        for word in _location_words(previous) - place_words - _LOCATION_GENERIC_WORDS
+        if word.isalpha() and len(word) >= 4
+    }
+    return all(
+        place_words <= words and bool(activity_words & words)
+        for words in (
+            _location_words(result.standalone_question),
+            _location_words(result.expanded_query),
+        )
+    )
+
+
+def clarification_reason(
+    question: str, history_context: str = "", *, analysis: EnrichedQuery | None = None
+) -> ClarificationReason | None:
     """Pide sólo datos explícitamente ausentes en preguntas jurídico-costeras.
 
     La pregunta original conserva precedencia sobre expansiones e historial.
-    No calcula plazos ni acredita que una providencia exista en el corpus.
+    Sólo una reformulación de ubicación acreditada puede resolver una aclaración
+    con el análisis. No calcula plazos ni acredita que exista una providencia.
     """
     if _has_unambiguous_off_topic_intent(question) or _is_meta_question(question):
         return None
     contextual = _access_contextual_question(question, history_context)
     turns = _history_turns(history_context)
     if _is_access_place_fragment(question, history_context) and contextual is None:
+        place = _access_place_reply(question)
+        if (
+            analysis is not None
+            and place is not None
+            and _location_completes_coastal_question(analysis, place, turns)
+        ):
+            return None
         return (
             "access_location"
             if _pending_access_case(turns) and not _has_inland_or_unrelated_context(question)
@@ -1071,6 +1133,9 @@ def _apply_domain_guard(
     ``_fallback()``: ninguna regla de aquí abajo mantiene su propia copia de
     las señales.
 
+    La ubicación de seguimiento puede acreditar una reformulación del modelo
+    cuando ambos campos conservan la actividad y el lugar aportados.
+
     Precedencia:
     1. Conversación/meta-pregunta completa (familia #6) fuerza
        ``conversation``.
@@ -1103,7 +1168,7 @@ def _apply_domain_guard(
     if _has_unambiguous_off_topic_intent(clean_question):
         return heuristic
 
-    if clarification_reason(clean_question, history_context) is not None:
+    if clarification_reason(clean_question, history_context, analysis=result) is not None:
         return heuristic
 
     if _is_contextual_plan_reference(clean_question) and heuristic.route == "needs_clarification":
@@ -1120,9 +1185,6 @@ def _apply_domain_guard(
             if heuristic.route == "in_scope"
             else [],
         )
-    if _is_access_place_fragment(question, history_context):
-        return heuristic
-
     if heuristic.route == "in_scope" and result.route != "in_scope":
         return EnrichedQuery(
             route="in_scope",

@@ -302,7 +302,7 @@ async def enrich_query_node(
     with stage_timer("enrich_query") as fields:
         history_context = _history_for_analysis(state["messages"], state["question"])
         analysis: EnrichedQuery = await enrich_query_async(state["question"], history_context)
-        reason = clarification_reason(state["question"], history_context)
+        reason = clarification_reason(state["question"], history_context, analysis=analysis)
         documentary_admission = (
             capture_filter
             and resolution_index is not None

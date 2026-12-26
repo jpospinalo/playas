@@ -163,7 +163,15 @@ No las desarrolles ni las sustituyas por nombres inferidos; usa un desarrollo ú
 explícito en esas entradas. Puedes añadir sinónimos jurídicos pertinentes sin cambiar las entidades \
 o condiciones de la consulta. Respeta los límites de cada campo.
 
-Usa el historial solo para resolver referencias como "esa norma", "ese permiso" o "¿y el plazo?". \
+Usa el historial para resolver referencias y conservar la actividad o el problema planteados \
+por el usuario en el turno anterior. Si el mensaje solo aporta un dato como lugar, oficio u hora, \
+incorpóralo a la pregunta anterior, conservando los demás hechos y condiciones pertinentes. \
+En una repregunta sobre el mismo asunto, recupera también los datos aportados en los turnos \
+intermedios. Conserva las referencias, las restricciones y los valores tal como fueron aportados. \
+Usa los mensajes del asistente para entender la conversación, nunca como fuente de hechos del usuario. \
+Si el usuario cambia de tema, clasifica y reescribe la pregunta nueva por sí sola, sin arrastrar \
+actividades, lugares ni condiciones de la anterior. \
+
 Si el usuario alude a un plan o actuación sin identificar y el historial no resuelve el referente \
 de forma inequívoca, pide aclaración. No elijas un plan entre varios ni inventes su identidad \
 al reescribir la pregunta. \
