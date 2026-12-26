@@ -82,6 +82,7 @@ class AgentState(TypedDict):
     enriched_query: str | None
     query_route: QueryRoute | None
     sources: list[Document]
+    accepted_search: NotRequired[str | None]
     doc_types: NotRequired[list[str] | None]
     requested_doc_types: NotRequired[list[str] | None]
     clarify_providencia: NotRequired[bool]
@@ -301,8 +302,18 @@ async def enrich_query_node(
             verified_documents = tuple(doc for doc in verified_documents if vigencia.permits(doc))
     with stage_timer("enrich_query") as fields:
         history_context = _history_for_analysis(state["messages"], state["question"])
-        analysis: EnrichedQuery = await enrich_query_async(state["question"], history_context)
-        reason = clarification_reason(state["question"], history_context, analysis=analysis)
+        analysis: EnrichedQuery
+        if accepted_search := state.get("accepted_search"):
+            analysis = await enrich_query_async(
+                state["question"], history_context, accepted_search=accepted_search
+            )
+        else:
+            analysis = await enrich_query_async(state["question"], history_context)
+        reason = (
+            clarification_reason(analysis.standalone_question)
+            if analysis.resolved_followup
+            else clarification_reason(state["question"], history_context, analysis=analysis)
+        )
         documentary_admission = (
             capture_filter
             and resolution_index is not None
@@ -365,6 +376,10 @@ async def enrich_query_node(
         "sources": [],
         "clarification_reason": reason,
     }
+    if route == "in_scope":
+        update["accepted_search"] = update["standalone_question"]
+    elif route == "out_of_scope":
+        update["accepted_search"] = None
     if capture_filter or vigencia is not None:
         update.update(
             requested_doc_types=requested_doc_types,

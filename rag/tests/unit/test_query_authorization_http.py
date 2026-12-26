@@ -133,7 +133,9 @@ async def query_api(
     retrieval: list[str] = []
     prompts: list[str] = []
 
-    async def analyze(question: str, history: str) -> EnrichedQuery:
+    async def analyze(
+        question: str, history: str, *, accepted_search: str | None = None
+    ) -> EnrichedQuery:
         analysis.append((question, history))
         return EnrichedQuery(
             route="in_scope",

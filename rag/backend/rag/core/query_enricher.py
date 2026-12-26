@@ -76,6 +76,7 @@ def _parse_json_response(
     history_context: str = "",
     *,
     provider_name: str = "",
+    accepted_search: str | None = None,
 ) -> EnrichedQuery:
     """Extract and validate JSON from a plain-text LLM response.
 
@@ -92,7 +93,9 @@ def _parse_json_response(
         result = EnrichedQuery(**data)
         if not result.expanded_query.strip():
             return _fallback(question, history_context)
-        return _apply_domain_guard(result, question, history_context)
+        return _apply_domain_guard(
+            result, question, history_context, accepted_search=accepted_search
+        )
     except (json.JSONDecodeError, ValidationError, TypeError) as exc:
         # Nunca se registra el texto crudo del modelo (puede contener la
         # pregunta, el historial o cualquier dato sensible que el LLM haya
@@ -129,7 +132,9 @@ def _build_prompt() -> ChatPromptTemplate:
 # ---------------------------------------------------------------------------
 
 
-def enrich_query(question: str, history_context: str = "") -> EnrichedQuery:
+def enrich_query(
+    question: str, history_context: str = "", *, accepted_search: str | None = None
+) -> EnrichedQuery:
     """Synchronously enrich *question* for better RAG retrieval.
 
     Uses ``with_structured_output`` when the active provider supports tool
@@ -164,7 +169,11 @@ def enrich_query(question: str, history_context: str = "") -> EnrichedQuery:
                 {"question": question, "history": history_context or "(sin historial)"}
             )
             return _parse_json_response(
-                raw, question, history_context, provider_name=type(provider).__name__
+                raw,
+                question,
+                history_context,
+                provider_name=type(provider).__name__,
+                accepted_search=accepted_search,
             )
 
         result = cast(
@@ -176,7 +185,9 @@ def enrich_query(question: str, history_context: str = "") -> EnrichedQuery:
         if not result.expanded_query.strip():
             logger.warning("Enrichment returned an empty expanded_query; using fallback.")
             return _fallback(question, history_context)
-        return _apply_domain_guard(result, question, history_context)
+        return _apply_domain_guard(
+            result, question, history_context, accepted_search=accepted_search
+        )
     except Exception as exc:
         logger.warning(
             "query_enrichment_failed exception_class=%s fallback_used=true",
@@ -185,7 +196,9 @@ def enrich_query(question: str, history_context: str = "") -> EnrichedQuery:
         return _fallback(question, history_context)
 
 
-async def enrich_query_async(question: str, history_context: str = "") -> EnrichedQuery:
+async def enrich_query_async(
+    question: str, history_context: str = "", *, accepted_search: str | None = None
+) -> EnrichedQuery:
     """Async variant of :func:`enrich_query`.
 
     Keeps the same deterministic-terminal short-circuit as the sync version
@@ -208,7 +221,11 @@ async def enrich_query_async(question: str, history_context: str = "") -> Enrich
                 {"question": question, "history": history_context or "(sin historial)"}
             )
             return _parse_json_response(
-                raw, question, history_context, provider_name=type(provider).__name__
+                raw,
+                question,
+                history_context,
+                provider_name=type(provider).__name__,
+                accepted_search=accepted_search,
             )
 
         result = cast(
@@ -220,7 +237,9 @@ async def enrich_query_async(question: str, history_context: str = "") -> Enrich
         if not result.expanded_query.strip():
             logger.warning("Enrichment returned an empty expanded_query; using fallback.")
             return _fallback(question, history_context)
-        return _apply_domain_guard(result, question, history_context)
+        return _apply_domain_guard(
+            result, question, history_context, accepted_search=accepted_search
+        )
     except Exception as exc:
         logger.warning(
             "query_enrichment_failed exception_class=%s fallback_used=true",

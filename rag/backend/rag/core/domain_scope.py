@@ -28,7 +28,7 @@ import re
 from typing import Literal
 from unicodedata import normalize
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+from pydantic import BaseModel, ConfigDict, Field, PrivateAttr, field_validator, model_validator
 
 # ---------------------------------------------------------------------------
 # Pydantic output schema
@@ -72,6 +72,12 @@ class EnrichedQuery(BaseModel):
     """Resultado estructurado del análisis de alcance y enriquecimiento."""
 
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+    _resolved_followup: bool = PrivateAttr(default=False)
+
+    @property
+    def resolved_followup(self) -> bool:
+        """Indica que el guardia validó el seguimiento con una búsqueda anterior."""
+        return self._resolved_followup
 
     standalone_question: str = Field(
         min_length=1,
@@ -1123,10 +1129,78 @@ def _fallback(question: str, history_context: str = "") -> EnrichedQuery:
     )
 
 
+_FOLLOWUP_FILLER = frozenset(
+    "a al de del el la los las en por para con un una unos unas y o si hay es soy "
+    "somos fue me nos se mi mis su sus que cual cuales como donde cuando quien esto "
+    "eso ese esa lo le te mismo misma".split()
+)
+_ACTIVITY_TIME_WORDS = frozenset(
+    "dia dias manana tarde noche nocturna nocturno horario horas am pm".split()
+)
+_INFINITIVE_WITH_PRONOUN_RE = re.compile(r"(\w{2,}(?:ar|er|ir))(?:me|te|se|nos|os|lo|la|los|las)")
+
+
+def _followup_terms(text: str) -> set[str]:
+    return {
+        _INFINITIVE_WITH_PRONOUN_RE.sub(r"\1", word, count=1)
+        if _INFINITIVE_WITH_PRONOUN_RE.fullmatch(word)
+        else word
+        for word in _location_words(text) - _FOLLOWUP_FILLER
+    }
+
+
+def _resolve_accepted_followup(
+    result: EnrichedQuery, question: str, accepted_search: str | None
+) -> EnrichedQuery | None:
+    """Promueve solo una reformulación fundada en un turno admitido por el grafo."""
+    if not accepted_search or result.route not in {"needs_clarification", "conversation"}:
+        return None
+
+    standalone = result.standalone_question
+    if (
+        _TOPIC_SWITCH_RE.match(question)
+        or _is_contextual_plan_reference(question)
+        or _is_contextual_plan_reference(standalone)
+        or _is_deterministic_terminal(standalone)
+        or not _has_coastal_signal(standalone)
+        or clarification_reason(standalone) is not None
+    ):
+        return None
+
+    previous_places = _location_words(" ".join(_ACCESS_CASE_PLACE_RE.findall(accepted_search)))
+    activity = {
+        word
+        for word in _followup_terms(accepted_search)
+        - previous_places
+        - _LOCATION_GENERIC_WORDS
+        - _ACTIVITY_TIME_WORDS
+        if word.isalpha()
+    }
+    new_data = _followup_terms(question)
+    rewritten = _followup_terms(standalone)
+    if (
+        not activity
+        or not new_data - _LOCATION_GENERIC_WORDS
+        or not (activity | new_data) <= rewritten
+    ):
+        return None
+
+    promoted = EnrichedQuery(
+        route="in_scope",
+        standalone_question=standalone,
+        expanded_query=result.expanded_query,
+        doc_types=result.doc_types or ["jurisprudencia", "normativa"],
+    )
+    promoted._resolved_followup = True
+    return promoted
+
+
 def _apply_domain_guard(
     result: EnrichedQuery,
     question: str,
     history_context: str,
+    *,
+    accepted_search: str | None = None,
 ) -> EnrichedQuery:
     """Corrige errores evidentes del clasificador sin sustituir el análisis
     semántico del LLM salvo en los casos deterministas cubiertos por la
@@ -1169,6 +1243,9 @@ def _apply_domain_guard(
 
     if _has_unambiguous_off_topic_intent(clean_question):
         return heuristic
+
+    if promoted := _resolve_accepted_followup(result, clean_question, accepted_search):
+        return promoted
 
     if clarification_reason(clean_question, history_context, analysis=result) is not None:
         return heuristic
