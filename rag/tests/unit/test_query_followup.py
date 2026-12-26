@@ -75,7 +75,10 @@ async def test_contextual_rewrite_reaches_search(
         assert "turno anterior" in instructions
         assert "lugar, oficio u hora" in instructions
         assert "cambia de tema" in instructions
-        assert prior in messages[-1].content and reply in messages[-1].content
+        body = messages[-1].content
+        assert body.index("`standalone_question`") < body.index("`route`")
+        assert "clasifica la pregunta autosuficiente" in body
+        assert prior in body and reply in body
         return expected
 
     monkeypatch.setattr(query_enricher, "ENRICHMENT_ENABLED", True)
@@ -152,7 +155,11 @@ async def test_contextual_rewrite_reaches_search(
             id="place-lost-in-query",
         ),
         pytest.param(
-            _HISTORY, _LOCATION, _COMPLETE, "Playa en Puerto Colombia.", id="activity-lost-in-query"
+            _HISTORY,
+            _LOCATION,
+            "Playa en Puerto Colombia.",
+            _COMPLETE,
+            id="activity-missing-from-standalone",
         ),
         pytest.param(
             _HISTORY,
@@ -170,6 +177,28 @@ def test_ambiguous_or_ungrounded_location_still_needs_clarification(
 
     assert result.route == "needs_clarification"
     assert result.doc_types == []
+
+
+def test_model_schema_requests_rewrite_before_route() -> None:
+    assert list(EnrichedQuery.model_json_schema()["properties"]) == [
+        "standalone_question",
+        "route",
+        "expanded_query",
+        "doc_types",
+    ]
+
+
+def test_location_guard_uses_activity_in_standalone_without_accents() -> None:
+    history = (
+        "Usuario: Necesito permiso para una pérgola en la playa.\n"
+        "Asistente: ¿En qué lugar quieres ponerla?"
+    )
+    rewritten = _analysis(
+        "¿Está permitida una pergola en la playa de Bahia Solano?",
+        "Bahía Solano playa estructura desmontable autorización",
+    )
+
+    assert _apply_domain_guard(rewritten, "En Bahía Solano.", history) == rewritten
 
 
 def test_new_off_topic_question_cannot_inherit_the_coastal_topic() -> None:

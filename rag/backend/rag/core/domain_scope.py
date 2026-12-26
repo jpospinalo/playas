@@ -26,6 +26,7 @@ from __future__ import annotations
 
 import re
 from typing import Literal
+from unicodedata import normalize
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
@@ -72,12 +73,12 @@ class EnrichedQuery(BaseModel):
 
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
 
-    route: QueryRoute = Field(description="Ruta determinista que debe seguir la consulta.")
     standalone_question: str = Field(
         min_length=1,
         max_length=4000,
-        description="Pregunta autosuficiente, resuelta con ayuda del historial reciente.",
+        description="Primero, pregunta completada con los datos pertinentes del historial reciente.",
     )
+    route: QueryRoute = Field(description="Ruta que corresponde a la pregunta ya completada.")
     expanded_query: str = Field(
         min_length=1,
         max_length=_EXPANDED_QUERY_MAX_CHARS,
@@ -893,15 +894,16 @@ def _access_contextual_question(question: str, history_context: str) -> str | No
 # El lugar no acredita por sí solo la actividad. Excluye las palabras
 # genéricas que podrían coincidir aunque la reformulación cambiara el asunto.
 _LOCATION_GENERIC_WORDS = frozenset(
-    "ahora ante antes costa costera costero cual cuáles cuál cuando cuándo donde dónde "
-    "después esta este esto hacer hace lugar mar municipio para permiso playa playas "
+    "ahora ante antes costa costera costero cual cuales cuando donde "
+    "despues esta este esto hacer hace lugar mar municipio para permiso playa playas "
     "puede pueden puedo quiero saber sobre tengo tiene una zona zonas".split()
 )
 
 
 def _location_words(text: str) -> set[str]:
-    # La puntuación convencional de la hora no cambia el dato aportado.
-    text = re.sub(r"\b([ap])\.?\s*m\b\.?", r"\1m", text.casefold())
+    # Una tilde de acentuación o la puntuación de la hora no cambian el dato.
+    folded = normalize("NFC", normalize("NFD", text.casefold()).replace("\u0301", ""))
+    text = re.sub(r"\b([ap])\.?\s*m\b\.?", r"\1m", folded)
     return set(re.findall(r"[^\W_]+", text))
 
 
@@ -929,12 +931,11 @@ def _location_completes_coastal_question(
         for word in _location_words(previous) - place_words - _LOCATION_GENERIC_WORDS
         if word.isalpha() and len(word) >= 4
     }
-    return all(
-        place_words <= words and bool(activity_words & words)
-        for words in (
-            _location_words(result.standalone_question),
-            _location_words(result.expanded_query),
-        )
+    standalone_words = _location_words(result.standalone_question)
+    return (
+        place_words <= standalone_words
+        and bool(activity_words & standalone_words)
+        and place_words <= _location_words(result.expanded_query)
     )
 
 
@@ -1134,7 +1135,8 @@ def _apply_domain_guard(
     las señales.
 
     La ubicación de seguimiento puede acreditar una reformulación del modelo
-    cuando ambos campos conservan la actividad y el lugar aportados.
+    cuando la pregunta autosuficiente conserva la actividad y ambos campos
+    incluyen el lugar aportado.
 
     Precedencia:
     1. Conversación/meta-pregunta completa (familia #6) fuerza
