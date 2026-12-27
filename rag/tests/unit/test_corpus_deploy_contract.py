@@ -11,6 +11,7 @@ import hashlib
 import json
 import os
 import re
+import shlex
 import shutil
 import subprocess
 import sys
@@ -55,10 +56,9 @@ class CorpusDeploymentContracts(unittest.TestCase):
         deny = '#!/bin/sh\nprintf "%s\\n" "$0" >> "$CORPUS_FORBIDDEN_LOG"\nexit 97\n'
         for name in ("aws", "ssh", "scp", "terraform", "curl", "docker", "uv", "sudo", "ollama"):
             self.executable(self.bin / name, deny)
-        self.executable(
+        self.python_double(
             self.bin / "git",
-            f"#!{sys.executable}\n"
-            + """import json, os, sys
+            """import json, os, sys
 args = sys.argv[1:]
 with open(os.environ['CORPUS_CONTRACT_LOG'], 'a') as f:
     f.write(json.dumps({'program': 'git', 'args': args}) + '\\n')
@@ -91,12 +91,25 @@ else:
         path.write_text(text, encoding="utf-8")
         path.chmod(0o700)
 
+    def python_double(self, path, body):
+        """Doble ejecutable en Python sin depender del shebang.
+
+        Un shebang no admite espacios: con ``#!{sys.executable}`` las pruebas
+        fallaban si el intérprete vivía en una ruta con espacios. El doble es un
+        ``sh`` que ejecuta ``sys.executable`` sobre el cuerpo guardado aparte,
+        con los mismos argumentos.
+        """
+        script = self.work / "doubles" / (path.name + ".py")
+        script.parent.mkdir(exist_ok=True)
+        script.write_text(body, encoding="utf-8")
+        command = shlex.join([sys.executable, str(script)])
+        self.executable(path, f'#!/bin/sh\nexec {command} "$@"\n')
+
     def fake_restore_python(self, returncode=0):
         self.env["CORPUS_TEST_PYTHON_RC"] = str(returncode)
-        self.executable(
+        self.python_double(
             self.repo / "rag/.venv/bin/python",
-            f"#!{sys.executable}\n"
-            + """import json, os, sys
+            """import json, os, sys
 with open(os.environ['CORPUS_CONTRACT_LOG'], 'a') as f:
     f.write(json.dumps({'program': 'python', 'args': sys.argv[1:]}) + '\\n')
 raise SystemExit(int(os.environ.get('CORPUS_TEST_PYTHON_RC', '0')))
@@ -207,10 +220,9 @@ raise SystemExit(int(os.environ.get('CORPUS_TEST_PYTHON_RC', '0')))
             )
         )
         verifier = self.repo / "rag/.venv/bin/python"
-        self.executable(
+        self.python_double(
             verifier,
-            f"#!{sys.executable}\n"
-            + """import os, sys
+            """import os, sys
 args = sys.argv[1:]
 if args[:4] == ['-I', '-S', '-B', '-'] and len(args) == 6:
     os.execv(sys.executable, [sys.executable, *args])
@@ -787,10 +799,9 @@ printf '%s: digest: %s size: 100\n' "${2##*:}" "$digest"
         self.assertEqual(self.calls(), [])
 
     def test_academy_automatic_profile_provisions_secrets_without_exposing_values(self):
-        self.executable(
+        self.python_double(
             self.bin / "aws",
-            f"#!{sys.executable}\n"
-            + r"""
+            r"""
 import json, os, sys
 from pathlib import Path
 
@@ -1301,10 +1312,9 @@ sleep() { SECONDS=$((SECONDS + 600)); }
         key_file.touch()
         self.env.update(KEY_FILE=str(key_file), BOOTSTRAP_ONLY="1", DEPLOY_BRANCH="main")
         self.executable(self.bin / "session-manager-plugin", "#!/bin/sh\nexit 0\n")
-        self.executable(
+        self.python_double(
             self.bin / "aws",
-            f"#!{sys.executable}\n"
-            + """import json, os, sys
+            """import json, os, sys
 args = sys.argv[1:]
 with open(os.environ["CORPUS_CONTRACT_LOG"],"a") as log:
     log.write(json.dumps({"program":"aws","args":args})+"\\n")
