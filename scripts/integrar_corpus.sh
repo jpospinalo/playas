@@ -142,7 +142,13 @@ if [[ "$FUSIONAR" == 1 ]]; then
     git branch "$RESPALDO" HEAD && echo "Respaldo: $RESPALDO"
     if [[ "$METRICAS" == 1 ]]; then
       printf '%-28s' "métricas antes ($ANTES)"
-      metricas "antes-$ANTES" "$COLECCION" && echo OK || echo "FALLO (ver log)"
+      if metricas "antes-$ANTES" "$COLECCION"; then
+        echo OK
+      else
+        echo "FALLO (ver log)"
+        FALLOS=$((FALLOS + 1))
+        RESUMEN+=("$(printf '%-28s %s' "métricas antes ($ANTES)" FALLO)")
+      fi
     fi
     DESTINO="$(git rev-parse --short "$ORIGEN")"
     if ! git merge --no-ff --no-edit -m "merge: corpus hasta $DESTINO" "$ORIGEN"; then
@@ -186,9 +192,10 @@ paso "ingesta contratos" ingesta uv run --frozen pytest tests/integration/ -m in
 if [[ "$METRICAS" == 1 ]]; then
   echo
   REF="rag/evaluation/results/metricas-sin-llm-v0.2-antes-$ANTES.json"
+  ESTADO_M=0
   if [[ "$DESPUES" != "$ANTES" && -f "$REPO/$REF" ]]; then
     echo "Métricas sin LLM de $DESPUES frente a $ANTES (misma sesión de ChromaDB):"
-    metricas "despues-$DESPUES" "$NUEVA_COLECCION" --linea-base "../$REF"
+    metricas "despues-$DESPUES" "$NUEVA_COLECCION" --linea-base "../$REF" || ESTADO_M=$?
     LOG_M="$LOGS/metricas-despues-$DESPUES.log"
     # Antes y después difieren solo en el código fusionado: una regresión es real.
     grep -q 'REGRESIÓN' "$LOG_M" && FALLOS=$((FALLOS + 1))
@@ -196,11 +203,17 @@ if [[ "$METRICAS" == 1 ]]; then
     # Sin fusión no hay «antes»: se compara con la línea base versionada, que
     # puede ser de otra caché o de otro corpus; se informa, no se cuenta como fallo.
     echo "Métricas sin LLM de $DESPUES frente a la línea base versionada (informativo):"
-    metricas "verificacion-$DESPUES" "$NUEVA_COLECCION"
+    metricas "verificacion-$DESPUES" "$NUEVA_COLECCION" || ESTADO_M=$?
     LOG_M="$LOGS/metricas-verificacion-$DESPUES.log"
   fi
   grep -E '^(recuperacion|respuesta) |REGRESIÓN|Empeora|AVISO|Reporte:' "$LOG_M" | sed 's/^/  /'
   CAMBIOS="$(grep -E '^(REGRESIÓN|Empeora)' "$LOG_M" | sed 's/ (revisar casos)//; s/ frente a la línea base//' | paste -sd ';' -)"
+  if [[ "$ESTADO_M" -ne 0 ]]; then
+    # Las métricas no terminaron: no hay comparación que informar.
+    FALLOS=$((FALLOS + 1))
+    CAMBIOS="FALLO (ver ${LOG_M#"$REPO"/})"
+    tail -3 "$LOG_M" | sed 's/^/  /'
+  fi
   RESUMEN+=("$(printf '%-28s %s' "métricas sin LLM" "${CAMBIOS:-sin regresiones ni empeoras}")")
 fi
 
