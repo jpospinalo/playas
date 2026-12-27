@@ -4,6 +4,8 @@ Mide la calidad de ATLAS fuera de la ruta de servicio: nada de `backend/` import
 
 ## Qué aporta esta rama sobre `corpus` (`4f63c15`)
 
+> La rama se basa en `corpus` en `4f63c15`. `origin/corpus` avanzó después (hoy `96e6281`, 6 commits que tocan `agent.py`, `retriever.py`, `tools.py` y el despliegue) y esos cambios **no** están fusionados aquí.
+
 En `backend/` solo cambian dos archivos; el resto del RAG es el de `corpus`.
 
 | Aporte | Código | Prueba |
@@ -23,7 +25,7 @@ No hay todavía cifras de calidad del Gold vigente, ni con juez ni sin juez.
 
 **Gold vigente frente a r5: no comparable.** El comparador no reproduce las listas archivadas (BM25 58/58, vector 50/58, top 4 56/58 en [`paridad.json`](resultados/2026-12-27/paridad.json)) y no calcula métricas. Causa y detalle en [`resultados/README.md`](resultados/README.md).
 
-**Métricas sin LLM, línea base archivada** (2026-11-01, corpus de 5.862 fragmentos, retriever anterior a la fusión; [`linea-base-sin-llm-v0.2.json`](data/linea-base-sin-llm-v0.2.json)):
+**Métricas sin LLM, línea base archivada** (2026-11-01, retriever anterior a la fusión; [`linea-base-sin-llm-v0.2.json`](data/linea-base-sin-llm-v0.2.json)). El JSON no registra el corpus; el tamaño de 5.862 fragmentos sale de las notas de la época, no de ese archivo:
 
 | Métrica | Valor | IC 95 % | Casos |
 |---|---:|---|---:|
