@@ -7,6 +7,7 @@ import numpy as np
 import pytest
 from langchain_core.documents import Document
 from langchain_core.messages import AIMessage, HumanMessage
+from langchain_core.runnables import RunnableLambda
 
 from rag.core import agent, retriever
 from rag.core.tools import build_context_block
@@ -240,3 +241,48 @@ def test_followup_inherits_article_but_not_year_of_prior_question():
     question = agent._temporal_question(state)
     assert question == "¿y en 2022? (artículo 5.3.2.16)"
     assert not NOW.permits(TRANSITION)
+
+
+def _generation_prompt(monkeypatch, state, scope=NOW):
+    prompts = []
+
+    def model(prompt):
+        prompts.append(prompt.to_string())
+        return "Respuesta [doc1]"
+
+    monkeypatch.setattr(agent, "vigencia_scope", lambda: (scope, tuple(MANAGED)))
+    monkeypatch.setattr(agent, "get_generation_llm", lambda: RunnableLambda(model))
+    monkeypatch.setattr(agent, "_get_fallback_prompt", lambda: agent.PROMPT_WITH_SYSTEM)
+    source = Document(page_content="Regla sin control.", metadata={"doc_type": "normativa"})
+    asyncio.run(agent.generate_node({**state, "sources": [source]}))
+    return prompts[0]
+
+
+@pytest.mark.parametrize(("scope", "times"), [(NOW, 1), (None, 0)])
+def test_instruction_does_not_depend_on_retrieving_controlled_fragments(monkeypatch, scope, times):
+    state = {"question": "¿Qué requisitos tenía la concesión?", "messages": []}
+    prompt = _generation_prompt(monkeypatch, state, scope)
+    assert prompt.count(temporal_instruction(NOW)) == times
+
+
+def test_instruction_covers_past_without_explicit_date():
+    instruction = temporal_instruction(NOW)
+    assert "se refiere de otro modo al pasado" in instruction
+    assert "no presentes el texto actual como la regla que regía entonces" in instruction
+
+
+def test_past_followup_reaches_generator_once_with_instruction(monkeypatch):
+    current = "¿y qué plazo tenía en 2020?"
+    state = {
+        "question": current,
+        "standalone_question": "¿Qué plazo tenía la concesión de marinas en 2020?",
+        "messages": [
+            HumanMessage(content="¿Qué plazo tiene la concesión de marinas?"),
+            AIMessage(content="El plazo es el del artículo citado [doc1]."),
+            HumanMessage(content=current),
+        ],
+    }
+    prompt = _generation_prompt(monkeypatch, state)
+    assert prompt.count(current) == 1
+    assert prompt.count(state["standalone_question"]) == 1
+    assert prompt.count(temporal_instruction(NOW)) == 1

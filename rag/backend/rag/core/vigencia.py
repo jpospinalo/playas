@@ -88,8 +88,11 @@ def question_with_temporal_reference(question: str, previous_question: str) -> s
 def temporal_instruction(scope: TemporalScope) -> str:
     return (
         "\nLa pregunta se responde con las normas actuales. Si la pregunta menciona "
-        "una fecha pasada, explica que la respuesta describe el régimen actual. Si los "
-        "fragmentos no contienen la regla preguntada, dilo."
+        "una fecha pasada o se refiere de otro modo al pasado (antes de una norma o "
+        "reforma, un texto anterior o un verbo en pasado sobre la regla), explica al "
+        "comienzo que la respuesta describe el régimen actual y no presentes el texto "
+        "actual como la regla que regía entonces. Si los fragmentos no contienen la "
+        "regla preguntada, dilo."
     )
 
 

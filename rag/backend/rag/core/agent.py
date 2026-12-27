@@ -68,7 +68,6 @@ from .retriever import CandidateSelector, bm25_documents, get_ensemble_retriever
 from .tools import CITATION_RE as _CITATION_RE
 from .tools import build_context_block
 from .vigencia import (
-    CONTROL,
     current_evidence_gap,
     question_with_temporal_reference,
     temporal_instruction,
@@ -681,8 +680,7 @@ async def generate_node(state: AgentState) -> dict:
         if vigencia is not None:
             if not all(vigencia.permits(doc) for doc in docs):
                 return {"messages": [AIMessage(content=_NO_EVIDENCE_RESPONSE)], "sources": []}
-            if any(doc.metadata.get(CONTROL) is True for doc in docs):
-                question += temporal_instruction(vigencia)
+            question += temporal_instruction(vigencia)
         if docket and instance:
             question += (
                 f"\nAtribución documental verificada: radicado {docket}, {instance}. "
