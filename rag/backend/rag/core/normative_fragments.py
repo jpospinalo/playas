@@ -23,10 +23,12 @@ _Position = tuple[str, int, int]
 def is_title_only(doc: Document) -> bool:
     if doc.metadata.get("doc_type") != "normativa":
         return False
+    norma = doc.metadata.get("norma")
+    if not isinstance(norma, str):
+        return False
     identifier = str(doc.metadata.get("chunk_id") or "")
     _, separator, suffix = identifier.rpartition("_s")
-    key = (doc.metadata.get("norma"), separator + suffix)
-    return _TITLE_ONLY.get(key) == doc.page_content.strip()
+    return _TITLE_ONLY.get((norma, separator + suffix)) == doc.page_content.strip()
 
 
 def _position(doc: Document) -> _Position | None:
