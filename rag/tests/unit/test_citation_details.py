@@ -12,6 +12,9 @@ from rag.core.tools import normalize_citation_details
         ("Regla [doc1: artículo 2].", "Regla [doc1]."),
         ("Regla [doc1 — artículo 2].", "Regla [doc1]."),
         ("Regla [doc1, doc2].", "Regla [doc1][doc2]."),
+        ("Regla [doc1, artículo 5, doc9].", "Regla [doc1][doc9]."),
+        ("Regla [doc1, artículo 5, doc2].", "Regla [doc1][doc2]."),
+        ("Regla [doc1, artículo 5, doc2–doc3].", "Regla [doc1, artículo 5, doc2–doc3]."),
         ("Regla [DOC1; doc2 | Artículo].", "Regla [doc1][doc2]."),
         ("Regla [doc1–doc2].", "Regla [doc1–doc2]."),
         ("Regla [doc1 - 3].", "Regla [doc1 - 3]."),
@@ -26,7 +29,17 @@ def test_normalize_citation_details(original, expected):
 
 
 @pytest.mark.parametrize(
-    "answer", ["[doc1, doc9]", "[doc1][doc9 | artículo]", "[doc0, Decreto de prueba]"]
+    "answer",
+    [
+        "[doc1, doc9]",
+        "[doc1, artículo 5, doc9]",
+        "[doc1][doc9 | artículo]",
+        "[doc0, Decreto de prueba]",
+    ],
 )
 def test_nonexistent_index_still_fails(answer):
     assert not _validate_citations(normalize_citation_details(answer), 4)
+
+
+def test_existing_index_after_detail_still_passes():
+    assert _validate_citations(normalize_citation_details("[doc1, artículo 5, doc2]"), 4)

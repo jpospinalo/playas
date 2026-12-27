@@ -257,7 +257,7 @@ describe("Ámbito territorial de las fuentes", () => {
 
 	it("muestra el ámbito de la fuente y avisa por el índice local citado", async () => {
 		renderAnswer(sources);
-		expect(screen.getByText("Esta respuesta cita normas que solo rigen en: Turbo, Antioquia [doc4]"))
+		expect(screen.getByText("Esta respuesta cita normas que solo rigen en: Turbo, Antioquia (fuente 4)"))
 			.toBeInTheDocument();
 		await userEvent.click(screen.getByRole("button", { name: "Ver fuente 4" }));
 		const source = within(screen.getByRole("region", { name: "Fuente 4: Decreto de prueba" }));

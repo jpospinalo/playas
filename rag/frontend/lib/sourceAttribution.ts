@@ -48,7 +48,8 @@ export function citedLocalScopes(sources: SourceGroup[], indices: ReadonlySet<nu
 			scopes.set(scope, existing);
 		}
 	}
-	return [...scopes].map(([scope, references]) =>
-		`${scope} ${references.sort((a, b) => a - b).map((index) => `[doc${index}]`).join(" ")}`,
-	);
+	return [...scopes].map(([scope, references]) => {
+		const label = references.length === 1 ? "fuente" : "fuentes";
+		return `${scope} (${label} ${references.sort((a, b) => a - b).join(", ")})`;
+	});
 }
