@@ -18,6 +18,35 @@ from langchain_core.documents import Document
 
 CITATION_RE = re.compile(r"\[doc(\d+)\]", re.IGNORECASE)
 
+_CITATION_WITH_SUFFIX = re.compile(r"\[doc(\d+)([^\[\]\r\n]+)\]", re.IGNORECASE)
+_CITATION_RANGE = re.compile(
+    r"^\s*(?:[-‐‑‒–—−]|\.\.|…|a\b|al\b|hasta\b)\s*(?:doc\s*)?\d",
+    re.IGNORECASE,
+)
+_CITATION_NEXT = re.compile(r"^\s*(?:[^\w\s]\s*|y\s+)?doc(\d+)(?!\w)", re.IGNORECASE)
+
+
+def _normalize_citation(match: re.Match[str]) -> str:
+    indices = [match[1]]
+    suffix = match[2]
+    while suffix and not suffix[0].isalnum() and suffix[0] != "_":
+        if _CITATION_RANGE.match(suffix):
+            return match[0]
+        next_index = _CITATION_NEXT.match(suffix)
+        if not next_index:
+            break
+        indices.append(next_index[1])
+        suffix = suffix[next_index.end() :]
+    if len(indices) == 1 and suffix and (suffix[0].isalnum() or suffix[0] == "_"):
+        return match[0]
+    return "".join(f"[doc{index}]" for index in indices)
+
+
+def normalize_citation_details(answer: str) -> str:
+    """Normaliza detalles y grupos de índices sin interpretar rangos."""
+    return _CITATION_WITH_SUFFIX.sub(_normalize_citation, answer)
+
+
 # ---------------------------------------------------------------------------
 # Compatibilidad de texto histórico
 # ---------------------------------------------------------------------------

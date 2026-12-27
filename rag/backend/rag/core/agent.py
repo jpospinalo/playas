@@ -66,7 +66,7 @@ from .query_enricher import (
 )
 from .retriever import CandidateSelector, bm25_documents, get_ensemble_retriever, vigencia_scope
 from .tools import CITATION_RE as _CITATION_RE
-from .tools import build_context_block
+from .tools import build_context_block, normalize_citation_details
 from .vigencia import (
     CONTROL,
     current_evidence_gap,
@@ -714,7 +714,7 @@ async def generate_node(state: AgentState) -> dict:
             log_context_budget_warning(
                 chars=full_context_chars, doc_count=len(docs), stage="generate"
             )
-        answer = str(await chain.ainvoke(prompt_value)).strip()
+        answer = normalize_citation_details(str(await chain.ainvoke(prompt_value)).strip())
 
         if docket and instance and not matches_answer_attribution(answer, docket, instance):
             return {"messages": [AIMessage(content=_INVALID_CITATIONS_RESPONSE)], "sources": []}
