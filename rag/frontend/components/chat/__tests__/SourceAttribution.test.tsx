@@ -265,6 +265,32 @@ describe("Ámbito territorial de las fuentes", () => {
 		expect(source.getByText("Turbo, Antioquia")).toBeInTheDocument();
 	});
 
+	it("muestra el nombre corto junto al índice de la cita local", () => {
+		renderAnswer(sources, "Respuesta local [doc4].");
+		const badge = screen.getByRole("button", { name: "Ver fuente 4" });
+		expect(badge.textContent).toBe("4 · Turbo");
+		expect(badge).toHaveAccessibleDescription("Turbo");
+	});
+
+	it("mantiene solo el número en la cita de una norma nacional", () => {
+		renderAnswer(sources, "Respuesta nacional [doc9].");
+		expect(screen.getByRole("button", { name: "Ver fuente 9" }).textContent).toBe("9");
+	});
+
+	it("muestra el ámbito por separado cuando hay varias citas juntas", () => {
+		const groups = structuredClone(sources);
+		groups.push({
+			source: "fallo.pdf",
+			title: "Sentencia de prueba",
+			doc_type: "jurisprudencia",
+			metadata: {},
+			fragments: [{ index: 6, content: "Cuerpo de la sentencia.", metadata: {} }],
+		});
+		renderAnswer(groups, "Respuesta con tres fuentes [doc4][doc9][doc6].");
+		expect(Array.from(document.querySelectorAll("[data-doc-badge]"), badge => badge.textContent))
+			.toEqual(["4 · Turbo", "9", "6"]);
+	});
+
 	it("omite el aviso si la norma local fue consultada pero no citada", () => {
 		renderAnswer(sources, "Respuesta nacional [doc9], con fuente ausente [doc99].");
 		expect(screen.queryByText(/Esta respuesta cita normas que solo rigen en/)).not.toBeInTheDocument();

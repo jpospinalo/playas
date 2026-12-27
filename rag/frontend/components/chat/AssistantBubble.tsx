@@ -21,7 +21,7 @@ import type {
 import { TerritorialCitationNotice } from "@/components/chat/TerritorialCitationNotice";
 import { SourcesAccordion } from "@/components/chat/SourcesAccordion";
 import { MessageRatingPopover } from "@/components/chat/MessageRatingPopover";
-import { normativeAttribution, vigenciaAttribution } from "@/lib/sourceAttribution";
+import { normativeAttribution, shortTerritorialScope, vigenciaAttribution } from "@/lib/sourceAttribution";
 import { queryRouteLabel } from "@/lib/queryRoute";
 import {
 	citedIndices,
@@ -255,7 +255,11 @@ export function AssistantBubble({
 			a({ node, children }) {
 				const n = node?.properties["data-atlas-citation"];
 				if (typeof n !== "number") return <span>{children}</span>;
-				const hasFragment = fragmentLookup.has(n);
+				const source = fragmentLookup.get(n);
+				const hasFragment = source !== undefined;
+				const place = source && (source.group.doc_type ?? source.group.metadata.doc_type) === "normativa"
+					? shortTerritorialScope(source.fragment.metadata)
+					: undefined;
 
 				return (
 					<button
@@ -265,6 +269,7 @@ export function AssistantBubble({
 						aria-label={
 							hasFragment ? `Ver fuente ${n}` : `Fuente ${n} no disponible`
 						}
+						aria-description={place}
 						// Con `disabled` real (no solo `aria-disabled` + `pointer-events:
 						// none` en CSS), el elemento queda fuera del orden de tabulación
 						// y el navegador nunca despacha eventos de activación, que es lo
@@ -308,7 +313,7 @@ export function AssistantBubble({
 							});
 						}}
 					>
-						{n}
+						{place ? `${n} · ${place}` : n}
 					</button>
 				);
 			},

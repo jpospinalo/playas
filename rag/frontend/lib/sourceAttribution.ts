@@ -34,6 +34,15 @@ export function normativeAttribution(
 	return [...rows, ...vigenciaAttribution(fragment)];
 }
 
+export function shortTerritorialScope(fragment: SourceMetadata): string | undefined {
+	const scope = fragment.ambito_territorial;
+	if (fragment.ambito_territorial_local !== true || typeof scope !== "string") {
+		return undefined;
+	}
+	if (scope.startsWith("Departamento Archipiélago de ")) return "Archipiélago";
+	return scope.split(/[,()]/, 1)[0]?.trim() || undefined;
+}
+
 export function citedLocalScopes(sources: SourceGroup[], indices: ReadonlySet<number>): string[] {
 	const scopes = new Map<string, number[]>();
 	for (const group of sources) {
