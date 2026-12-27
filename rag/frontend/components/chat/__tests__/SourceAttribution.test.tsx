@@ -272,6 +272,21 @@ describe("Ámbito territorial de las fuentes", () => {
 		expect(badge).toHaveAccessibleDescription("Turbo");
 	});
 
+	it("nombra San Andrés y Providencia en las citas del departamento archipiélago", () => {
+		const groups = structuredClone(sources);
+		for (const group of groups) {
+			for (const fragment of group.fragments) {
+				if (fragment.index === 4) {
+					fragment.metadata.ambito_territorial =
+						"Departamento Archipiélago de San Andrés, Providencia y Santa Catalina (UAC Caribe Insular)";
+				}
+			}
+		}
+		renderAnswer(groups, "Respuesta local [doc4].");
+		expect(screen.getByRole("button", { name: "Ver fuente 4" }).textContent)
+			.toBe("4 · San Andrés y Providencia");
+	});
+
 	it("mantiene solo el número en la cita de una norma nacional", () => {
 		renderAnswer(sources, "Respuesta nacional [doc9].");
 		expect(screen.getByRole("button", { name: "Ver fuente 9" }).textContent).toBe("9");

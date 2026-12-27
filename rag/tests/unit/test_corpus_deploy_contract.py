@@ -1389,35 +1389,50 @@ match args[:2]:
                     self.assertEqual(path.read_bytes(), original)
 
     def test_reviewed_plan_blocks_destruction_and_postgres_volume_changes(self):
-        def task(volume):
+        def task(volume, launch=None, **postgres):
+            # Un plan real de reemplazo omite configure_at_launch en "after".
+            volume = {"name": "postgres-data", "efs_volume_configuration": volume}
+            if launch is not None:
+                volume["configure_at_launch"] = launch
             return {
-                "volume": [{"name": "postgres-data", "efs_volume_configuration": volume}],
+                "volume": [volume],
                 "container_definitions": json.dumps(
                     [
                         {
                             "name": "postgres",
+                            "image": "postgres:16-alpine",
                             "mountPoints": [
                                 {
                                     "sourceVolume": "postgres-data",
                                     "containerPath": "/var/lib/postgresql/data",
                                 }
                             ],
+                            **postgres,
                         }
                     ]
                 ),
             }
 
-        previous = task([{"file_system_id": "fs-synthetic"}])
+        disk = [{"file_system_id": "fs-synthetic"}]
+        previous = task(disk, launch=False, volumesFrom=[])
+        same = task(disk)
         moved = task([{"file_system_id": "fs-other"}])
+        launch = task(disk, launch=True)
+        image = task(disk, image="postgres:17-alpine")
+        pgdata = task(disk, environment=[{"name": "PGDATA", "value": "/tmp/otra"}])
+        replace = ["delete", "create"]
         for address, actions, before, after, mode, permitted in (
             (
                 "aws_ecs_task_definition.app",
                 ["delete", "create"],
                 previous,
-                previous,
+                same,
                 "update",
                 True,
             ),
+            ("aws_ecs_task_definition.app", replace, previous, launch, "update", False),
+            ("aws_ecs_task_definition.app", replace, previous, image, "update", False),
+            ("aws_ecs_task_definition.app", replace, previous, pgdata, "update", False),
             ("aws_ecs_task_definition.app", ["delete", "create"], previous, moved, "update", False),
             ("aws_ecs_task_definition.frontend", ["create", "delete"], {}, {}, "update", True),
             ("aws_ecs_task_definition.frontend", ["delete"], {}, {}, "update", False),

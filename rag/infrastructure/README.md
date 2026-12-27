@@ -299,7 +299,9 @@ La etapa vectorial verifica o carga el Gold de la versión con `--reuse-existing
 El despliegue revisa el plan guardado antes de aplicar ese mismo archivo.
 Rechaza destrucciones o reemplazos, salvo el reemplazo de las dos definiciones
 de tarea ECS durante la actualización. También rechaza cambios al almacenamiento
-o al montaje de PostgreSQL. En una instalación nueva permite crear los recursos.
+o al montaje de PostgreSQL, y a la imagen, el comando, el usuario, las variables
+o los secretos de su contenedor. Esos cambios requieren un procedimiento aparte.
+En una instalación nueva permite crear los recursos.
 Si ECS y la web no quedan disponibles en diez minutos, intenta una sola vuelta
 a ambos digests previos y a su colección Gold, con la misma revisión del plan.
 El comando termina con error aunque esa vuelta se verifique.

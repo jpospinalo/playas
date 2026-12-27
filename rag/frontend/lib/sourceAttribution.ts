@@ -39,7 +39,7 @@ export function shortTerritorialScope(fragment: SourceMetadata): string | undefi
 	if (fragment.ambito_territorial_local !== true || typeof scope !== "string") {
 		return undefined;
 	}
-	if (scope.startsWith("Departamento Archipiélago de ")) return "Archipiélago";
+	if (scope.startsWith("Departamento Archipiélago de San Andrés")) return "San Andrés y Providencia";
 	return scope.split(/[,()]/, 1)[0]?.trim() || undefined;
 }
 

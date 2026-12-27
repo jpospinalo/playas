@@ -7,13 +7,26 @@ TASK_DEFINITIONS = {"aws_ecs_task_definition.app", "aws_ecs_task_definition.fron
 POSTGRES_SECURITY_GROUP = "aws_security_group.efs"
 
 
-def postgres_mounts(container_definitions):
-    containers = json.loads(container_definitions)
+# Un cambio en estos campos puede dejar PostgreSQL sin sus datos aunque conserve el montaje.
+POSTGRES_FIELDS = ("image", "command", "entryPoint", "user", "environment", "secrets")
+
+
+def postgres_storage(task):
+    # El proveedor calcula configure_at_launch. Al reemplazar la tarea lo omite como desconocido.
+    volumes = [
+        {**volume, "configure_at_launch": volume.get("configure_at_launch") or False}
+        for volume in task["volume"]
+    ]
+    containers = json.loads(task["container_definitions"])
     (postgres,) = [container for container in containers if container["name"] == "postgres"]
-    return {
-        (mount["sourceVolume"], mount["containerPath"], mount.get("readOnly", False))
+    mounts = {
+        (mount["sourceVolume"], mount["containerPath"], mount.get("readOnly") or False)
         for mount in postgres["mountPoints"]
     }
+    fields = {name: postgres.get(name) or [] for name in POSTGRES_FIELDS}
+    for name in ("environment", "secrets"):
+        fields[name] = sorted(fields[name], key=lambda item: item["name"])
+    return volumes, mounts, fields
 
 
 def review(plan, mode):
@@ -49,11 +62,9 @@ def review(plan, mode):
                 or unknown.get("container_definitions") is True
                 or unknown.get("volume") is True
                 or not before["volume"]
-                or before["volume"] != after["volume"]
-                or postgres_mounts(before["container_definitions"])
-                != postgres_mounts(after["container_definitions"])
+                or postgres_storage(before) != postgres_storage(after)
             ):
-                raise ValueError(f"{address}: no se conservaría el montaje de PostgreSQL")
+                raise ValueError(f"{address}: cambio en PostgreSQL o en su montaje")
         print(f"  {address}: {', '.join(actions)}")
 
 
