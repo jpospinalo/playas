@@ -1,0 +1,306 @@
+{
+ "paquete": "gold-a-769a847f096b",
+ "huella_referencia": "8aec24bcd9f598b9b4a453134aa8ea1bea13f3e32059081c73316d07a2253028",
+ "casos": 58,
+ "listas_iguales": {
+  "vectores del paquete": {
+   "bm25": 58,
+   "vector": 50,
+   "top4": 56
+  },
+  "colección capturada": {
+   "bm25": 58,
+   "vector": 57,
+   "top4": 58
+  }
+ },
+ "diferencias": [
+  {
+   "id": "registro-003",
+   "carril": "vector",
+   "archivado": [
+    "decreto-2324-de-1984_s170_art169_c0",
+    "Por el cual se reorganiza la Dirección General Marítima y Portuaria_s6_art169_c0",
+    "CE_2da_AP_2011_178_Jose_Caballero_VS_Distrito_Cartagena_Venta_Inmueble_Valor_Cultural_s4_c13",
+    "AP Felipe José Campo Fernández VS Corpamag y otros_s3_c50",
+    "AP Gerardo Antenor Lemus Orozco VS Distrito de Santa Mata y otros_s1_c51",
+    "CE_2da_NYR_1998_102_Flury_Valencia_VS_MinDefensa_Uso_Urbanistico_Playa_s1_c12",
+    "Reglamento Maritimo Colombiano REMAC 5-DIMAR (202103)_s184_art5-3-2-7_c0",
+    "Reglamento Maritimo Colombiano REMAC 5-DIMAR (202103)_s228_art5-3-6-16_c0"
+   ],
+   "recalculado": [
+    "decreto-2324-de-1984_s170_art169_c0",
+    "Por el cual se reorganiza la Dirección General Marítima y Portuaria_s6_art169_c0",
+    "AP Felipe José Campo Fernández VS Corpamag y otros_s3_c50",
+    "CE_2da_AP_2011_178_Jose_Caballero_VS_Distrito_Cartagena_Venta_Inmueble_Valor_Cultural_s4_c13",
+    "AP Gerardo Antenor Lemus Orozco VS Distrito de Santa Mata y otros_s1_c51",
+    "CE_2da_NYR_1998_102_Flury_Valencia_VS_MinDefensa_Uso_Urbanistico_Playa_s1_c12",
+    "Reglamento Maritimo Colombiano REMAC 5-DIMAR (202103)_s184_art5-3-2-7_c0",
+    "Reglamento Maritimo Colombiano REMAC 5-DIMAR (202103)_s228_art5-3-6-16_c0"
+   ],
+   "brecha_similitud": 0.0002320408821105957
+  },
+  {
+   "id": "registro-003",
+   "carril": "top4",
+   "archivado": [
+    "decreto-2324-de-1984_s170_art169_c0",
+    "Por el cual se reorganiza la Dirección General Marítima y Portuaria_s6_art169_c0",
+    "CE_2da_AP_2011_178_Jose_Caballero_VS_Distrito_Cartagena_Venta_Inmueble_Valor_Cultural_s4_c13",
+    "AP Felipe José Campo Fernández VS Corpamag y otros_s3_c50"
+   ],
+   "recalculado": [
+    "decreto-2324-de-1984_s170_art169_c0",
+    "Por el cual se reorganiza la Dirección General Marítima y Portuaria_s6_art169_c0",
+    "AP Felipe José Campo Fernández VS Corpamag y otros_s3_c50",
+    "CE_2da_AP_2011_178_Jose_Caballero_VS_Distrito_Cartagena_Venta_Inmueble_Valor_Cultural_s4_c13"
+   ]
+  },
+  {
+   "id": "registro-010",
+   "carril": "vector",
+   "archivado": [
+    "CC_TU_039_2024_Modesto_Manjarrez_VS_Autopistas_Del_Caribe_Consulta_Previa_Via_s4_c36",
+    "CC_TU_039_2024_Modesto_Manjarrez_VS_Autopistas_Del_Caribe_Consulta_Previa_Via_s4_c15",
+    "CC_TU_039_2024_Modesto_Manjarrez_VS_Autopistas_Del_Caribe_Consulta_Previa_Via_s4_c103",
+    "CC_TU_039_2024_Modesto_Manjarrez_VS_Autopistas_Del_Caribe_Consulta_Previa_Via_s4_c224",
+    "CC_TU_039_2024_Modesto_Manjarrez_VS_Autopistas_Del_Caribe_Consulta_Previa_Via_s4_c109",
+    "AP Rodrigo Martínez Silva VS Minambiente y otros_s1_c8",
+    "CC_TU_039_2024_Modesto_Manjarrez_VS_Autopistas_Del_Caribe_Consulta_Previa_Via_s4_c431",
+    "CC_TU_039_2024_Modesto_Manjarrez_VS_Autopistas_Del_Caribe_Consulta_Previa_Via_s4_c164"
+   ],
+   "recalculado": [
+    "CC_TU_039_2024_Modesto_Manjarrez_VS_Autopistas_Del_Caribe_Consulta_Previa_Via_s4_c36",
+    "CC_TU_039_2024_Modesto_Manjarrez_VS_Autopistas_Del_Caribe_Consulta_Previa_Via_s4_c15",
+    "CC_TU_039_2024_Modesto_Manjarrez_VS_Autopistas_Del_Caribe_Consulta_Previa_Via_s4_c103",
+    "CC_TU_039_2024_Modesto_Manjarrez_VS_Autopistas_Del_Caribe_Consulta_Previa_Via_s4_c224",
+    "CC_TU_039_2024_Modesto_Manjarrez_VS_Autopistas_Del_Caribe_Consulta_Previa_Via_s4_c457",
+    "CC_TU_039_2024_Modesto_Manjarrez_VS_Autopistas_Del_Caribe_Consulta_Previa_Via_s4_c109",
+    "Por medio del cual se reglamenta el uso, zonificación y horario de las playas con vocación turística del Distrito Turístico, Cultural e Histórico de Santa Marta, aptas para la realización de activiades de aprovech_s9_art9_c34",
+    "AP Rodrigo Martínez Silva VS Minambiente y otros_s1_c8"
+   ],
+   "brecha_similitud": 0.011217564344406128
+  },
+  {
+   "id": "registro-015",
+   "carril": "vector",
+   "archivado": [
+    "Por medio de la cual se reglamenta el área de playa en el Balneario Turístico El Rodadero_s12_art11_c0",
+    "AP Inversiones E y D S.A.S VS DIMAR y otros_s3_c65",
+    "AP Inversiones E y D S.A.S VS DIMAR y otros_s3_c13",
+    "AP Inversiones E y D S.A.S VS DIMAR y otros_s3_c67",
+    "Por medio del cual se expiden las normas bases para la reglamentación de las actividades en las playas urbanas y rurales en el Distrito de Cartagena de Indias_s19_art19_c0",
+    "Por medio del cual se reglamenta el uso, zonificación y horario de las playas con vocación turística del Distrito Turístico, Cultural e Histórico de Santa Marta, aptas para la realización de activiades de aprovech_s8_art8_c3",
+    "Por medio del cual se reglamenta el uso, zonificación y horario de las playas con vocación turística del Distrito Turístico, Cultural e Histórico de Santa Marta, aptas para la realización de activiades de aprovech_s8_art8_c2",
+    "Por medio del cual se reglamenta el uso, zonificación y horario de las playas con vocación turística del Distrito Turístico, Cultural e Histórico de Santa Marta, aptas para la realización de activiades de aprovech_s10_art15_c0"
+   ],
+   "recalculado": [
+    "Por medio de la cual se reglamenta el área de playa en el Balneario Turístico El Rodadero_s12_art11_c0",
+    "AP Inversiones E y D S.A.S VS DIMAR y otros_s3_c65",
+    "AP Inversiones E y D S.A.S VS DIMAR y otros_s3_c13",
+    "AP Inversiones E y D S.A.S VS DIMAR y otros_s3_c67",
+    "Por medio del cual se expiden las normas bases para la reglamentación de las actividades en las playas urbanas y rurales en el Distrito de Cartagena de Indias_s19_art19_c0",
+    "Por medio del cual se reglamenta el uso, zonificación y horario de las playas con vocación turística del Distrito Turístico, Cultural e Histórico de Santa Marta, aptas para la realización de activiades de aprovech_s8_art8_c3",
+    "Por medio del cual se reglamenta el uso, zonificación y horario de las playas con vocación turística del Distrito Turístico, Cultural e Histórico de Santa Marta, aptas para la realización de activiades de aprovech_s8_art8_c2",
+    "AP Inversiones E y D S.A.S VS DIMAR y otros_s2_c6"
+   ],
+   "brecha_similitud": 0.0005275607109069824
+  },
+  {
+   "id": "registro-019",
+   "carril": "vector",
+   "archivado": [
+    "AP Inversiones E y D S.A.S VS DIMAR y otros_s2_c20",
+    "AP Inversiones E y D S.A.S VS DIMAR y otros_s3_c23",
+    "AP Inversiones E y D S.A.S VS DIMAR y otros_s1_c7",
+    "Por el cual se reglamenta el funcionamiento de los comités locales para la organización de las playas_s4_art3_c3",
+    "AP Inversiones E y D S.A.S VS DIMAR y otros_s3_c67",
+    "AP Inversiones E y D S.A.S VS DIMAR y otros_s3_c28",
+    "AP Inversiones E y D S.A.S VS DIMAR y otros_s3_c4",
+    "AP Inversiones E y D S.A.S VS DIMAR y otros_s2_c15"
+   ],
+   "recalculado": [
+    "AP Inversiones E y D S.A.S VS DIMAR y otros_s2_c20",
+    "AP Inversiones E y D S.A.S VS DIMAR y otros_s3_c23",
+    "AP Inversiones E y D S.A.S VS DIMAR y otros_s1_c7",
+    "AP Inversiones E y D S.A.S VS DIMAR y otros_s3_c67",
+    "Por el cual se reglamenta el funcionamiento de los comités locales para la organización de las playas_s4_art3_c3",
+    "AP Inversiones E y D S.A.S VS DIMAR y otros_s3_c28",
+    "AP Inversiones E y D S.A.S VS DIMAR y otros_s3_c4",
+    "AP Inversiones E y D S.A.S VS DIMAR y otros_s2_c15"
+   ],
+   "brecha_similitud": 8.755922317504883e-05
+  },
+  {
+   "id": "registro-035",
+   "carril": "vector",
+   "archivado": [
+    "CE_Consulta_2010_071_MinAmbiente_Bienes_De_Uso_Publico_s3_c72",
+    "CE_Consulta_2010_071_MinAmbiente_Bienes_De_Uso_Publico_s3_c4",
+    "AP Felipe José Campo Fernández VS Corpamag y otros_s1_c13",
+    "CE_Consulta_2010_071_MinAmbiente_Bienes_De_Uso_Publico_s3_c77",
+    "CE_Consulta_2010_071_MinAmbiente_Bienes_De_Uso_Publico_s3_c60",
+    "CE_Consulta_2010_071_MinAmbiente_Bienes_De_Uso_Publico_s3_c79",
+    "CE_Consulta_2010_071_MinAmbiente_Bienes_De_Uso_Publico_s3_c61",
+    "CE_Consulta_2010_071_MinAmbiente_Bienes_De_Uso_Publico_s3_c88"
+   ],
+   "recalculado": [
+    "CE_Consulta_2010_071_MinAmbiente_Bienes_De_Uso_Publico_s3_c72",
+    "CE_Consulta_2010_071_MinAmbiente_Bienes_De_Uso_Publico_s3_c4",
+    "AP Felipe José Campo Fernández VS Corpamag y otros_s1_c13",
+    "CE_Consulta_2010_071_MinAmbiente_Bienes_De_Uso_Publico_s3_c77",
+    "CE_Consulta_2010_071_MinAmbiente_Bienes_De_Uso_Publico_s3_c60",
+    "CE_Consulta_2010_071_MinAmbiente_Bienes_De_Uso_Publico_s3_c79",
+    "CE_Consulta_2010_071_MinAmbiente_Bienes_De_Uso_Publico_s3_c88",
+    "CE_Consulta_2010_071_MinAmbiente_Bienes_De_Uso_Publico_s3_c61"
+   ],
+   "brecha_similitud": 6.866455078125e-05
+  },
+  {
+   "id": "registro-051",
+   "carril": "vector",
+   "archivado": [
+    "AP Rodrigo Martínez Silva VS Minambiente y otros_s3_c59",
+    "AP Rodrigo Martínez Silva VS Minambiente y otros_s3_c70",
+    "AP Rodrigo Martínez Silva VS Minambiente y otros_s3_c219",
+    "AP Rodrigo Martínez Silva VS Minambiente y otros_s3_c65",
+    "AP Rodrigo Martínez Silva VS Minambiente y otros_s3_c221",
+    "AP Rodrigo Martínez Silva VS Minambiente y otros_s4_c6",
+    "AP Rodrigo Martínez Silva VS Minambiente y otros_s3_c74",
+    "AP Rodrigo Martínez Silva VS Minambiente y otros_s4_c3"
+   ],
+   "recalculado": [
+    "AP Rodrigo Martínez Silva VS Minambiente y otros_s3_c59",
+    "AP Rodrigo Martínez Silva VS Minambiente y otros_s3_c70",
+    "AP Rodrigo Martínez Silva VS Minambiente y otros_s3_c219",
+    "AP Rodrigo Martínez Silva VS Minambiente y otros_s3_c65",
+    "AP Rodrigo Martínez Silva VS Minambiente y otros_s3_c221",
+    "AP Rodrigo Martínez Silva VS Minambiente y otros_s3_c74",
+    "AP Rodrigo Martínez Silva VS Minambiente y otros_s4_c6",
+    "AP Rodrigo Martínez Silva VS Minambiente y otros_s4_c3"
+   ],
+   "brecha_similitud": 4.106760025024414e-05
+  },
+  {
+   "id": "registro-059",
+   "carril": "vector",
+   "archivado": [
+    "AP Gerardo Antenor Lemus Orozco VS Distrito de Santa Mata y otros_s3_c47",
+    "AP Gieseken Cuello & Cía. S. en C. VS DIMAR y otros_s3_c51",
+    "AP Gieseken Cuello & Cía. S. en C. VS DIMAR y otros_s2_c21",
+    "CE_Consulta_2010_071_MinAmbiente_Bienes_De_Uso_Publico_s3_c23",
+    "AP Gieseken Cuello & Cía. S. en C. VS DIMAR y otros_s3_c82",
+    "AP Gieseken Cuello & Cía. S. en C. VS DIMAR y otros_s2_c28",
+    "CE_2da_NYR_1999_503_Inversiones_Mercedes_VS_Dimar_Concesiones_Uso_Playa_s1_c32",
+    "AP Gerardo Antenor Lemus Orozco VS Distrito de Santa Mata y otros_s3_c33"
+   ],
+   "recalculado": [
+    "AP Gerardo Antenor Lemus Orozco VS Distrito de Santa Mata y otros_s3_c47",
+    "AP Gieseken Cuello & Cía. S. en C. VS DIMAR y otros_s3_c51",
+    "AP Gieseken Cuello & Cía. S. en C. VS DIMAR y otros_s2_c21",
+    "CE_Consulta_2010_071_MinAmbiente_Bienes_De_Uso_Publico_s3_c23",
+    "AP Gieseken Cuello & Cía. S. en C. VS DIMAR y otros_s3_c82",
+    "CE_2da_NYR_1999_503_Inversiones_Mercedes_VS_Dimar_Concesiones_Uso_Playa_s1_c32",
+    "AP Gieseken Cuello & Cía. S. en C. VS DIMAR y otros_s2_c28",
+    "AP Gerardo Antenor Lemus Orozco VS Distrito de Santa Mata y otros_s3_c33"
+   ],
+   "brecha_similitud": 8.577108383178711e-05
+  },
+  {
+   "id": "registro-066",
+   "carril": "vector",
+   "archivado": [
+    "CE_2da_NYR_1999_503_Inversiones_Mercedes_VS_Dimar_Concesiones_Uso_Playa_s2_c1",
+    "CE_2da_NYR_1998_102_Flury_Valencia_VS_MinDefensa_Uso_Urbanistico_Playa_s3_c24",
+    "CE_Consulta_2010_071_MinAmbiente_Bienes_De_Uso_Publico_s3_c24",
+    "AP Gieseken Cuello & Cía. S. en C. VS DIMAR y otros_s3_c87",
+    "AP Gieseken Cuello & Cía. S. en C. VS DIMAR y otros_s3_c85",
+    "AP Gieseken Cuello & Cía. S. en C. VS DIMAR y otros_s2_c27",
+    "CE_2da_NYR_1994_993_Inversiones_Araujo_VS_Capitania_Puerto_Cartagena_Urbanismo_Playa_s3_c13",
+    "CE_2da_NYR_1994_993_Inversiones_Araujo_VS_Capitania_Puerto_Cartagena_Urbanismo_Playa_s3_c10"
+   ],
+   "recalculado": [
+    "CE_2da_NYR_1999_503_Inversiones_Mercedes_VS_Dimar_Concesiones_Uso_Playa_s2_c1",
+    "CE_Consulta_2010_071_MinAmbiente_Bienes_De_Uso_Publico_s3_c24",
+    "CE_2da_NYR_1998_102_Flury_Valencia_VS_MinDefensa_Uso_Urbanistico_Playa_s3_c24",
+    "AP Gieseken Cuello & Cía. S. en C. VS DIMAR y otros_s3_c87",
+    "AP Gieseken Cuello & Cía. S. en C. VS DIMAR y otros_s3_c85",
+    "AP Gieseken Cuello & Cía. S. en C. VS DIMAR y otros_s2_c27",
+    "CE_2da_NYR_1994_993_Inversiones_Araujo_VS_Capitania_Puerto_Cartagena_Urbanismo_Playa_s3_c13",
+    "CE_2da_NYR_1994_993_Inversiones_Araujo_VS_Capitania_Puerto_Cartagena_Urbanismo_Playa_s3_c10"
+   ],
+   "brecha_similitud": 0.00036346912384033203
+  },
+  {
+   "id": "registro-066",
+   "carril": "top4",
+   "archivado": [
+    "CE_2da_NYR_1999_503_Inversiones_Mercedes_VS_Dimar_Concesiones_Uso_Playa_s2_c1",
+    "CE_2da_NYR_1998_102_Flury_Valencia_VS_MinDefensa_Uso_Urbanistico_Playa_s3_c24",
+    "CE_Consulta_2010_071_MinAmbiente_Bienes_De_Uso_Publico_s3_c24",
+    "AP Gieseken Cuello & Cía. S. en C. VS DIMAR y otros_s3_c87"
+   ],
+   "recalculado": [
+    "CE_2da_NYR_1999_503_Inversiones_Mercedes_VS_Dimar_Concesiones_Uso_Playa_s2_c1",
+    "CE_Consulta_2010_071_MinAmbiente_Bienes_De_Uso_Publico_s3_c24",
+    "CE_2da_NYR_1998_102_Flury_Valencia_VS_MinDefensa_Uso_Urbanistico_Playa_s3_c24",
+    "AP Gieseken Cuello & Cía. S. en C. VS DIMAR y otros_s3_c87"
+   ]
+  }
+ ],
+ "control_captura": {
+  "url": "http://127.0.0.1:8011/rag_playas",
+  "huella_vectores": "f1adebdef8229a051230a9a3c73244f10cfe88a355bbbbc2cfaa5586e587d8f1",
+  "vectores_paquete_vs_captura": {
+   "total": 5862,
+   "distintos": 5862,
+   "coseno_minimo": 0.999607503414154,
+   "coseno_mediano": 0.9999915361404419
+  },
+  "diferencias": [
+   {
+    "id": "registro-070",
+    "carril": "vector",
+    "archivado": [
+     "AP Gieseken Cuello & Cía. S. en C. VS DIMAR y otros_s2_c20",
+     "AP Gieseken Cuello & Cía. S. en C. VS DIMAR y otros_s2_c33",
+     "AP Gieseken Cuello & Cía. S. en C. VS DIMAR y otros_s2_c0",
+     "AP Gieseken Cuello & Cía. S. en C. VS DIMAR y otros_s1_c4",
+     "AP Gieseken Cuello & Cía. S. en C. VS DIMAR y otros_s3_c58",
+     "AP Gieseken Cuello & Cía. S. en C. VS DIMAR y otros_s1_c7",
+     "AP Gieseken Cuello & Cía. S. en C. VS DIMAR y otros_s2_c34",
+     "AP Gieseken Cuello & Cía. S. en C. VS DIMAR y otros_s3_c94"
+    ],
+    "recalculado": [
+     "AP Gieseken Cuello & Cía. S. en C. VS DIMAR y otros_s2_c20",
+     "AP Gieseken Cuello & Cía. S. en C. VS DIMAR y otros_s2_c0",
+     "AP Gieseken Cuello & Cía. S. en C. VS DIMAR y otros_s2_c33",
+     "AP Gieseken Cuello & Cía. S. en C. VS DIMAR y otros_s1_c4",
+     "AP Gieseken Cuello & Cía. S. en C. VS DIMAR y otros_s3_c58",
+     "AP Gieseken Cuello & Cía. S. en C. VS DIMAR y otros_s1_c7",
+     "AP Gieseken Cuello & Cía. S. en C. VS DIMAR y otros_s2_c34",
+     "AP Gieseken Cuello & Cía. S. en C. VS DIMAR y otros_s3_c94"
+    ],
+    "brecha_similitud": 8.130073547363281e-05
+   }
+  ],
+  "top4_y_bm25_identicos": true
+ },
+ "control_bm25_top30": {
+  "casos": 66,
+  "iguales": 66,
+  "empates_fuera_del_corte": [],
+  "distintos_o_en_corte": []
+ },
+ "paridad": false,
+ "referencia": "rrf-referencia-v1.json",
+ "entorno": {
+  "fecha": "2026-12-26T20:36:19-05:00",
+  "commit": "fa736525be77a2cb694e647c3b5b2cdf3250965d",
+  "arbol_con_cambios": false,
+  "python": "3.12.14",
+  "numpy": "2.4.6",
+  "rank-bm25": "0.2.2",
+  "chromadb": "1.5.9"
+ }
+}
