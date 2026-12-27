@@ -8,7 +8,7 @@
 | **Punto de partida** | `main` @ `f16586f` (sistema desplegado en AWS el 2026-10-08) |
 | **Revisores** | Juan Pablo Ospina López, Camilo |
 
-> Registro de lo que se hizo en esta rama, por qué y con qué resultado. Describe el estado actual; el detalle de cada cambio está en Git y las cifras completas en [`evaluation/README.md`](../evaluation/README.md#estado-al-2026-11-11-gold-a-corregido-mejoras-de-recuperación-y-qa-sin-juez). Los informes elaborados durante el trabajo se conservan fuera del árbol de fuentes, como pide [`CONTRIBUTING.md`](../../CONTRIBUTING.md#alcance-y-criterios-de-diseño); aquí solo se listan.
+> **Registro histórico, hasta el 2026-11-26.** No describe el estado actual: al fusionar `corpus`, el retriever, el agente y los prompts de esta rama se sustituyeron por los de `corpus`, así que buena parte de los cambios de las secciones 3 a 7 ya no está en el código. El estado actual, las herramientas y las cifras están en [`evaluation/README.md`](../evaluation/README.md); las mediciones fechadas, en [`evaluation/HISTORICO.md`](../evaluation/HISTORICO.md). Los informes elaborados durante el trabajo se conservan fuera del árbol de fuentes, como pide [`CONTRIBUTING.md`](../../CONTRIBUTING.md#alcance-y-criterios-de-diseño); aquí solo se listan.
 
 ## Índice
 
@@ -35,7 +35,7 @@ La rama empezó como la **línea base de calidad** de ATLAS frente al ground tru
 | Respuestas con referencias sin respaldo (generador Claude) | 12,3 % | **3,1 %** |
 
 
-> **Desde el 2026-11-26 la rama usa el RAG de `corpus` tal cual** (ver punto 9 del README raíz). La columna de la derecha es la de nuestro retriever hasta `11e3cef`; con el de `corpus`, el documento esperado en el top-4 vuelve a **0,586** (fuga territorial 0,045, normativa 0 de 18), igual que la línea base.
+> **Desde el 2026-11-26 la rama usa el RAG de `corpus` tal cual** (ver la cronología, 2026-11-26). La columna de la derecha es la de nuestro retriever hasta `11e3cef`; con el de `corpus`, el documento esperado en el top-4 vuelve a **0,586** (fuga territorial 0,045, normativa 0 de 18), igual que la línea base.
 
 ## 2. Cronología
 
@@ -159,59 +159,4 @@ La rama empezó como la **línea base de calidad** de ATLAS frente al ground tru
 
 ## 9. Cómo reproducir
 
-### Correr todo
-
-Python 3.12 (`.python-version`), uv y Bun. Desde la raíz del repo, en la rama de integración y con el árbol limpio:
-
-```bash
-scripts/integrar_corpus.sh --solo-verificar   # rag, frontend, ingesta y métricas sin LLM
-scripts/integrar_corpus.sh --solo-verificar --sin-metricas   # sin ChromaDB ni Ollama
-```
-
-Pasos sueltos: `cd rag && UV_FROZEN=1 make quality` (ruff, formato, mypy, pytest, lint, tsc, vitest y build) y, en `ingesta/`, `make lint format-check test test-integration`. Las métricas sin LLM necesitan un ChromaDB con el Gold A (`CHROMA_HOST`, `CHROMA_PORT`; la colección por defecto es la publicada en `scripts/corpus_release.sh`) y Ollama con `embeddinggemma` (`OLLAMA_BASE_URL`). La caché de generación para las métricas de la ruta de producción es `CACHE_METRICAS` o la más reciente de `rag/evaluation/results/`.
-
-### Integrar el próximo update de `corpus`
-
-```bash
-export CHROMA_HOST=localhost CHROMA_PORT=8001 OLLAMA_BASE_URL=http://localhost:11434
-scripts/integrar_corpus.sh
-```
-
-1. Descarga `origin/corpus` y lista los commits nuevos y los archivos que cambian ambos lados (donde hay que mirar la fusión: hoy `agent.py`, `retriever.py`, `prompts.py`).
-2. Guarda la rama en `respaldo-local/integracion-antes-corpus-<fecha>` y mide las métricas sin LLM **antes**.
-3. Fusiona (`merge: corpus hasta <commit>`). Si hay conflictos se detiene y los lista: resolverlos, hacer commit y volver a correr con `--solo-verificar` (o `git merge --abort`).
-4. Corre rag, frontend e ingesta, y mide las métricas **después** contra las de antes, en la misma sesión de ChromaDB. Cualquier `REGRESIÓN` hace salir con 1; los casos que cambian están en el reporte `.md`.
-5. Si el update publica otra colección Gold (`CORPUS_RELEASE_COLLECTION`), avisa: hay que restaurarla en el ChromaDB local ([`data/chroma-releases/README.md`](../../data/chroma-releases/README.md)) y volver a medir.
-
-No hace push ni toca `main` ni `corpus`. Lo que queda a mano: revisar los conflictos, decidir si una regresión se acepta y, si se acepta un cambio de comportamiento, `--guardar-linea-base` y actualizar las cifras de este documento.
-
-### Qué es configurable
-
-| Variable | Defecto | Qué controla |
-|---|---:|---|
-| `RAG_RRF_C` | 2 | Constante de la fusión RRF |
-| `RAG_BM25_WEIGHT` / `RAG_VECTOR_WEIGHT` | 0,8 / 0,2 | Peso de cada lista en la fusión |
-| `RAG_CUPOS_NORMATIVA` | 1 | Puestos del top-k reservados a normas aplicables |
-| `RAG_FRAGMENTOS_POR_SENTENCIA` | 1 | Fragmentos por sentencia antes del recorte (0 = sin tope) |
-| `RAG_FRAGMENTOS_POR_NORMA` | 1 | Fragmentos por norma antes del recorte (0 = sin tope) |
-
-Los valores por defecto son los medidos sobre el ground truth v0.2 (la medición de cada uno está junto a su uso en `core/retriever.py`). Un valor inválido detiene el arranque nombrando la variable. Para re-medir uno: `RAG_CUPOS_NORMATIVA=2 uv run python -m evaluation.metricas_sin_llm --tag cupos2 --linea-base evaluation/results/metricas-sin-llm-v0.2-<referencia>.json` desde `rag/`. `k` y `k_candidates` siguen llegando por la API (4 y 8).
-
-Lo que no es configurable pero se contrasta con el corpus en las pruebas: los lugares de las normas locales (`core/territorio.py`), el tipo de los documentos esperados del ground truth (capa gold) y los títulos que mapea el ground truth. Las frases de la métrica `fuga_plantilla` ya se derivan del prompt.
-
-### Cifras vigentes (2026-11-21)
-
-| Indicador | Valor |
-|---|---:|
-| `acierto_doc_4` (pregunta original) | 0,741 |
-| `acierto_doc_4_multi` (ruta de producción, caché gemma4) | 0,776 |
-| `acierto_doc_4_grafo` | 0,684 |
-| Fuga territorial | 0 |
-| Respuestas con referencias sin respaldo | 1 de 65 |
-| Pruebas: backend / frontend / ingesta | 1679 / 322 / 1360 |
-
-### Más detalle
-
-- Métricas sin LLM, línea base y comparación: [`evaluation/README.md`](../evaluation/README.md).
-- Comandos de evaluación, Gold local y modelos locales: [`SCRIPTS.md`](SCRIPTS.md#evaluación-del-rag).
-- Arquitectura de la recuperación actual: [`ARCHITECTURE.md`](ARCHITECTURE.md).
+Las instrucciones vigentes están en [`evaluation/README.md` § Cómo correr cada herramienta](../evaluation/README.md#cómo-correr-cada-herramienta). Las variables `RAG_*` de recuperación que usó esta rama ya no existen en el código; el código con el que se obtuvieron las cifras de arriba está en el historial (`11e3cef`).
