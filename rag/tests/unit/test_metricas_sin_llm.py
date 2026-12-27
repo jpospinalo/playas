@@ -484,6 +484,18 @@ def test_cli_avisa_si_la_referencia_es_de_otro_corpus(monkeypatch, tmp_path, cap
     assert "**Aviso:**" in (tmp_path / "reporte.md").read_text(encoding="utf-8")
 
 
+def test_cli_avisa_si_la_referencia_no_dice_con_que_corpus_se_midio(monkeypatch, tmp_path):
+    import json
+
+    _cli(monkeypatch, tmp_path, _respuestas(inventadas=2), "--guardar-linea-base")
+    ruta = tmp_path / "base.json"
+    base = json.loads(ruta.read_text(encoding="utf-8"))
+    del base["corpus"]
+    ruta.write_text(json.dumps(base), encoding="utf-8")
+    reporte = _cli(monkeypatch, tmp_path, _respuestas(inventadas=2))
+    assert "no registra" in reporte["aviso_corpus"]
+
+
 def test_cli_puede_fallar_ante_una_regresion(monkeypatch, tmp_path):
     import sys
 

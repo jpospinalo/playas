@@ -24,8 +24,8 @@ producción; requiere ChromaDB y Ollama de embeddings, sin modelo generador):
 
 Recuperación por la ruta real de producción (sufijo ``_multi``):
 
-El grafo no recupera con la pregunta cruda: recupera con la pregunta original
-y con la consulta enriquecida por separado y fusiona las listas (ver
+El grafo no recupera con la pregunta cruda: une la pregunta original y la
+consulta enriquecida en una sola consulta (ver
 ``agent._compose_retrieval_query``). Medir solo la pregunta cruda deja
 fuera ese efecto, así que ``acierto_doc_4_multi``, ``mrr_doc_20_multi`` y
 ``articulos_4_multi`` repiten las tres métricas centrales por esa ruta,
@@ -350,9 +350,9 @@ def metricas_recuperacion(
 def metricas_multiconsulta(
     caso: dict[str, Any], top4: list[dict[str, Any]], titulos_20: list[str]
 ) -> dict[str, Any]:
-    """Las tres métricas centrales de recuperación, pero por la ruta que corre
-    en producción: la pregunta original y la consulta enriquecida recuperadas
-    por separado y fusionadas. Las claves llevan sufijo ``_multi`` para no
+    """Las tres métricas centrales de recuperación, pero con la consulta que
+    usa el grafo: la pregunta original y la enriquecida unidas en una sola.
+    Las claves llevan sufijo ``_multi`` (nombre anterior a ese cambio) para no
     pisar las de la pregunta cruda, que son las que compara la línea base."""
     esperados = caso["documentos_esperados"]
     titulos_4 = [f["title"] for f in top4]
@@ -668,8 +668,8 @@ def correr_recuperacion(
 
     ``consultas_extra``: consultas adicionales por ``case_id`` —la
     ``enriched_query`` que la caché de generación ya guardó—. Cuando un caso
-    trae alguna, se mide además la ruta real de producción (cada consulta
-    recuperada por separado y fusionada) y se añaden las métricas ``_multi``.
+    trae alguna, se mide además la ruta real de producción (todo unido en una
+    sola consulta) y se añaden las métricas ``_multi``.
     Sin ellas esas claves quedan en ``None``, nunca ausentes.
     """
     from rag.core.retriever import get_ensemble_retriever, init_retrievers, vigencia_scope
@@ -678,11 +678,6 @@ def correr_recuperacion(
     vigencia, _ = vigencia_scope()  # mismo corte que el agente; None sin control
     prod = get_ensemble_retriever(k=PROD_K, k_candidates=PROD_K_CANDIDATES, vigencia=vigencia)
     deep = get_ensemble_retriever(k=DEEP_K, k_candidates=DEEP_K, vigencia=vigencia)
-    # El top-20 diagnostica la fusión: sin la jerarquía normativa, que movería
-    # todas las normas de los 20 al frente y falsearía el MRR. La jerarquía se
-    # mide en el top-4 de producción (``prod``).
-    if "normativa_primero" in type(deep).model_fields:
-        setattr(deep, "normativa_primero", False)  # noqa: B010  (solo en retrievers que lo definen)
     extra = consultas_extra or {}
     filas = []
     for caso in casos:
@@ -832,10 +827,14 @@ def main() -> int:
         print(f"Línea base guardada: {args.linea_base}")
     elif args.linea_base.exists():
         base = cargar_referencia(args.linea_base)
-        if base.get("corpus") and base["corpus"] != reporte["corpus"]:
+        if base.get("corpus") != reporte["corpus"]:
+            motivo = (
+                "se midió con otra colección o con otros parámetros de recuperación"
+                if base.get("corpus")
+                else "no registra con qué colección ni parámetros se midió"
+            )
             reporte["aviso_corpus"] = (
-                "La referencia se midió con otra colección o con otros parámetros de "
-                "recuperación: las diferencias no son solo del código."
+                f"La referencia {motivo}: las diferencias pueden no ser solo del código."
             )
             print(f"AVISO: {reporte['aviso_corpus']}")
         actual = {**reporte.get("recuperacion", {}).get("global", {})}
