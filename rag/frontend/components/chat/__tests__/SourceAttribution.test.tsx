@@ -243,3 +243,30 @@ describe("Atribución de los pasajes citados", () => {
 		expect(popover.getByText("Cuerpo legado.")).toBeInTheDocument();
 	});
 });
+
+describe("Ámbito territorial de las fuentes", () => {
+	const sources = structuredClone(normativeSources);
+	Object.assign(sources[0].fragments[0].metadata, {
+		ambito_territorial: "Turbo, Antioquia",
+		ambito_territorial_local: true,
+	});
+	Object.assign(sources[0].fragments[1].metadata, {
+		ambito_territorial: "Colombia (nacional)",
+		ambito_territorial_local: false,
+	});
+
+	it("muestra el ámbito de la fuente y avisa por el índice local citado", async () => {
+		renderAnswer(sources);
+		expect(screen.getByText("Esta respuesta cita normas que solo rigen en: Turbo, Antioquia [doc4]"))
+			.toBeInTheDocument();
+		await userEvent.click(screen.getByRole("button", { name: "Ver fuente 4" }));
+		const source = within(screen.getByRole("region", { name: "Fuente 4: Decreto de prueba" }));
+		expect(source.getByText("Ámbito")).toBeInTheDocument();
+		expect(source.getByText("Turbo, Antioquia")).toBeInTheDocument();
+	});
+
+	it("omite el aviso si la norma local fue consultada pero no citada", () => {
+		renderAnswer(sources, "Respuesta nacional [doc9], con fuente ausente [doc99].");
+		expect(screen.queryByText(/Esta respuesta cita normas que solo rigen en/)).not.toBeInTheDocument();
+	});
+});

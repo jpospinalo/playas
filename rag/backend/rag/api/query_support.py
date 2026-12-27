@@ -19,6 +19,7 @@ from langchain_core.documents import Document
 from langchain_core.messages import AIMessage, HumanMessage
 
 from rag.api.schemas import QueryRequest, SourceFragment, SourceGroup
+from rag.core.territorial_scope import territorial_scope
 from rag.core.tools import sanitize_replacement_chars
 
 
@@ -96,6 +97,14 @@ def _docs_to_source_groups(docs: list[Document]) -> list[SourceGroup]:
         fragment_meta = {
             k: v for k, v in meta.items() if k not in (*_DOC_LEVEL_META_KEYS, "source")
         }
+        # Publish only labels from the verified act and source registry.
+        fragment_meta.pop("ambito_territorial", None)
+        fragment_meta.pop("ambito_territorial_local", None)
+        if meta.get("doc_type") == "normativa":
+            scope = territorial_scope(meta.get("norma"), meta.get("source"))
+            if scope:
+                fragment_meta["ambito_territorial"] = scope.label
+                fragment_meta["ambito_territorial_local"] = scope.local
         fragment = SourceFragment(
             index=i + 1,
             content=_clean_source_content(sanitize_replacement_chars(doc.page_content or "")),

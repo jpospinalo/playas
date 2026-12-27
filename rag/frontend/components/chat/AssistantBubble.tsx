@@ -18,6 +18,7 @@ import type {
 	SourceGroup,
 	SourceMetadata,
 } from "@/lib/types";
+import { TerritorialCitationNotice } from "@/components/chat/TerritorialCitationNotice";
 import { SourcesAccordion } from "@/components/chat/SourcesAccordion";
 import { MessageRatingPopover } from "@/components/chat/MessageRatingPopover";
 import { normativeAttribution, vigenciaAttribution } from "@/lib/sourceAttribution";
@@ -456,6 +457,7 @@ export function AssistantBubble({
 				{citationWarning && (
 					<p className="mt-2 text-xs text-muted">{citationWarning}</p>
 				)}
+				<TerritorialCitationNotice sources={sources} citedIndices={citationIndices} />
 				<SourcesAccordion sources={sources} citedIndices={citationIndices} />
 
 				{assistantVerified === false && (

@@ -1,0 +1,553 @@
+{
+  "version": 1,
+  "gold_sha256": "f1f52a8d992dba8f764a939b59da61cfe53d7f6cbab90f60c5a2b6cefbb0f1d0",
+  "actos": [
+    {
+      "acto": "Decreto 075 de 2013",
+      "emisor": "Alcaldía Distrital de Santa Marta",
+      "ambito": "El Rodadero, Santa Marta, Magdalena (área de playa del balneario)",
+      "fuentes": [
+        "Por medio de la cual se reglamenta el área de playa en el Balneario Turístico El Rodadero.md"
+      ],
+      "fragmentos": 28,
+      "evidencia": {
+        "id": "Por medio de la cual se reglamenta el área de playa en el Balneario Turístico El Rodadero_s2_art1_c0",
+        "fuente": "Por medio de la cual se reglamenta el área de playa en el Balneario Turístico El Rodadero.md",
+        "texto": "en la zona de playa del Balneario Turístico El Rodadero",
+        "inicio": 128,
+        "fin": 183,
+        "sha256_cuerpo": "1d9384677dcbeca85403d2df9994328e0922dd894dbbd633c01949f429f37a6d"
+      },
+      "referencia_oficial": ""
+    },
+    {
+      "acto": "Decreto 1071 de 2015",
+      "emisor": "Presidencia de la República de Colombia",
+      "ambito": "Colombia (nacional)",
+      "fuentes": [
+        "Decreto 1071 de 2015 — lote final.md"
+      ],
+      "fragmentos": 3,
+      "evidencia": {
+        "id": "decreto-1071-de-2015-art2.16.3.3.3-f01",
+        "fuente": "Decreto 1071 de 2015 — lote final.md",
+        "texto": "la Aunap, en coordinación con la Dirección General Marítima (Dimar)",
+        "inicio": 166,
+        "fin": 233,
+        "sha256_cuerpo": "7d2d96974b0967288cca862a1ab358993b3ecf0c0e9958dc9102e24dabc4f99b"
+      },
+      "referencia_oficial": ""
+    },
+    {
+      "acto": "Decreto 1074 de 2015",
+      "emisor": "Presidencia de la República de Colombia",
+      "ambito": "Colombia (nacional)",
+      "fuentes": [
+        "Por medio del cual se expide el Decreto Único Reglamentario del Sector Comercio, Industria y Turismo.md"
+      ],
+      "fragmentos": 20,
+      "evidencia": {
+        "id": "Por medio del cual se expide el Decreto Único Reglamentario del Sector Comercio, Industria y Turismo_s1_c0",
+        "fuente": "Por medio del cual se expide el Decreto Único Reglamentario del Sector Comercio, Industria y Turismo.md",
+        "texto": "Decreto Único Reglamentario del Sector Comercio, Industria y Turismo",
+        "inicio": 58,
+        "fin": 126,
+        "sha256_cuerpo": "5dde680283186e2a65427378ceb512c5ee846bf80108d71ada3457e3c2410d32"
+      },
+      "referencia_oficial": ""
+    },
+    {
+      "acto": "Decreto 1076 de 2015",
+      "emisor": "Presidencia de la República de Colombia",
+      "ambito": "Colombia (nacional)",
+      "fuentes": [
+        "Decreto 1076 de 2015 — lote final.md",
+        "Por medio del cual se expide el Decreto Único Reglamentario del Sector Ambiente y Desarrollo Sostenible.md"
+      ],
+      "fragmentos": 18,
+      "evidencia": {
+        "id": "Por medio del cual se expide el Decreto Único Reglamentario del Sector Ambiente y Desarrollo Sostenible_s1_c0",
+        "fuente": "Por medio del cual se expide el Decreto Único Reglamentario del Sector Ambiente y Desarrollo Sostenible.md",
+        "texto": "Decreto Único Reglamentario del Sector Ambiente y Desarrollo Sostenible",
+        "inicio": 58,
+        "fin": 129,
+        "sha256_cuerpo": "b97bd837f088c24313740be1730ef81976162cd8611a3be84bee1a22d19aeabe"
+      },
+      "referencia_oficial": ""
+    },
+    {
+      "acto": "Decreto 1077 de 2015",
+      "emisor": "Presidencia de la República de Colombia",
+      "ambito": "Colombia (nacional)",
+      "fuentes": [
+        "Decreto 1077 de 2015 — lote final.md",
+        "Por medio del cual se expide el Decreto Único Reglamentario del Sector Vivienda, Ciudad y Territorio.md"
+      ],
+      "fragmentos": 18,
+      "evidencia": {
+        "id": "Por medio del cual se expide el Decreto Único Reglamentario del Sector Vivienda, Ciudad y Territorio_s1_c0",
+        "fuente": "Por medio del cual se expide el Decreto Único Reglamentario del Sector Vivienda, Ciudad y Territorio.md",
+        "texto": "Decreto Único Reglamentario del Sector Vivienda, Ciudad y Territorio",
+        "inicio": 58,
+        "fin": 126,
+        "sha256_cuerpo": "2a65aa98103a59407459df514768684ef7aac7f384c00ae97d7328b6627fd596"
+      },
+      "referencia_oficial": ""
+    },
+    {
+      "acto": "Decreto 1079 de 2015",
+      "emisor": "Presidencia de la República de Colombia",
+      "ambito": "Colombia (nacional)",
+      "fuentes": [
+        "Decreto 1079 de 2015 — lote de cierre.md",
+        "Decreto 1079 de 2015 — lote final.md",
+        "Decreto 1079 de 2015 — texto del Decreto 1529 de 2026.md",
+        "Por medio del cual se expide el Decreto Único Reglamentario del Sector Transporte.md"
+      ],
+      "fragmentos": 22,
+      "evidencia": {
+        "id": "Por medio del cual se expide el Decreto Único Reglamentario del Sector Transporte_s1_c0",
+        "fuente": "Por medio del cual se expide el Decreto Único Reglamentario del Sector Transporte.md",
+        "texto": "Decreto Único Reglamentario del Sector Transporte",
+        "inicio": 58,
+        "fin": 107,
+        "sha256_cuerpo": "f169e343772c84a217bf86e5211ae7ac60058888de6f20fc84d188b4c961aeac"
+      },
+      "referencia_oficial": ""
+    },
+    {
+      "acto": "Decreto 1431 de 2024",
+      "emisor": "Alcaldía Distrital de Turbo",
+      "ambito": "Turbo, Antioquia (distrital)",
+      "fuentes": [
+        "Por medio del cual se implementa el Reglamento de Playas del Distrito Portuario, Logístico, Industrial, Turístico y Comercial de Turbo – Antioquia.md"
+      ],
+      "fragmentos": 125,
+      "evidencia": {
+        "id": "Por medio del cual se implementa el Reglamento de Playas del Distrito Portuario, Logístico, Industrial, Turístico y Comercial de Turbo – Antioquia_s1_c0",
+        "fuente": "Por medio del cual se implementa el Reglamento de Playas del Distrito Portuario, Logístico, Industrial, Turístico y Comercial de Turbo – Antioquia.md",
+        "texto": "REGLAMENTO DE PLAYAS DEL DISTRITO PORTUARIO, LOGÍSTICO, INDUSTRIAL, TURISTICO Y COMERCIAL DE TURBO- ANTIOQUIA",
+        "inicio": 75,
+        "fin": 184,
+        "sha256_cuerpo": "d7aabeddf725a46bf020a74b54c286a46cac8eccaaf2b40c062216ed1d784c06"
+      },
+      "referencia_oficial": ""
+    },
+    {
+      "acto": "Decreto 1436 de 1984",
+      "emisor": "Presidencia de la República de Colombia",
+      "ambito": "Colombia (líneas de base del mar territorial, costas Pacífica y Atlántica)",
+      "fuentes": [
+        "Por el cual se reglamenta parcialmente el artículo noveno de la Ley 10 de 1978..md"
+      ],
+      "fragmentos": 8,
+      "evidencia": {
+        "id": "Por el cual se reglamenta parcialmente el artículo noveno de la Ley 10 de 1978._s1_c1__part2",
+        "fuente": "Por el cual se reglamenta parcialmente el artículo noveno de la Ley 10 de 1978..md",
+        "texto": "La anchura del mar territorial será medida a partir de la línea de base normal",
+        "inicio": 17,
+        "fin": 95,
+        "sha256_cuerpo": "d8f3d698392e7a52c3b68a9520b8f96f314b0edbbd87efed1863618815040f4d"
+      },
+      "referencia_oficial": ""
+    },
+    {
+      "acto": "Decreto 1529 de 2026",
+      "emisor": "Presidencia de la República de Colombia",
+      "ambito": "Colombia (nacional)",
+      "fuentes": [
+        "Decreto 1529 de 2026 — lote de cierre.md"
+      ],
+      "fragmentos": 1,
+      "evidencia": {
+        "id": "a2-1529-art19-f01",
+        "fuente": "Decreto 1529 de 2026 — lote de cierre.md",
+        "texto": "solicitudes de concesión portuaria y las solicitudes de modificación sustancial de los contratos de concesión portuaria",
+        "inicio": 40,
+        "fin": 159,
+        "sha256_cuerpo": "3c6e2caecc09a0b081d314297dccfac987309a1d6f353d32952dcae7155a0658"
+      },
+      "referencia_oficial": "https://sidn.ramajudicial.gov.co/SIDN/NORMATIVA/TEXTOS_COMPLETOS/5_DECRETOS/DECRETOS%202026/DECRETO%201529%20DE%202026.PDF"
+    },
+    {
+      "acto": "Decreto 1766 de 2013",
+      "emisor": "Presidencia de la República de Colombia",
+      "ambito": "Colombia (nacional)",
+      "fuentes": [
+        "Decreto 1766 de 2013 — lote de cierre.md",
+        "Por el cual se reglamenta el funcionamiento de los comités locales para la organización de las playas.md"
+      ],
+      "fragmentos": 27,
+      "evidencia": {
+        "id": "Por el cual se reglamenta el funcionamiento de los comités locales para la organización de las playas_s1_c0",
+        "fuente": "Por el cual se reglamenta el funcionamiento de los comités locales para la organización de las playas.md",
+        "texto": "se reglamenta el funcionamiento de los Comités Locales para la Organización de las Playas",
+        "inicio": 141,
+        "fin": 230,
+        "sha256_cuerpo": "2ea4af1e6f3efacae76b56d3ee78a86f8fcaa129d0944e052979ff127e1eefaf"
+      },
+      "referencia_oficial": ""
+    },
+    {
+      "acto": "Decreto 1811 de 2015",
+      "emisor": "Alcaldía Mayor de Cartagena de Indias",
+      "ambito": "Cartagena de Indias, Bolívar (playas urbanas y rurales del distrito)",
+      "fuentes": [
+        "Decreto 1811 de 2015 de Cartagena — texto del Decreto 2319 de 2025.md",
+        "Por medio del cual se expiden las normas bases para la reglamentación de las actividades en las playas urbanas y rurales en el Distrito de Cartagena de Indias.md"
+      ],
+      "fragmentos": 131,
+      "evidencia": {
+        "id": "Por medio del cual se expiden las normas bases para la reglamentación de las actividades en las playas urbanas y rurales en el Distrito de Cartagena de Indias_s1_c0",
+        "fuente": "Por medio del cual se expiden las normas bases para la reglamentación de las actividades en las playas urbanas y rurales en el Distrito de Cartagena de Indias.md",
+        "texto": "actividades en las playas urbanas y rurales en el Distrito de Cartagena de Indias",
+        "inicio": 127,
+        "fin": 208,
+        "sha256_cuerpo": "b9f1cdfee95f38fe4222ad0e1463cb7939362a7e4d06874ba72f4db824c30978"
+      },
+      "referencia_oficial": ""
+    },
+    {
+      "acto": "Decreto 1875 de 1979",
+      "emisor": "Presidencia de la República de Colombia",
+      "ambito": "Colombia (medio marino bajo jurisdicción nacional)",
+      "fuentes": [
+        "Por el cual se dictan normas sobre la prevención de la contaminación del medio marino y otras disposiciones.md"
+      ],
+      "fragmentos": 7,
+      "evidencia": {
+        "id": "Por el cual se dictan normas sobre la prevención de la contaminación del medio marino y otras disposiciones_s1_c0",
+        "fuente": "Por el cual se dictan normas sobre la prevención de la contaminación del medio marino y otras disposiciones.md",
+        "texto": "normas sobre la prevención de la contaminación del medio marino",
+        "inicio": 47,
+        "fin": 110,
+        "sha256_cuerpo": "72ecc88e052059371aeb8faafb0e53ddef3909df7af6dc5dc4e0f741317c2715"
+      },
+      "referencia_oficial": ""
+    },
+    {
+      "acto": "Decreto 2319 de 2025",
+      "emisor": "Alcaldía Mayor de Cartagena de Indias",
+      "ambito": "Cartagena de Indias, Bolívar (distrital)",
+      "fuentes": [
+        "Decreto 2319 de 2025 de Cartagena.md"
+      ],
+      "fragmentos": 2,
+      "evidencia": {
+        "id": "cartagena-2319-art14-d2319-2025-f01",
+        "fuente": "Decreto 2319 de 2025 de Cartagena.md",
+        "texto": "playas marítimas y terrenos de bajamar, en el Distrito Turístico y Cultural de Cartagena de Indias",
+        "inicio": 173,
+        "fin": 271,
+        "sha256_cuerpo": "eaef83c04358fa390685f3416f244dce7e6263c5ab09a9d9d45c5d650809ebe6"
+      },
+      "referencia_oficial": ""
+    },
+    {
+      "acto": "Decreto 2811 de 1974",
+      "emisor": "Presidencia de la República de Colombia",
+      "ambito": "Colombia (nacional)",
+      "fuentes": [
+        "Por el cual se dicta el Código Nacional de Recursos Naturales Renovables y de Protección al Medio Ambiente.md"
+      ],
+      "fragmentos": 9,
+      "evidencia": {
+        "id": "Por el cual se dicta el Código Nacional de Recursos Naturales Renovables y de Protección al Medio Ambiente_s2_art5_c0",
+        "fuente": "Por el cual se dicta el Código Nacional de Recursos Naturales Renovables y de Protección al Medio Ambiente.md",
+        "texto": "El presente Código rige en todo el territorio Nacional",
+        "inicio": 13,
+        "fin": 67,
+        "sha256_cuerpo": "ebfb2e34b1f5803a2dc6fe1dbe89a88d996336378ec2b5c91c77376a9fcd78c8"
+      },
+      "referencia_oficial": ""
+    },
+    {
+      "acto": "Decreto 376 de 2015",
+      "emisor": "Alcaldía Distrital de Santa Marta",
+      "ambito": "Santa Marta, Magdalena (playas turísticas del distrito)",
+      "fuentes": [
+        "Por medio del cual se reglamenta el uso, zonificación y horario de las playas con vocación turística del Distrito Turístico, Cultural e Histórico de Santa Marta, aptas para la realización de activiades de aprovech.md"
+      ],
+      "fragmentos": 83,
+      "evidencia": {
+        "id": "Por medio del cual se reglamenta el uso, zonificación y horario de las playas con vocación turística del Distrito Turístico, Cultural e Histórico de Santa Marta, aptas para la realización de activiades de aprovech_s1_c0",
+        "fuente": "Por medio del cual se reglamenta el uso, zonificación y horario de las playas con vocación turística del Distrito Turístico, Cultural e Histórico de Santa Marta, aptas para la realización de activiades de aprovech.md",
+        "texto": "playas con vocación turística del Distrito Turistico, Cultural e Histórico de Santa Marta",
+        "inicio": 139,
+        "fin": 228,
+        "sha256_cuerpo": "e3077ba0afaff476445cd307cb13d87ee59e04d79c05b1ea4bc259c1d11bb073"
+      },
+      "referencia_oficial": ""
+    },
+    {
+      "acto": "Decreto 410 de 1971",
+      "emisor": "Presidencia de la República de Colombia",
+      "ambito": "Colombia (nacional)",
+      "fuentes": [
+        "Por el cual se expide el Código de Comercio.md"
+      ],
+      "fragmentos": 6,
+      "evidencia": {
+        "id": "Por el cual se expide el Código de Comercio_s2_art1429_c0",
+        "fuente": "Por el cual se expide el Código de Comercio.md",
+        "texto": "plataforma continental y en las costas y puertos de la República",
+        "inicio": 160,
+        "fin": 224,
+        "sha256_cuerpo": "e8312c91bb3b05553b0e82203a5e99ef5f4048b208089a801fcb8c7dd921aa2c"
+      },
+      "referencia_oficial": ""
+    },
+    {
+      "acto": "Decreto 415 de 2017",
+      "emisor": "Presidencia de la República de Colombia",
+      "ambito": "Departamento Archipiélago de San Andrés, Providencia y Santa Catalina (UAC Caribe Insular)",
+      "fuentes": [
+        "Por el cual adiciona al Título 4 de la Parte 2 del Libro 2 del Decreto 1076 de 2015, un Capítulo 3 en el que se establece el Plan de Ordenación y Manejo Integrado de la Unidad Ambiental Costera -POMIUAC- Caribe In.md"
+      ],
+      "fragmentos": 31,
+      "evidencia": {
+        "id": "Por el cual adiciona al Título 4 de la Parte 2 del Libro 2 del Decreto 1076 de 2015, un Capítulo 3 en el que se establece el Plan de Ordenación y Manejo Integrado de la Unidad Ambiental Costera -POMIUAC- Caribe In_s3_art2-2-4-2-3-1_c0",
+        "fuente": "Por el cual adiciona al Título 4 de la Parte 2 del Libro 2 del Decreto 1076 de 2015, un Capítulo 3 en el que se establece el Plan de Ordenación y Manejo Integrado de la Unidad Ambiental Costera -POMIUAC- Caribe In.md",
+        "texto": "aplicará de manera exclusiva para el Departamento Archipiélago de San Andrés, Providencia y Santa Catalina",
+        "inicio": 67,
+        "fin": 173,
+        "sha256_cuerpo": "e80eaefdb69055aba932549c3198fc6cf930957c97302aef4f1856a5c6907089"
+      },
+      "referencia_oficial": "https://www.funcionpublica.gov.co/eva/gestornormativo/norma.php?i=80061"
+    },
+    {
+      "acto": "Decreto 4440 de 2008",
+      "emisor": "Presidencia de la República de Colombia",
+      "ambito": "Colombia (nacional)",
+      "fuentes": [
+        "Por el cual se modifica el artículo 16 del Decreto 3888 del 10 de octubre de 2007.md"
+      ],
+      "fragmentos": 3,
+      "evidencia": {
+        "id": "Por el cual se modifica el artículo 16 del Decreto 3888 del 10 de octubre de 2007_s2_art1_c0",
+        "fuente": "Por el cual se modifica el artículo 16 del Decreto 3888 del 10 de octubre de 2007.md",
+        "texto": "No se permitirá la realización de eventos de afluencia masiva de público en estructuras ecológicas",
+        "inicio": 145,
+        "fin": 243,
+        "sha256_cuerpo": "3552ddc0d916edf9e36fa47fe37949e138b2e8b21870e439475b27bf1329c878"
+      },
+      "referencia_oficial": ""
+    },
+    {
+      "acto": "Decreto 5057 de 2009",
+      "emisor": "Presidencia de la República de Colombia",
+      "ambito": "Colombia (nacional)",
+      "fuentes": [
+        "Decreto 5057 de 2009 — lote de cierre.md"
+      ],
+      "fragmentos": 2,
+      "evidencia": {
+        "id": "e2-5057-art3-f01",
+        "fuente": "Decreto 5057 de 2009 — lote de cierre.md",
+        "texto": "Ejercer la Autoridad Marítima en su jurisdicción",
+        "inicio": 114,
+        "fin": 162,
+        "sha256_cuerpo": "baa6f6e1d51bb62ccc1571f5f72d40e71773f81c64b9845c0d67fdaa597415f5"
+      },
+      "referencia_oficial": "https://www.funcionpublica.gov.co/eva/gestornormativo/norma.php?i=66483"
+    },
+    {
+      "acto": "Decreto 5058 de 2009",
+      "emisor": "Presidencia de la República de Colombia",
+      "ambito": "Colombia (nacional)",
+      "fuentes": [
+        "Por el cual se aprueba el ajuste y la modificación a la planta de personal de Empleados Públicos del Ministerio de Defensa Nacional - Dirección General Marítima y se dictan otras disposiciones.md"
+      ],
+      "fragmentos": 16,
+      "evidencia": {
+        "id": "Por el cual se aprueba el ajuste y la modificación a la planta de personal de Empleados Públicos del Ministerio de Defensa Nacional - Dirección General Marítima y se dictan otras disposiciones_s1_c0",
+        "fuente": "Por el cual se aprueba el ajuste y la modificación a la planta de personal de Empleados Públicos del Ministerio de Defensa Nacional - Dirección General Marítima y se dictan otras disposiciones.md",
+        "texto": "planta de personal de Empleados Públicos del Ministerio de Defensa Nacional – Dirección General Marítima",
+        "inicio": 82,
+        "fin": 186,
+        "sha256_cuerpo": "3274c2fd74bbfa330514de60e1696b66bdb4841249e519d9dff29319f1e390d9"
+      },
+      "referencia_oficial": ""
+    },
+    {
+      "acto": "Decreto 803 de 2004",
+      "emisor": "Presidencia de la República de Colombia",
+      "ambito": "Departamento Archipiélago de San Andrés, Providencia y Santa Catalina (muelle departamental y zona accesoria)",
+      "fuentes": [
+        "Por el cual se reglamenta parcialmente la Ley 47 del 19 de febrero de 1993.md"
+      ],
+      "fragmentos": 3,
+      "evidencia": {
+        "id": "Por el cual se reglamenta parcialmente la Ley 47 del 19 de febrero de 1993_s2_art1_c0",
+        "fuente": "Por el cual se reglamenta parcialmente la Ley 47 del 19 de febrero de 1993.md",
+        "texto": "La Gobernación del Departamento Archipiélago de San Andrés, Providencia y Santa Catalina, ofrecerá públicamente la concesión portuaria",
+        "inicio": 29,
+        "fin": 163,
+        "sha256_cuerpo": "f1020adcd023a99d91d8fcd23d3a3657e5c678b55596e07287e27696d8260dd8"
+      },
+      "referencia_oficial": "https://www.cancilleria.gov.co/sites/default/files/Normograma/docs/decreto_0803_2004.htm"
+    },
+    {
+      "acto": "Decreto Ley 2106 de 2019",
+      "emisor": "Presidencia de la República de Colombia",
+      "ambito": "Colombia (nacional)",
+      "fuentes": [
+        "Por el cual se dictan normas para simplificar, suprimir y reformar trámites, procesos y procedimientos innecesarios existentes en la administración pública.md"
+      ],
+      "fragmentos": 7,
+      "evidencia": {
+        "id": "Por el cual se dictan normas para simplificar, suprimir y reformar trámites, procesos y procedimientos innecesarios existentes en la administración pública_s1_c0",
+        "fuente": "Por el cual se dictan normas para simplificar, suprimir y reformar trámites, procesos y procedimientos innecesarios existentes en la administración pública.md",
+        "texto": "procedimientos innecesarios existentes en la administración pública",
+        "inicio": 114,
+        "fin": 181,
+        "sha256_cuerpo": "875010ccb246594f248ab9088278efe1644ca0434779d3f8a7f0234f2f02e08f"
+      },
+      "referencia_oficial": ""
+    },
+    {
+      "acto": "Decreto Ley 2150 de 1995",
+      "emisor": "Presidencia de la República de Colombia",
+      "ambito": "Colombia (nacional)",
+      "fuentes": [
+        "Decreto Ley 2150 de 1995 — lote de cierre.md"
+      ],
+      "fragmentos": 1,
+      "evidencia": {
+        "id": "f-2150-art110-f01",
+        "fuente": "Decreto Ley 2150 de 1995 — lote de cierre.md",
+        "texto": "COMPETENCIA DE LAS CAPITANÍAS DE PUERTO DE PRIMERA CATEGORÍA",
+        "inicio": 14,
+        "fin": 74,
+        "sha256_cuerpo": "f6cdca960ff852e800ba707fcdbd69531546ed482e8e7f58acdfd37332d8d865"
+      },
+      "referencia_oficial": ""
+    },
+    {
+      "acto": "Decreto Ley 2324 de 1984",
+      "emisor": "Presidencia de la República de Colombia",
+      "ambito": "Colombia (jurisdicción marítima de DIMAR, según la disposición)",
+      "fuentes": [
+        "decreto-2324-de-1984.md"
+      ],
+      "fragmentos": 209,
+      "evidencia": {
+        "id": "decreto-2324-de-1984_s3_art2_c0",
+        "fuente": "decreto-2324-de-1984.md",
+        "texto": "La Dirección General Marítima y Portuaria ejerce su jurisdicción hasta el límite\nexterior de la zona económica exclusiva",
+        "inicio": 26,
+        "fin": 146,
+        "sha256_cuerpo": "4d9d13adcc5e684188f28e3ed134f82c693ada8ef6daa939ae8384500a270d02"
+      },
+      "referencia_oficial": ""
+    },
+    {
+      "acto": "Ley 1617 de 2013",
+      "emisor": "Congreso de la República de Colombia",
+      "ambito": "Colombia (nacional)",
+      "fuentes": [
+        "Ley 1617 de 2013 — lote de cierre.md"
+      ],
+      "fragmentos": 3,
+      "evidencia": {
+        "id": "ley1617-1617-art128-f01",
+        "fuente": "Ley 1617 de 2013 — lote de cierre.md",
+        "texto": "La atribución para otorgar permisos en relación con la ocupación de playas con fines turísticos, culturales, artísticos o recreativos, estará en cabeza del alcalde distrital",
+        "inicio": 50,
+        "fin": 223,
+        "sha256_cuerpo": "a047fb57b0d7cdd5d579bf92e3e97c1d5edb4089c0bca7cfa72d8a6846d614ea"
+      },
+      "referencia_oficial": ""
+    },
+    {
+      "acto": "REMAC 5",
+      "emisor": "Dirección General Marítima (DIMAR)",
+      "ambito": "Colombia (jurisdicción marítima de DIMAR, según la disposición)",
+      "fuentes": [
+        "Reglamento Maritimo Colombiano REMAC 5-DIMAR (202103).md"
+      ],
+      "fragmentos": 526,
+      "evidencia": {
+        "id": "Reglamento Maritimo Colombiano REMAC 5-DIMAR (202103)_s1_c0",
+        "fuente": "Reglamento Maritimo Colombiano REMAC 5-DIMAR (202103).md",
+        "texto": "PROTECCIÓN DEL MEDIO\nMARINO  Y LITORALES",
+        "inicio": 42,
+        "fin": 82,
+        "sha256_cuerpo": "a1302040a3ad2070055264199fa4a6fa1db2acd2b6343ed4fb36c6f18a4a7b74"
+      },
+      "referencia_oficial": ""
+    },
+    {
+      "acto": "Resolución DIMAR 0078 de 2026",
+      "emisor": "Dirección General Marítima (DIMAR)",
+      "ambito": "Colombia (jurisdicción marítima de DIMAR, según la disposición)",
+      "fuentes": [
+        "RES-0078.pdf"
+      ],
+      "fragmentos": 1,
+      "evidencia": {
+        "id": "remac5-p3-5.3.3.5-r0078-2026-f01",
+        "fuente": "RES-0078.pdf",
+        "texto": "entidad del orden nacional o territorial que tenga la\nobligación legal de atender la calamidad pública",
+        "inicio": 116,
+        "fin": 218,
+        "sha256_cuerpo": "92066766d9ec95f1e91255d5a311fd5aa4edaa16f6990c1874a10bf8f1cf9c26"
+      },
+      "referencia_oficial": "https://www.dimar.mil.co/resolucion-ndeg-0078-de-2026"
+    },
+    {
+      "acto": "Resolución DIMAR 0240 de 2021",
+      "emisor": "Dirección General Marítima (DIMAR)",
+      "ambito": "Colombia (jurisdicción marítima de DIMAR, según la disposición)",
+      "fuentes": [
+        "RES-0240.pdf"
+      ],
+      "fragmentos": 6,
+      "evidencia": {
+        "id": "remac5-p3-5.3.6.17-r0240-2021-f01",
+        "fuente": "RES-0240.pdf",
+        "texto": "una zona de aguas marítimas, playas marítimas y/o\nterrenos de bajamar bajo jurisdicción de la Dirección General Marítima",
+        "inicio": 357,
+        "fin": 477,
+        "sha256_cuerpo": "0155b9a34a47bd4eab893fabfc576346961c32e29b49aa174fd4a5931f0981dd"
+      },
+      "referencia_oficial": "https://www.dimar.mil.co/resolucion-ndeg-0240-de-2021"
+    },
+    {
+      "acto": "Resolución DIMAR 0811 de 2025",
+      "emisor": "Dirección General Marítima (DIMAR)",
+      "ambito": "Colombia (aguas costeras y oceánicas del espacio marítimo colombiano)",
+      "fuentes": [
+        "RES-0811.pdf"
+      ],
+      "fragmentos": 3,
+      "evidencia": {
+        "id": "remac5-p2-5.2.7.1.1-r0811-2025-f01",
+        "fuente": "RES-0811.pdf",
+        "texto": "aguas\ncosteras y oceánicas ubicadas en el espacio marítimo colombiano",
+        "inicio": 198,
+        "fin": 267,
+        "sha256_cuerpo": "8b5839e73b2e46fa6d6953432617b35f7631ca0e8f31ca44819865d3531100a8"
+      },
+      "referencia_oficial": ""
+    },
+    {
+      "acto": "Resolución DIMAR 0846 de 2023",
+      "emisor": "Dirección General Marítima (DIMAR)",
+      "ambito": "Colombia (jurisdicción marítima de DIMAR, según la disposición)",
+      "fuentes": [
+        "RES-0846.pdf"
+      ],
+      "fragmentos": 6,
+      "evidencia": {
+        "id": "remac5-p3-5.3.1.10-r0846-2023-f01",
+        "fuente": "RES-0846.pdf",
+        "texto": "el Director General Marítimo emitirá el acto administrativo que resuelve\nsobre la factibilidad del proyecto",
+        "inicio": 172,
+        "fin": 279,
+        "sha256_cuerpo": "d7024377ac2fd7d3b5dcecde4eb01f68cf05d9122ceaf9ac4cdfcfa4157b16f1"
+      },
+      "referencia_oficial": "https://www.dimar.mil.co/resolucion-ndeg-0846-de-2023"
+    }
+  ]
+}

@@ -1,4 +1,4 @@
-import type { SourceMetadata } from "@/lib/types";
+import type { SourceGroup, SourceMetadata } from "@/lib/types";
 
 const NORMATIVE_LABELS = [
 	["titulo", "Título"],
@@ -23,9 +23,32 @@ export function normativeAttribution(
 	)
 		? fragment
 		: legacyGroup;
-	const rows = NORMATIVE_LABELS.flatMap(([key, label]) => {
+	const rows: Array<{ label: string; value: string }> = NORMATIVE_LABELS.flatMap(([key, label]) => {
 		const value = metadata[key];
 		return typeof value === "string" && value ? [{ label, value }] : [];
 	});
+	const scope = fragment.ambito_territorial;
+	if (typeof scope === "string" && scope.trim()) {
+		rows.push({ label: "Ámbito", value: scope });
+	}
 	return [...rows, ...vigenciaAttribution(fragment)];
+}
+
+export function citedLocalScopes(sources: SourceGroup[], indices: ReadonlySet<number>): string[] {
+	const scopes = new Map<string, number[]>();
+	for (const group of sources) {
+		for (const { index, metadata } of group.fragments) {
+			const scope = metadata.ambito_territorial;
+			if (!indices.has(index) || metadata.ambito_territorial_local !== true ||
+				typeof scope !== "string" || !scope.trim()) {
+				continue;
+			}
+			const existing = scopes.get(scope) ?? [];
+			if (!existing.includes(index)) existing.push(index);
+			scopes.set(scope, existing);
+		}
+	}
+	return [...scopes].map(([scope, references]) =>
+		`${scope} ${references.sort((a, b) => a - b).map((index) => `[doc${index}]`).join(" ")}`,
+	);
 }
