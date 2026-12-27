@@ -49,6 +49,11 @@ from rag.config import CHROMA_HOST, CHROMA_PORT, CHROMA_QUERY_TIMEOUT_SECONDS, V
 
 from .chroma_query import ChromaQuery
 from .embeddings import OllamaEmbeddings, QueryEmbedder
+from .normative_fragments import (
+    attach_normative_continuations,
+    is_title_only,
+    normative_successors,
+)
 from .vigencia import (
     CONTROL,
     TemporalScope,
@@ -151,6 +156,7 @@ class BM25Retriever(BaseRetriever):
 
     vectorizer: Any | None
     docs: list[Document] = Field(repr=False)
+    successors: dict[str, Document] = Field(default_factory=dict, repr=False)
     k: int = 4
     vigencia: TemporalScope | None = None
 
@@ -274,7 +280,9 @@ def _get_bm25_base() -> BM25Retriever:
             corpus = [_tokenize_bm25(t) for t in augmented_texts]
             vectorizer = BM25Okapi(corpus)
             # k=50 como techo máximo; se limita en get_bm25_retriever()
-            candidate = BM25Retriever(vectorizer=vectorizer, docs=docs, k=50)
+            candidate = BM25Retriever(
+                vectorizer=vectorizer, docs=docs, k=50, successors=normative_successors(docs)
+            )
 
         with _initialization_lock:
             _validate_initialization(identity)
@@ -571,6 +579,7 @@ class HybridEnsembleRetriever(BaseRetriever):
     c: int = 160  # constante RRF
     id_key: str | None = "chunk_id"
     max_results: int = 4
+    successors: dict[str, Document] = Field(default_factory=dict, repr=False)
     vigencia: TemporalScope | None = None
 
     @model_validator(mode="after")
@@ -630,25 +639,25 @@ class HybridEnsembleRetriever(BaseRetriever):
         # store, a los pesos ni a k: opera solo sobre el resultado ya
         # fusionado, así que nunca devuelve más de max_results documentos.
         sorted_ids = sorted(scores, key=lambda identifier: scores[identifier], reverse=True)
-        selected: list[Document] = []
-        for doc_id in sorted_ids:
-            if len(selected) >= self.max_results:
-                break
-            doc = doc_by_id[doc_id]
-            if not _has_retrievable_content(doc.page_content or ""):
-                continue
-            selected.append(doc)
-        if candidate_selector is None or not selected:
-            return selected
-
-        # The optional pure selector sees only existing, deduplicated candidates.
-        # Keep the protected baseline even if its shallow copy is changed or the
-        # selector fails. Document bodies and metadata remain caller-owned.
         candidates = tuple(
-            doc_by_id[ident]
-            for ident in sorted_ids
-            if _has_retrievable_content(doc_by_id[ident].page_content or "")
+            doc_by_id[identifier]
+            for identifier in sorted_ids
+            if _has_retrievable_content(doc_by_id[identifier].page_content or "")
+            and not is_title_only(doc_by_id[identifier])
         )
+        selected = list(candidates[: self.max_results])
+        if candidate_selector is not None and selected:
+            selected = self._apply_candidate_selector(selected, candidates, candidate_selector)
+        return attach_normative_continuations(selected, self.successors, self.vigencia)
+
+    @staticmethod
+    def _apply_candidate_selector(
+        selected: list[Document],
+        candidates: tuple[Document, ...],
+        candidate_selector: CandidateSelector,
+    ) -> list[Document]:
+        # Keep the baseline intact if the optional selector fails or proposes
+        # results outside the candidates already returned by the two searches.
         candidate_objects = {id(doc) for doc in candidates}
         try:
             proposed = candidate_selector(list(selected), candidates)
@@ -755,5 +764,6 @@ def get_ensemble_retriever(
         retrievers=[bm25_retriever, vector_retriever],
         weights=[bm25_weight, vector_weight],
         max_results=final_k,
+        successors=bm25_inner.successors if isinstance(bm25_inner, BM25Retriever) else {},
         vigencia=vigencia,
     )
