@@ -82,11 +82,13 @@ from rag.core.vigencia import (
     parse_cutoff,
 )
 
+# En orden cronológico: el de la referencia RRF, r5 y el que despliega corpus.
 PAQUETES_POR_DEFECTO = (
     "gold-a-769a847f096b",
-    "gold-a-cc7bf44b54a9",
     "gold-a-86418c3fce3d",
+    "gold-a-f1f52a8d992d",
 )
+VERSIONES_GOLD = cr.RAIZ_REPO / "data" / "GOLD-VERSIONES.json"
 CACHE_POR_DEFECTO = Path.home() / ".cache" / "atlas-eval-r5" / "vectores-consulta.json"
 PREGUNTAS_REALES = Path(__file__).resolve().parent / "data" / "preguntas-reales-v1.json"
 SEMILLA = 20261207
@@ -313,9 +315,9 @@ def recuperar(
     salida: dict[str, Recuperacion] = {}
     with en_produccion(paquete, vectores, corte, buscar_vector):
         for ident, pregunta in preguntas.items():
-            ambito, controlados = motor.vigencia_scope(pregunta)
+            ambito, controlados = motor.vigencia_scope()
             if ambito is not None:
-                motivo = ambito.clarification or current_evidence_gap(pregunta, ambito, controlados)
+                motivo = current_evidence_gap(pregunta, ambito, controlados)
                 if motivo is not None:
                     salida[ident] = Recuperacion([], [], [], motivo)
                     continue
@@ -345,7 +347,7 @@ def rangos(
         return None
 
     with en_produccion(paquete, vectores, corte):
-        ambito, _ = motor.vigencia_scope(pregunta)
+        ambito, _ = motor.vigencia_scope()
         total = len(paquete.gold.orden)
         bm25 = motor.get_bm25_retriever(k=total).model_copy(update={"vigencia": ambito})
         return {
@@ -371,6 +373,12 @@ def carril_chroma(coleccion: Any) -> BuscarVector:
     return buscar
 
 
+def hnsw_desplegado() -> dict[str, Any]:
+    """Configuración del índice que declara el despliegue del Gold vigente."""
+    versiones = json.loads(VERSIONES_GOLD.read_text(encoding="utf-8"))
+    return dict(versiones["indice"]["configuracion_indice"]["hnsw"])
+
+
 def carril_hnsw(paquete: Paquete) -> BuscarVector:
     """Carril vectorial con HNSW de Chroma **en memoria** y el ``where()`` real,
     con la configuración del índice que declara el despliegue."""
@@ -380,14 +388,7 @@ def carril_hnsw(paquete: Paquete) -> BuscarVector:
     cliente = chromadb.EphemeralClient(settings=Settings(anonymized_telemetry=False))
     coleccion = cliente.create_collection(
         name=f"control-{paquete.nombre}"[:60],
-        configuration={
-            "hnsw": {
-                "space": "cosine",
-                "ef_construction": 100,
-                "ef_search": 100,
-                "max_neighbors": 16,
-            }
-        },
+        configuration=cast(Any, {"hnsw": hnsw_desplegado()}),
         embedding_function=None,
     )
     claves = ("chunk_id", CONTROL, START, END, "articulo", "vigencia_articulo_relacionado")

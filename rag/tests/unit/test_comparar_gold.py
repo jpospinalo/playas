@@ -134,6 +134,19 @@ def test_historicos_son_los_de_fin_anterior_o_igual_al_corte(controlado: cg.Paqu
 # --------------------------------------------------------------------------
 
 
+def test_el_indice_de_control_es_el_del_gold_desplegado() -> None:
+    assert cg.hnsw_desplegado()["ef_search"] == 800
+
+
+def test_por_defecto_compara_la_referencia_r5_y_el_gold_desplegado() -> None:
+    versiones = json.loads(cg.VERSIONES_GOLD.read_text(encoding="utf-8"))
+    assert cg.PAQUETES_POR_DEFECTO == (
+        "gold-a-769a847f096b",
+        "gold-a-86418c3fce3d",
+        versiones["paquete"],
+    )
+
+
 def test_perfil_sale_de_las_firmas_de_produccion() -> None:
     from rag.api.schemas import QueryRequest
 
@@ -160,16 +173,18 @@ def test_con_vigencia_el_derogado_no_entra_en_ningun_carril(controlado: cg.Paque
     assert r.sin_recuperacion is None
 
 
-def test_texto_original_pedido_recupera_el_historico(controlado: cg.Paquete) -> None:
+def test_pedir_el_texto_original_tambien_recupera_solo_lo_vigente(
+    controlado: cg.Paquete,
+) -> None:
     r = _recuperar(controlado, "texto original de la concesion playa")
-    assert "derogado" in r.top
-    assert "vigente" not in r.top
+    assert r.top[0] == "vigente"
+    assert "derogado" not in r.bm25 + r.vector + r.top
 
 
-def test_aclaracion_temporal_no_recupera(controlado: cg.Paquete) -> None:
-    r = _recuperar(controlado, "¿Qué decía el artículo 9 antes de la reforma de 2019?")
+def test_brecha_documentada_no_recupera(controlado: cg.Paquete) -> None:
+    r = _recuperar(controlado, "¿Qué dice el artículo 5.3.2.16 sobre la concesion?")
     assert r.top == [] and r.bm25 == [] and r.vector == []
-    assert r.sin_recuperacion
+    assert r.sin_recuperacion and "5.3.2.16" in r.sin_recuperacion
 
 
 def test_el_modulo_de_produccion_queda_como_estaba(sin_control: cg.Paquete) -> None:
