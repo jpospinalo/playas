@@ -12,9 +12,11 @@
 # Métricas: necesitan ChromaDB con la colección Gold y Ollama de embeddings.
 # Se toman CHROMA_HOST, CHROMA_PORT, CHROMA_COLLECTION y OLLAMA_BASE_URL del
 # entorno; si falta CHROMA_COLLECTION se usa la colección publicada en
-# scripts/corpus_release.sh. La caché de generación (para las métricas de la
-# ruta de producción y de respuesta) es CACHE_METRICAS o, si no se da, la más
-# reciente de rag/evaluation/results/. Si ChromaDB no responde, se omiten.
+# scripts/corpus_release.sh. El corte de vigencia es RAG_VIGENCIA_FECHA_CORTE o,
+# si no se da, el de data/GOLD-VERSIONES.json. La caché de generación (para las
+# métricas de la ruta de producción y de respuesta) es CACHE_METRICAS o, si no se
+# da, la más reciente de rag/evaluation/results/. Si ChromaDB no responde, se
+# omiten.
 #
 # No hace push, no toca `main` ni `corpus`, no usa AWS ni LLM. Antes de fusionar
 # guarda la rama actual en respaldo-local/integracion-antes-corpus-<fecha>.
@@ -74,6 +76,11 @@ coleccion_publicada() {
   (source "$REPO/scripts/corpus_release.sh" && printf '%s' "$CORPUS_RELEASE_COLLECTION")
 }
 
+corte_publicado() {
+  python3 -I -c 'import json, sys; print(json.load(open(sys.argv[1]))["indice"]["vigencia_fecha_corte"])' \
+    "$REPO/data/GOLD-VERSIONES.json"
+}
+
 cache_metricas() {
   if [[ -n "${CACHE_METRICAS:-}" ]]; then
     printf '%s' "$CACHE_METRICAS"
@@ -98,7 +105,9 @@ metricas() { # metricas <etiqueta> <colección> [args de metricas_sin_llm...]
   cache="$(cache_metricas)"
   local args=(--tag "$tag")
   [[ -n "$cache" ]] && args+=(--cache "$cache")
-  (cd "$REPO/rag" && CHROMA_COLLECTION="$col" uv run --frozen python -m evaluation.metricas_sin_llm "${args[@]}" "$@") \
+  (cd "$REPO/rag" && CHROMA_COLLECTION="$col" \
+    RAG_VIGENCIA_FECHA_CORTE="${RAG_VIGENCIA_FECHA_CORTE:-$(corte_publicado)}" \
+    uv run --frozen python -m evaluation.metricas_sin_llm "${args[@]}" "$@") \
     >"$LOGS/metricas-$tag.log" 2>&1
 }
 
@@ -161,7 +170,7 @@ echo "Verificación de $DESPUES:"
 paso "rag uv sync" rag uv sync --frozen --all-packages --group dev --python 3.12
 paso "rag ruff check" rag uv run --frozen ruff check backend/rag/ tests/ evaluation/ scripts/ utils/
 paso "rag ruff format" rag uv run --frozen ruff format --check backend/rag/ tests/ evaluation/ scripts/ utils/
-paso "rag mypy" rag uv run --frozen mypy backend/rag/
+paso "rag mypy" rag uv run --frozen mypy backend/rag/ evaluation/ scripts/migrate_message_feedback_unique.py
 paso "rag pytest" rag uv run --frozen pytest tests/unit/ -q -o addopts= -p no:cacheprovider
 paso "frontend install" rag bun install --frozen-lockfile
 paso "frontend lint" rag/frontend bun run lint
