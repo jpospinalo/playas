@@ -62,7 +62,7 @@ Desde `rag/`, sin LLM. Lee los paquetes del repositorio y los vectores de consul
 con Ollama (`embeddinggemma`).
 
 ```bash
-PYTHONPATH="$PWD/backend:$PWD" uv run --frozen python -m evaluation.comparar_gold \
+uv run --frozen python -m evaluation.comparar_gold \
   --salida evaluation/results/comparacion-gold
 ```
 
