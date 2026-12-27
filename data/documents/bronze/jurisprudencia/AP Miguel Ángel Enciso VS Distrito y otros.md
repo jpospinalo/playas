@@ -18,9 +18,11 @@ Acción:
 
 ## SISTEMA DE ORALIDAD SENTENCIA
 
-## - Ley 1437 de 2011 -
+## - Ley 1437 de 2011 - -
 
 Decide la Sala el recurso de apelación interpuesto por la parte demandada, contra la sentencia proferida el día 23 de mayo de 2016, por el Juzgado Primero Administrativo Oral del Circuito de Santa Marta, mediante la cual se amparó los derechos colectivos a la defensa del patrimonio público, al goce del espacio público, utilización y defensa de los bienes de uso público, al goce de un ambiente sano, a la existencia del equilibrio ecológico y aprovechamiento racional de los recursos naturales para garantizar su conservación, restauración o sustitución derecho colectivo a la seguridad y a la prevención de desastres previsibles técnicamente de los habitantes del Distrito de Santa Marta.
+
+## ANTECEDENTES
 
 ## ANTECEDENTES
 
@@ -48,11 +50,13 @@ Por lo que en el punto donde las aguas del Rio Gaira desembocaban en el Mar Cari
 
 A lo largo del cauce artificial mencionado, no se levantó ningún muro de contención por lo que sobre su costado derecho se ha desencadenado un proceso de deterioro ambiental por erosión que carcome paulatina pero inexorablemente los predios colindantes pues las tierras removidas para convertirlas en la nueva orilla, carecen de estabilidad y estructura que impida su arrastre y desmoronamiento por la corriente del agua al no tener la capa protectora propia de la milenaria ronda hidráulica que primitivamente poseía el Rio Gaira en su cauce natural.
 
-Asimismo los predios del Barrio Rodadero Sur -Cantamar- ubicados a lo largo del costado derecho del referido cauce artificial, afrontan una tragedia ecológica ante su deterioro por la erosión, lo que los convierte en zonas urbanas de alto riesgo; proceso de erosión que incrementa, en forma grave, el encausamiento al rio Gaira de aguas lluvias provenientes de otros sectores poblacionales como es el caso de los tres (3) Box-coulvert localizados, uno sobre la carrera 4ª con la calle 6ª, otro en la carrera 4ª con calle que recoge las aguas de la calle desembocando en el rio Gaira y el último en la carrera 4ª con calle que capta, además, las de las calles y 12.
+Asimismo los predios del Barrio Rodadero Sur -Cantamar- ubicados a lo largo del costado derecho del referido cauce artificial, afrontan una tragedia ecológica ante su deterioro por la erosión, lo que los convierte en zonas urbanas de alto riesgo; proceso de erosión que incrementa, en forma grave, el encausamiento al rio Gaira de aguas lluvias provenientes de otros sectores poblacionales como es el caso de los tres (3) Box-coulvert localizados, uno sobre la carrera 4ª con la calle 6ª, otro en la carrera 4ª con calle 11 que recoge las aguas de la calle 10 desembocando en el rio Gaira y el último en la carrera 4ª con calle 14 que capta, además, las de las calles y 12.
 
 Por otro lado, ni CORPAMAG, ni el Distrito Turístico, Cultural e Histórico de Santa Marta, ni el DADMA, ni el DIMAR han levantado muros de contención, construido espolones, ni ejecutado obras técnicas de ingeniería tendientes a impedir, contrarrestar o mitigar el proceso de erosión que soportan los predios ubicados en todo el largo de la orilla derecha del canal artificial que le fue construido al rio Gaira; igualmente dichas entidades han incumplido su obligación que tienen de promover la preservación ambiental propia del entorno natural y paisajístico de la mencionada cuenca baja restableciendo
 
 Acción popular- Radicado: 2011-00079-01 Demandante: Miguel Ángel Enciso Pava Demandado: CORPAMAG y OTROS el rio Gaira a su primitivo cauce y con ello su ronda hidráulica, su desembocadura en el mar Caribe."
+
+## c. - Fundamentos de derecho
 
 ## c. - Fundamentos de derecho
 
@@ -80,7 +84,7 @@ Por último, manifestó que es errado considerar que el proceso de erosión se v
 
 El ente territorial referenciado se opone a todas y cada una de las declaraciones y condenas solicitadas en el presente litigio, ya que considera que no existen fundamentos de hecho ni de derecho que sirvan de sustento a las mismas.
 
-Añade que si bien es cierto el Distrito de Santa Marta dentro de la órbita del Plan de Ordenamiento Territorial en lo atinente al manejo de corrientes de aguas y de sus rondas, manejo de aguas servida, obligaciones de tratamiento de suelo, arborizaciones de ríos y quebradas, ese mantenimiento del medio ambiente lo hace en coordinación con la Corporación Autónoma Regional del Magdalena CORPAMAG, conforme a las pautas y directrices expedidas por el Ministerio del Medio Ambiente de acuerdo con lo establecido en el artículo 33 en sus numerales y 20 de la Ley 99 de 1993 y que entrevé que dicha entidad tiene competencia para ejecutar obras para regulación de cauce para control de inundaciones, adecuación y conservación de rondas hidráulicas.
+Añade que si bien es cierto el Distrito de Santa Marta dentro de la órbita del Plan de Ordenamiento Territorial en lo atinente al manejo de corrientes de aguas y de sus rondas, manejo de aguas servida, obligaciones de tratamiento de suelo, arborizaciones de ríos y quebradas, ese mantenimiento del medio ambiente lo hace en coordinación con la Corporación Autónoma Regional del Magdalena CORPAMAG, conforme a las pautas y directrices expedidas por el Ministerio del Medio Ambiente de acuerdo con lo establecido en el artículo 33 en sus numerales 19 y 20 de la Ley 99 de 1993 y que entrevé que dicha entidad tiene competencia para ejecutar obras para regulación de cauce para control de inundaciones, adecuación y conservación de rondas hidráulicas.
 
 Concluye su contestación la entidad accionada diciendo que no está legitimado materialmente por pasiva por cuanto no cuenta con maquinaria y personal idóneo para llevar a cabo las obras de ingeniería en la ronda hidráulica, en razón al ámbito de competencia ambiental que le corresponde a CORPAMAG y, no efectuó contratación de obras para la ampliación y dragado del rio Gaira.
 
@@ -106,6 +110,9 @@ El A quo en sus consideraciones señaló que los cambios que ha experimentado el
 Tamacá hasta la desembocadura de este rio al Mar Caribe pero sí se acreditó la invasión de la ronda hidráulica de este afluente, en los kilómetros cercanos a su desembocadura.
 
 Acorde a la normatividad actual se contempla que la franja de terreno circundante a la ribera de los ríos es considerada como espacio público, cuya protección, recuperación y vigilancia corresponde al Estado, que debe reivindicar cualquier invasión u ocupación que de ellas se haga sin autorización algina, competencia que la ley atribuye concretamente a los municipios y distritos. En conclusión, conforme con el acervo probatorio, hechos de la demanda y del examen normativo pertinente se concluye que el Distrito de Santa Marta es responsable por la vulneración de los derechos colectivos invocados en la demanda, por haber permitido la indebida ocupación de la zona de ronda del rio Gaira.
+
+## III.
+EL RECURSO DE APELACION
 
 ## III.
 EL RECURSO DE APELACION
@@ -142,6 +149,8 @@ Acción popular- Radicado: 2011-00079-01 Demandante: Miguel Angel Enciso Pava De
 CONSIDERACIONES DEL TRIBUNAL
 
 Cumplidos los trámites propios del proceso, procede la Sala a decidir sobre el fondo de la litis planteada en la demanda objeto de revisión en sede de segunda instancia, con el siguiente derrotero:1) Problema Jurídico; 2) Norma procesal aplicable al presente asunto; 3.) Análisis de los derechos colectivos presuntamente vulnerados.) De lo probado en el proceso; 5) Estudio del caso en concreto; 6) Conclusiones.
+
+## 1. Problema jurídico
 
 ## 1. Problema jurídico
 
@@ -185,6 +194,7 @@ Igualmente, el consejo de estado ha dicho que las características de la acción
 - e) Es una acción pública, esto es -como mecanismo propio de la democracia participativa- puede ser ejercida por "toda persona" y además, para afianzar pedagógicamente un sistema de control social, se señalan expresamente como titulares de esta acción las organizaciones no gubernamentales, las entidades públicas de control, el Procurador General, el Defensor del Pueblo, los personeros y los servidores públicos.
 - f) No tiene carácter sancionatorio respecto de aquel contra quien se dirijan las pretensiones y, eventualmente, recaiga la sentencia estimatoria.
 - g) No ha sido instituida como mecanismo de control judicial de las leyes, en consecuencia, cuando con fundamento en la eventual violación o amenaza a un derecho o interés colectivo, se pretenda impugnar una ley o que se imparta una orden al legislador, habrá de acudirse a las acciones pertinentes.
+
 - h) Por la finalidad que persigue la acción popular y en virtud a su configuración normativa, se tienen entonces, como presupuestos de una eventual sentencia estimatoria los siguientes:
 - Una acción u omisión de la parte demandada;
 - Que para la época en que se dicte la sentencia se presente daño contingente, peligro, amenaza, vulneración o agravio de derechos o intereses colectivos;
@@ -222,7 +232,7 @@ La Corte Constitucional? ha calificado al medio ambiente como un bien jurídico 
 - "Es un principio que irradia todo el orden jurídico en cuanto se le atribuye al Estado la obligación de conservarlo y protegerlo, procurando que el desarrollo económico y social sea compatible con las políticas que buscan salvaguardar las riquezas naturales de la Nación.
 - (ii) Aparece como un derecho constitucional de todos los individuos que es exigible por distintas vías judiciales.
 
-' Sentencia C-632 de 2011. M.P. Gabriel Eduardo Mendoza Martelo. En la cual esta Corporación, declaró la exequibilidad de los artículos y 40 (parcial) de la Ley 1333 de 2009 "Por la cual se establece el procedimiento sancionatorio ambiental y se dictan otras disposiciones".
+' Sentencia C-632 de 2011. M.P. Gabriel Eduardo Mendoza Martelo. En la cual esta Corporación, declaró la exequibilidad de los artículos 31 y 40 (parcial) de la Ley 1333 de 2009 "Por la cual se establece el procedimiento sancionatorio ambiental y se dictan otras disposiciones".
 
 - (1iI) Tiene el carácter de servicio público, erigiéndose junto con la salud, la educación y el agua potable, en un objetivo social cuya realización material encuentra pleno fundamento en el fin esencial de propender por el mejoramiento de la calidad de vida de la población del pais.
 - (iv) Y aparece como una prioridad dentro de los fines del Estado, comprometiendo la responsabilidad directa del Estado al atribuirle los deberes de prevención y control de los factores de deterioro ambiental y la adopción de las medidas de protección".
@@ -262,15 +272,17 @@ Así mismo, definirá los casos de responsabilidad civil objetiva por el daño i
 
 - Acta visita técnica realizada por el DADMA, el 13 de julio de 2013 por el funcionario Alberto Bolaño aportada por el DADMA (folio 96)
 - Fotografía obtenida por la fuente del google earth en junio de 2006 y 2009, aportadas por el DADMA en la contestación de la demanda (folio 97-98)
-- Copia simple del Acuerdo 005 de 2003 proferido por el Concejo Distrital de Santa Marta, "Por medio del cual se reforma el Acuerdo 016 del noviembre de 2002, se le asignan funciones y rentas al Departamento Administrativo Distrital del medio Ambiente y a sus órganos de administración y se dictan otras disposiciones", aportada por el DADMA en la contestación de la demanda (folios 104-111).
-- Copia del Acuerdo 016 del noviembre de 2002 expedido por el Concejo Distrital de Santa Marta (folios 135-146)
+- Copia simple del Acuerdo 005 de 2003 proferido por el Concejo Distrital de Santa Marta, "Por medio del cual se reforma el Acuerdo 016 del 17 noviembre de 2002, se le asignan funciones y rentas al Departamento Administrativo Distrital del medio Ambiente y a sus órganos de administración y se dictan otras disposiciones", aportada por el DADMA en la contestación de la demanda (folios 104-111).
+- Copia del Acuerdo 016 del 17 noviembre de 2002 expedido por el Concejo Distrital de Santa Marta (folios 135-146)
 - Concepto emitido por el Ministerio del Medio Ambiente sobre el alcance de los artículos 214 y 215 de la ley 1450 del 2011, radicado 4120-E1-12218 (folios 228-230)
 - Informe rendido por el director de Corpamag sobre los hechos de la demanda folios (276-281) solicitado por auto de fecha 15 de mayo de 2014 (folio 272-273)
 - Acta de inspección judicial realizada en la desembocadura del río Gaira en el mar caribe folio (303-306) en el que incluye soporte fotográfico.
 - Testimonios de los señores Fernando Emilio Floréz Ramírez y Jairo Bautista Méndez rendidos en la diligencia de inspección judicial.
 - Plano de la urbanización Cantamar en el Rodadero recibido en la Secretaria de Planeación el 25 de noviembre de 1987 (folio 307) aportado por el declarante Jairo Bautista Méndez en la diligencia de inspección judicial
+
 - Dictamen pericial dictado por el perito ingeniero Dorian Rodriguez a solicitud del ente demandado Corpamag (105-116) del cuaderno N° 3, junto con el testimonio rendido por ese perito en la diligencia de interrogación (402-404).
 - Contrato de obra pública N° 02 de 2010 suscrito entre Corpamag y CASIA LTDA, que tuvo por objeto la construcción de obras biomecánicas para la reducción de riesgo y desabastecimiento de agua para consumo humano y la interrupción de los servicios de productos y alcantarillado en la cuenca de los ríos Manzanares, Gaira, Córdoba, Fundación y Ariguani. (fls. 1-18) cuaderno N°2.
+
 - Contrato de obra pública N° 01 de 2009 suscrito entre Corpamag y el Consorcio Cumana el cual tuvo por objeto la interventoría administrativa, financiera y técnica de las obras civiles e hidráulicas de reducción de riesgo de desabastecimiento de agua para el consumo humano y la interrupción de los servicios de productos y alcantarillado en la cuenca de los ríos Manzanares, Gaira, Ariguani y Fundación; Cienagas de Buenavista, Zapayán y Cerro de San Antonio y Caños de Plato SCHILLER mediante la construcción de 922.381 m? de terraplenes en las cuencas de los Municipios de Ariguiani, Concordia, Fundación, Pivijay, Plato, Remolino y Santa Marta (folios 25-58) y cuaderno N° 2 en folios (140-153).
 - Contrato de consultoria N° 005 de 7 de noviembre de 2008 suscrito entre Corpamag y la Unión temporal de alta Ingeniería 2008.
 
@@ -295,7 +307,7 @@ Adentrándonos al caso bajo estudio el demandante solicita que la Corporación A
 
 Cabe agregar que por medio de auto calendado el día 16 de mayo de 2012 (fl.68), el Juzgado Primero del Circuito de Santa Marta vincula al Distrito Turístico, Cultural e Histórico de Santa Marta, al Departamento Administrativo Distrital del Medio Ambiente DADMA y a la Dirección General Marítima del Ministerio de Defensa Nacional DIMAR, por estar comprometidas en los hechos de la demanda y eventualmente podrían resultar responsables por los mismos.
 
-Conocido lo anterior se observa en el expediente inspección judicial realizada por el A-quo en la ronda hidráulica del río Gaira (fl.303-316) donde se realiza análisis y tomas fotográficas en la zona, con el fin de verificar la alteración del cauce del río en su desembocadura y el curso natural de sus aguas; en la citada diligencia se encuentra que la construcción más cercana a la desembocadura del río es el hotel Cantamar y está ubicado a una distancia promedio de.20 metros; el juez de primera instancia deja constancia que a simple vista no se observa desvio del mismo.
+Conocido lo anterior se observa en el expediente inspección judicial realizada por el A-quo en la ronda hidráulica del río Gaira (fl.303-316) donde se realiza análisis y tomas fotográficas en la zona, con el fin de verificar la alteración del cauce del río en su desembocadura y el curso natural de sus aguas; en la citada diligencia se encuentra que la construcción más cercana a la desembocadura del río es el hotel Cantamar y está ubicado a una distancia promedio de 47.20 metros; el juez de primera instancia deja constancia que a simple vista no se observa desvio del mismo.
 
 Asimismo como material probatorio se observa a folios (402-404) diligencia de interrogatorio del perito Dorian Rodriguez González, en donde claramente se realiza un informe técnico ambiental de la problemática planteada en la presente acción popular, es importante traer a colación fragmentos de la citada diligencia, con el propósito de tener claridad sobre el tema:
 
@@ -306,7 +318,7 @@ Asimismo como material probatorio se observa a folios (402-404) diligencia de in
 
 En relación con el primer ítem ¿Si ha tenido cambios la desembocadura del río Gaira? el perito debidamente acreditado, señor Dorian Rodriguez González, expone:
 
-"De las imágenes de la NASA (disponibles en google EARTH) se observan los cambios de la desembocadura del río hacia el mar, así como el de la quebrada Bureche en los años 1969 hasta el 2015. En el año 1969 se observa en las imágenes que la desembocadura del río Gaira y Bureche estaban separadas. En el año 2006 se observa un retroceso de la playa, debido a la acción erosiva de la ola rompiente hacia el continente, perdiéndose una distancia de 238 metros de playa hasta el año 2006. Entre el año 2006 y 2009, la distancia de playa perdida por el fenómeno erosivo, fue de aproximadamente metros. Entre el año 2009 y 2010, se pierden metros de playa. Entre 2010 y 2011, se pierden metros de playa. Entre el 2011 y el 2012 se pierden metros de playa y así sucesivamente hasta el año 2015, la distancia total perdida de playa es de 335 metros con respecto al año 1969. Fenómeno que es totalmente natural y cambiante."
+"De las imágenes de la NASA (disponibles en google EARTH) se observan los cambios de la desembocadura del río hacia el mar, así como el de la quebrada Bureche en los años 1969 hasta el 2015. En el año 1969 se observa en las imágenes que la desembocadura del río Gaira y Bureche estaban separadas. En el año 2006 se observa un retroceso de la playa, debido a la acción erosiva de la ola rompiente hacia el continente, perdiéndose una distancia de 238 metros de playa hasta el año 2006. Entre el año 2006 y 2009, la distancia de playa perdida por el fenómeno erosivo, fue de aproximadamente 20 metros. Entre el año 2009 y 2010, se pierden 43 metros de playa. Entre 2010 y 2011, se pierden 10 metros de playa. Entre el 2011 y el 2012 se pierden 3 metros de playa y así sucesivamente hasta el año 2015, la distancia total perdida de playa es de 335 metros con respecto al año 1969. Fenómeno que es totalmente natural y cambiante."
 
 Sobre el segundo punto ¿Si el cauce del río Gaira ha sido desviado de su curso de manera natural o por manipulación humana? el mismo perito alega:
 
@@ -320,7 +332,7 @@ Los muros en gaviones son estructuras hidráulicas flexibles y no rígidas dise�
 
 La estructura del gavión no genera cambios en la desembocadura del río Gaira, ya que los valores obtenidos de los resultados del modelo matemático implementado por el suscriptor consultor, corroboran que el cauce que sigue el río hasta su entrega es totalmente natural y las variaciones que han ocurrido se deben al nuevo orden climático por la erosión del litoral costero y, esta afirmación se evidencia en el análisis multitemporal de orillas en el punto de entrega del rio Gaira hacia el Mar Caribe.
 
-En cuanto al punto de la estructura cuestionada en gavión se observa en la abscisa K0+042.43 que las velocidades del lado derecho de la imagen están en el orden de O metros por segundo hasta.5 metros por segundo, lo que significa que son velocidades muy bajas, mientras que en el centro del río por su naturaleza de la pendiente de éste se encuentran velocidades hasta de metros por segundo. Si el gavión afectara aguas abajo, observaríamos velocidades 100 metros después de la estructura en la K0+118.59 que está entre los rangos de metros a 2 metros por segundo, lo que significa que no hay velocidades importantes que permiten cambiar el cauce. Finalmente, en cualquier literatura técnica podemos encontrar que los gaviones se constituyen con el objeto de proteger orillas y reducir las presiones y velocidades del agua."
+En cuanto al punto de la estructura cuestionada en gavión se observa en la abscisa K0+042.43 que las velocidades del lado derecho de la imagen están en el orden de O metros por segundo hasta 0.5 metros por segundo, lo que significa que son velocidades muy bajas, mientras que en el centro del río por su naturaleza de la pendiente de éste se encuentran velocidades hasta de 2 metros por segundo. Si el gavión afectara aguas abajo, observaríamos velocidades 100 metros después de la estructura en la K0+118.59 que está entre los rangos de metros a 2 metros por segundo, lo que significa que no hay velocidades importantes que permiten cambiar el cauce. Finalmente, en cualquier literatura técnica podemos encontrar que los gaviones se constituyen con el objeto de proteger orillas y reducir las presiones y velocidades del agua."
 
 Como respuesta al interrogante cuarto ¿Si la quebrada del río Bureche y el río Gaira se afectan en su curso por la construcción del hombre; es decir la invasión cercana a la ribera y desembocadura del río Gaira?
 
@@ -336,7 +348,7 @@ Sin embargo a folios (276-277) se evidencia un informe presentado por Corpamag a
 
 Por lo tanto es preciso indicar que el espacio público en relación con la zona de ronda hidráulica del río Gaira debe ser protegido por el Estado teniendo en cuenta la importancia ambiental que ésta tiene.
 
-En cuanto al deber del Estado para preservar el espacio público los artículos y 5 del decreto 1504 de 1998, establecen:
+En cuanto al deber del Estado para preservar el espacio público los artículos 1 y 5 del decreto 1504 de 1998, establecen:
 
 Artículo 1º.- Es deber del Estado velar por la protección de la integridad del espacio público y por su destinación al uso común, el cual prevalece sobre el interés particular. En el cumplimiento de la función pública del urbanismo. Los municipios y distritos deberán dar prelación a la planeación, construcción, mantenimiento y protección del espacio público sobre los demás usos del suelo.
 
@@ -353,7 +365,7 @@ Il.
 - b. Áreas para la conservación y preservación del sistema hídrico: conformado por:
 - i) Elementos naturales, relacionados con corrientes de agua, tales como: cuencas y microcuencas, manantiales, rios, quebradas, arroyos, playas fluviales, rondas hidricas, zonas de manejo, zonas de bajamar y protección ambiental, y relacionados con cuerpos de agua, tales como mares, playas marinas, arenas y corales, ciénagas, lagos, lagunas, pantanos, humedales, rondas hídricas, zonas de manejo y protección ambiental; (...)". (Subrayado fuera del texto)
 
-Igualmente en los artículos y 14 del decreto 1541 de 1978, modificado por el decreto nacional 2858 de 1981 se establece:
+Igualmente en los artículos 11 y 14 del decreto 1541 de 1978, modificado por el decreto nacional 2858 de 1981 se establece:
 
 Artículo 11°.- Se entiende por cauce natural la faja de terreno que ocupan las aguas de una corriente al alcanzar sus niveles máximos por efecto de las crecientes ordinarias; y por lecho de los depósitos naturales de aguas, el suelo que ocupan hasta donde llegan los niveles ordinarios por efectos de lluvias o deshielo.
 
@@ -375,9 +387,11 @@ En relación con la DIMAR esta Corporación Judicial encuentra jurídicamente pr
 
 Con respecto a este tema el H. consejo de Estado° ha establecido lo siguiente:
 
-"De conformidad con lo previsto en el artículo 1º del Decreto - Ley 2324 de 1984, la Dirección General Marítima y Portuaria - DIMAR, es una dependencia del Ministerio de Defensa, agregada al Comando de la Armada Nacional que ejecuta la política gubernamental en materia marítima y tiene por objeto la dirección, coordinación y control de las actividades marítimas. Entre sus funciones, la DIMAR tiene a su cargo "autorizar y controlar las concesiones y permisos en las aguas, terrenos de bajamar, playas y demás bienes de uso público de las áreas de su jurisdicción" y, además, con respecto a tales bienes, dicho organismo tiene el deber de hacer respetar los derechos de la Nación e impedir su ocupación de hecho. Precisamente, en relación con la recuperación de bienes de uso público por parte de la DIMAR, la Sección Primera del consejo de Estado ha precisado que pese a que a los alcaldes les corresponde defender los bienes de uso púbico que integran el espacio público, tal circunstancia "no sirve de sustento para alegar la incompetencia de las Capitanías de Puerto y de la Dirección General Marítima para adelantar las actuaciones administrativas tendientes a la recuperación de los bienes bajo su vigilancia", toda vez que, "en definitiva, la DIMAR tiene —como lo ha dicho la Sala- la potestad de recuperar mediante acto administrativo unilateral los bienes de uso público de su jurisdicción". (Subrayado fuera del texto original)
+"De conformidad con lo previsto en el artículo 1º del Decreto - Ley 2324 de 1984, la Dirección General Marítima y Portuaria - DIMAR, es una dependencia del Ministerio de Defensa, agregada al Comando de la Armada Nacional que ejecuta la política gubernamental en materia marítima y tiene por objeto la dirección, coordinación y control de las actividades marítimas. Entre sus funciones, la DIMAR tiene a su cargo "autorizar y controlar las concesiones y permisos en las aguas, terrenos de bajamar, playas y demás bienes de uso público de las áreas de su jurisdicción" y, además, con respecto a tales bienes, dicho organismo tiene el deber de hacer respetar los derechos de la Nación e impedir su ocupación de hecho
 
-Por consiguiente, se impartirá la orden al DIRECTOR DE LA DIRECCION GENERAL MARITIMA - DIMAR para que inicie la autorización y control en las áreas de litorales, playas y terrenos del mar caribe objeto de la presente acción popular, en cumplimiento de las funciones determinadas en los numerales y 22 del artículo 5ª del Decreto 2324 de 1984 o normas que los sustituyan y en lo dispuesto en el DECRETO 1561 DE 2002. "Por el cual se modifica parcialmente la estructura del Ministerio de Defensa Nacional".
+. Precisamente, en relación con la recuperación de bienes de uso público por parte de la DIMAR, la Sección Primera del consejo de Estado ha precisado que pese a que a los alcaldes les corresponde defender los bienes de uso púbico que integran el espacio público, tal circunstancia "no sirve de sustento para alegar la incompetencia de las Capitanías de Puerto y de la Dirección General Marítima para adelantar las actuaciones administrativas tendientes a la recuperación de los bienes bajo su vigilancia", toda vez que, "en definitiva, la DIMAR tiene —como lo ha dicho la Sala- la potestad de recuperar mediante acto administrativo unilateral los bienes de uso público de su jurisdicción". (Subrayado fuera del texto original)
+
+Por consiguiente, se impartirá la orden al DIRECTOR DE LA DIRECCION GENERAL MARITIMA - DIMAR para que inicie la autorización y control en las áreas de litorales, playas y terrenos del mar caribe objeto de la presente acción popular, en cumplimiento de las funciones determinadas en los numerales 21 y 22 del artículo 5ª del Decreto 2324 de 1984 o normas que los sustituyan y en lo dispuesto en el DECRETO 1561 DE 2002. "Por el cual se modifica parcialmente la estructura del Ministerio de Defensa Nacional".
 
 En relación a los motivos de inconformidad por parte de La Corporación Autónoma Regional del Magdalena - CORPAMAG respecto de las obligaciones que le fueron impuestas en los numerales tercero, cuarto y quinto de la providencia de instancia, esta Corporación judicial solo modificará la orden impartida en primera instancia por el A-quo en el artículo 3 de la sentencia de fecha 23 de mayo de 2016, entorno a la obligación impuesta a CORPAMAG de asesorar al Distrito de Santa Marta luego del censo realizado por este, para desarrollar un plan a corto plazo de reubicación de esas viviendas y recuperación de ronda hídrica de protección del Río Gaira, es importante precisar que se realizará modificación a la citada orden en razón a que esta obligación debe estar solo en Cabeza del Distrito de Santa Marta, asimismo se vislumbra que la orden impartida por la Juez de primera instancia está por fuera del ámbito de competencia de CORPAMAG según lo contemplado en el artículo 46 de la Ley 99 de 1993.
 
@@ -395,13 +409,14 @@ En mérito de las consideraciones que anteceden, el Tribunal Administrativo del 
 
 ## FALLA
 
-PRIMERO: CONFIRMAR los artículos, 2, 4, 5, 6 de la sentencia del 23 de mayo de 2016 proferida por el Juzgado Primero Administrativo del Circuito de Santa Marta, que amparo los derechos colectivos al goce del espacio público y la utilización y defensa de los bienes de uso público invocado por la parte demandante.
+PRIMERO: CONFIRMAR los artículos 1, 2, 4, 5, 6 de la sentencia del 23 de mayo de 2016 proferida por el Juzgado Primero Administrativo del Circuito de Santa Marta, que amparo los derechos colectivos al goce del espacio público y la utilización y defensa de los bienes de uso público invocado por la parte demandante.
 
 SEGUNDO: MODIFICAR el artículo 3 de la sentencia del 23 de mayo de 2016 proferida por el Juzgado Primero Administrativo del Circuito de Santa Marta, el cual quedará de la siguiente manera:
 
 "TERCERO: Para hacer efectivo el amparo del derechos colectivos vulnerados, se imparten las siguientes órdenes:
 
 - a) Ordenar al ALCALDE DEL D.T.C.H. DE SANTA MARTA que, dentro de los treinta (30) días siguientes a la notificación de este fallo realice un censo para determinar el número de viviendas y/o construcciones que se encuentran invadiendo la ronda hidráulica del río Gaira, en el tramo entre el puente de la avenida Tamacá y la desembocadura.
+
 - b) Ordenar al ALCALDE DEL D.T.C.H. de Santa Marta tomar los correctivos legales y técnicos respecto de las construcciones que según el censo realizado, se encuentran invadiendo la ronda hidraúlica del río Gaira en el tramo entre el puente de la Avenida Tamacá y la desembocadura que sean Reubicar a las familias asentadas en la ribera y desembocadura del río Gaira hasta cumplir con la distancia establecida de treinta (30) metros de protección conforme a la disposiciones legales y al uso del suelo según lo dispuesto en el Plan de Ordenamiento Territorial Vigente; para lo cual dentro de los quince (15) días siguientes a la realización del censo deberá expedir un Plan de Acción de reubicación de ser necesario teniendo en cuenta parámetros administrativos, jurídicos, técnicos y presupuestales; plan que deberá ejecutarse dentro de los seis (6) meses siguientes a su presentación."
 
 TERCERO: ORDENAR a la Corporación Autónoma Regional Del Magdalena CORPAMAG-, en coordinación con el DISTRITO DE SANTA MARTA, que dentro del mes siguiente a la restitución efectiva del espacio público ocupado, realice en un término que no exceda los (6) meses, los estudios técnicos, proceso de contratación, gestiones financieras y administrativas necesarias para darle cumplimiento a las siguientes actividades:

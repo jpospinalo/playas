@@ -1,6 +1,7 @@
 import { act, cleanup, render, renderHook, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { MessageList } from "@/components/chat/MessageList";
 import { MessageRatingPopover } from "@/components/chat/MessageRatingPopover";
 import { useChat } from "@/hooks/useChat";
 import type { Conversation } from "@/hooks/useConversations";
@@ -96,6 +97,26 @@ afterEach(() => {
 });
 
 describe("useChat y popover — confirmación real del feedback", () => {
+	it("muestra Calificado al cargar el historial y permite calificar una respuesta anterior sin ese campo", async () => {
+		fetchMock.mockResolvedValueOnce(json([
+			{ id: "message-A", role: "assistant", text: "Respuesta calificada", sources: null, rated: true },
+			{ id: "message-legacy", role: "assistant", text: "Respuesta anterior", sources: null },
+		]));
+		const { result } = renderHook(() => useChat());
+		await act(async () => { await result.current.loadConversation(conversationA); });
+		render(
+			<MessageList
+				messages={result.current.messages}
+				ratedMessageIds={result.current.ratedMessageIds}
+				onMessageRate={result.current.rateMessage}
+			/>,
+		);
+		expect(screen.getByText("Calificado").closest("li")).toHaveTextContent("Respuesta calificada");
+		expect(screen.getByRole("button", { name: "Calificar esta respuesta" }).closest("li"))
+			.toHaveTextContent("Respuesta anterior");
+		expect(feedbackCalls()).toHaveLength(0);
+	});
+
 	it.each(["missing", "other-session"])("sin credencial ligada (%s) muestra error y conserva el formulario", async (credential) => {
 		const user = userEvent.setup();
 		render(<SessionHarness />);

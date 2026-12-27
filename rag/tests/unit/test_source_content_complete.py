@@ -35,6 +35,9 @@ class _Graph:
             "query_route": "in_scope",
         }
 
+    async def aget_state(self, *args, **kwargs):
+        return SimpleNamespace(values={})
+
     async def ainvoke(self, *args, **kwargs) -> dict:
         return self._state()
 
@@ -88,9 +91,11 @@ def anyio_backend() -> str:
     return "asyncio"
 
 
-def _public_response(client: TestClient, channel: str) -> dict:
+def _public_response(client: TestClient, channel: str, turn: dict | None = None) -> dict:
     suffix = "/stream" if channel == "SSE" else ""
-    response = client.post("/api/query" + suffix, json={"question": "¿Cuál es el plazo costero?"})
+    response = client.post(
+        "/api/query" + suffix, json={"question": "¿Cuál es el plazo costero?", **(turn or {})}
+    )
     assert response.status_code == 200, response.text
     if channel == "JSON":
         return response.json()
@@ -135,14 +140,16 @@ def test_public_sources_keep_complete_body_identity_and_order(source_api, channe
 
 @pytest.mark.anyio
 @pytest.mark.parametrize("channel", ["JSON", "SSE"])
-async def test_complete_sources_survive_persistence_and_reread(source_api, tmp_path, channel: str):
+async def test_complete_sources_survive_persistence_and_reread(
+    source_api, tmp_path, monkeypatch, channel: str
+):
     from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
-    from rag.api.models import Base, Conversation, User
-    from rag.api.routes.conversations import AddMessageRequest, add_message, list_messages
+    from rag.api import database
+    from rag.api.models import Base, Conversation, Message, User
+    from rag.api.routes.conversations import list_messages
 
     client, _ = source_api
-    sources = _public_response(client, channel)["sources"]
     engine = create_async_engine("sqlite+aiosqlite:///" + str(tmp_path / "messages.db"))
     factory = async_sessionmaker(engine, expire_on_commit=False)
     try:
@@ -153,17 +160,30 @@ async def test_complete_sources_survive_persistence_and_reread(source_api, tmp_p
                 [
                     User(id=_USER["sub"], email="source@example.invalid", password_hash="unused"),
                     Conversation(id="source-conv", user_id=_USER["sub"], thread_id="source-thread"),
+                    Message(
+                        id="source-question",
+                        conversation_id="source-conv",
+                        role="user",
+                        text="¿Cuál es el plazo costero?",
+                    ),
                 ]
             )
             await session.commit()
-        payload = AddMessageRequest(role="assistant", text="Respuesta [doc1].", sources=sources)
-        async with factory() as session:
-            created = await add_message("source-conv", payload, _USER, session)
+        monkeypatch.setattr(database, "async_session_factory", factory)
+        payload = _public_response(
+            client,
+            channel,
+            {"conversation_id": "source-conv", "current_message_id": "source-question"},
+        )
         async with factory() as session:
             messages = await list_messages("source-conv", _USER, session)
-        assert len(messages) == 1
-        assert messages[0].sources == created.sources == sources
-        _assert_complete_sources(messages[0].sources)
+        assert len(messages) == 2
+        answer = messages[1]
+        assert answer.id == payload["assistant_message_id"]
+        assert answer.assistant_verified is True
+        assert answer.sources == payload["sources"]
+        _assert_complete_sources(answer.sources)
+
     finally:
         await engine.dispose()
 

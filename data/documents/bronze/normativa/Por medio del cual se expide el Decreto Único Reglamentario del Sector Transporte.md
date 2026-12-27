@@ -2,14 +2,6 @@
 
 > Por medio del cual se expide el Decreto Único Reglamentario del Sector Transporte
 
-Artículo 2.2.3.3.3.1. Otorgamiento formal de la concesión a petición de parte o por oferta oficiosa. La concesión portuaria se otorgará solo cuando se hayan cumplido los requisitos establecidos en el acto administrativo de fijación de condiciones, incluidos los trámites ante las autoridades ambientales y el acto administrativo que la otorga deberá expedirse de conformidad con lo dispuesto en el artículo 14 de la Ley 1 de 1991.
-
-En dicha providencia se señalará el plazo para suscribir el contrato de concesión y los requisitos esenciales que deberá reunir e igualmente se señalará el deber de dar trámite a las licencias o permisos que fueren necesarios y la consideración que el proyecto deba ajustarse a estos.
-
-Esta providencia se notificará en la forma prevista por la Ley 1437 de 2011 o en la norma que la modifique, complemente o sustituya.
-
-(Decreto 474 de 2015, artículo 17).
-
 Artículo 2.2.3.3.3.2. Requisitos de los contratos de concesión. Los contratos de concesión portuaria deberán contener:
 
 1. Descripción exacta de la ubicación, linderos y extensión de los bienes de uso público otorgados en concesión, con su correspondiente plano de localización.
@@ -41,10 +33,6 @@ Artículo 2.2.3.3.3.3. Pérdida del derecho. Vencido el plazo para suscribir el 
 PARÁGRAFO. Este plazo podrá prorrogarse, por una sola vez y por el mismo término, siempre y cuando existan motivos que lo justifiquen y que sean debidamente calificados por la entidad competente que adelante el trámite.
 
 (Decreto 474 de 2015, artículo 19).
-
-Artículo 2.2.3.3.4.4. Reversión a la Nación. Al expirar el plazo por el cual se otorga la concesión, las construcciones levantadas en las zonas de uso público y los inmuebles por destinación que hagan parte de ellas, revertirán a la Nación. Es deber del beneficiario garantizar que las instalaciones se reviertan en buen estado de operación.
-
-(Decreto 474 de 2015, artículo 25).
 
 Artículo 2.2.3.3.5.1. Otorgamiento de autorizaciones temporales. Sólo se otorgarán autorizaciones temporales a quienes teniendo un permiso o autorización para ocupar y utilizar en forma temporal y exclusiva los bienes de uso público, incluidas las construcciones e inmuebles por destinación que se hallen habitualmente instalados en dicha zona de uso público, se encuentren operando y desarrollando actividades portuarias, siempre y cuando hayan radicado previamente ante la entidad competente solicitud formal de concesión portuaria en los términos de los artículos 9 y 13 de la Ley 1 de 1991 y en las condiciones establecidas en el presente Capítulo.
 
@@ -79,9 +67,3 @@ Artículo 2.2.3.3.6.1. Contraprestación por zonas de uso público. La contrapre
 Artículo 2.2.3.3.6.3. Contraprestación por autorizaciones temporales. La contraprestación que pagará el beneficiario de una autorización temporal se calculará de conformidad con lo establecido en el último documento de política que haya establecido la metodología de contraprestación portuaria.
 
 (Decreto 474 de 2015, artículo 35).
-
-Artículo 2.2.3.3.6.4. Reversiones. Todas las construcciones e inmuebles por destinación que se encuentren habitualmente instaladas en las zonas de uso público objeto de concesión portuaria, concesión para embarcadero y autorización temporal, deberán ser revertidas a la Nación una vez finalicen o cesen los derechos de explotación de las zonas de uso público, de conformidad con el artículo 8 de la Ley 1 de 1991.
-
-Corresponderá a las autoridades concedentes establecer el procedimiento mediante el cual se llevará a cabo el trámite de reversión.
-
-(Decreto 474 de 2015, artículo 36).

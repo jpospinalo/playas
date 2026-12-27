@@ -139,6 +139,7 @@ CHROMA_PORT: int = int(cast(str, _env("CHROMA_PORT", default="8000")))
 CHROMA_COLLECTION: str = cast(
     str, _env("CHROMA_COLLECTION", "CHROMA_COLLECTION_NAME", default="rag_playas")
 )
+VIGENCIA_FECHA_CORTE: str | None = os.getenv("RAG_VIGENCIA_FECHA_CORTE") or None
 CHROMA_QUERY_TIMEOUT_SECONDS: float = float(os.getenv("RAG_CHROMA_QUERY_TIMEOUT_SECONDS", "30"))
 
 # Activación optativa con un sidecar local autenticado.
@@ -156,15 +157,6 @@ OLLAMA_EMBEDDING_MODEL: str = cast(
     str,
     _env("OLLAMA_EMBEDDING_MODEL", "OLLAMA_EMBED_MODEL", default="embeddinggemma:latest"),
 )
-# Reranker opcional (OllamaReranker en core/retriever.py; no usado en el flujo
-# principal). Sin valor por defecto — igual que retriever.py hoy, que exige
-# ambas variables explícitamente y falla si faltan; un default aquí
-# habilitaría en silencio un reranker que nadie configuró. OLLAMA_RERANK_MODEL
-# es el nombre realmente usado por retriever.py; OLLAMA_RERANKER_MODEL se
-# conserva como alias secundario por compatibilidad con configuraciones
-# existentes.
-OLLAMA_RERANK_BASE_URL: str | None = _env("OLLAMA_RERANK_BASE_URL")
-OLLAMA_RERANK_MODEL: str | None = _env("OLLAMA_RERANK_MODEL", "OLLAMA_RERANKER_MODEL")
 
 # ── Gemini ─────────────────────────────────────────────────────────────────
 GEMINI_MODEL: str = os.getenv("GEMINI_MODEL", "gemini-3.1-flash-lite")
@@ -175,7 +167,7 @@ OPENAI_MODEL: str = os.getenv("OPENAI_MODEL", "gpt-5.4-mini")
 
 # ── OpenRouter ──────────────────────────────────────────────────────────────
 OPENROUTER_API_KEY: str | None = os.getenv("OPENROUTER_API_KEY") or None
-OPENROUTER_MODEL: str = os.getenv("OPENROUTER_MODEL", "gpt-5.4-mini")
+OPENROUTER_MODEL: str = os.getenv("OPENROUTER_MODEL", "openai/gpt-5.4-mini")
 
 # ── Query enrichment ────────────────────────────────────────────────────────
 QUERY_ENRICHMENT_ENABLED: bool = os.getenv("QUERY_ENRICHMENT_ENABLED", "true").lower() == "true"
@@ -203,6 +195,10 @@ CONTEXT_LIMIT_TOKENS: int = int(os.getenv("CONTEXT_LIMIT_TOKENS", "200000"))
 # posterior, condicionado a datos reales de `log_context_budget_warning`,
 # no una decisión tomada hoy sin evidencia.
 CONTEXT_BUDGET_WARNING_CHARS: int = int(os.getenv("RAG_CONTEXT_BUDGET_WARNING_CHARS", "80000"))
+# Cotejo literal de citas en los logs de generación, desactivado por defecto.
+CITATION_LITERAL_OBSERVE: bool = (
+    os.getenv("RAG_CITATION_LITERAL_OBSERVE", "false").lower() == "true"
+)
 
 # ── Protección de consultas RAG ─────────────────────────────────────────────
 # off: sin cambio funcional; observe: solo registra; enforce: responde 429.
@@ -244,9 +240,8 @@ TITLE_RATE_LIMIT_WINDOW_SECONDS: float = float(os.getenv("TITLE_RATE_LIMIT_WINDO
 # ── Protección de login ──────────────────────────────────────────────────────
 # Límite reversible sobre /api/auth/login, independiente de los anteriores.
 # La clave combina el email normalizado y la IP de origen (ver routes/auth.py);
-# request.client.host no considera un proxy de confianza (no hay política de
-# X-Forwarded-For configurada), así que enforce no debe activarse en entornos
-# detrás de un proxy/LB sin revisar esa política primero. off por defecto.
+# En ECS, el middleware del ALB resuelve request.client.host con la política
+# de red del despliegue. En instalaciones locales queda off por defecto.
 AUTH_RATE_LIMIT_MODE: RateLimitMode = _parse_mode("AUTH_RATE_LIMIT_MODE")
 AUTH_RATE_LIMIT_REQUESTS: int = int(os.getenv("AUTH_RATE_LIMIT_REQUESTS", "10"))
 AUTH_RATE_LIMIT_WINDOW_SECONDS: float = float(os.getenv("AUTH_RATE_LIMIT_WINDOW_SECONDS", "300"))

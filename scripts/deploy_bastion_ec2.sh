@@ -10,29 +10,38 @@
 # instancia.
 #
 # Requisitos locales:
-#   - AWS CLI configurado (usa las credenciales de sesión del Learner Lab)
-#   - Git y Python >= 3.11; corpus limpio y HEAD publicado antes de modificar AWS
+#   - AWS CLI y Session Manager plugin (credenciales del Learner Lab)
+#   - Git y Python >= 3.11; rama elegida limpia y HEAD publicado antes de modificar AWS
 #   - Key pair "vockey" ya creado en EC2 y el archivo vockey.pem disponible localmente
-#   - rag/.env con OPENAI_API_KEY configurada (se usa para el paso 2 del README)
+#   - OPENAI_API_KEY habitual en el entorno o en rag/.env para un lab limpio
+#   - Un perfil de referencias existente sigue disponible para despliegues administrados
 #
 # Uso:
 #   ./scripts/deploy_bastion_ec2.sh
+#   Usa la rama local publicada. DEPLOY_BRANCH permite exigir una rama específica.
 #
 # Variables opcionales:
-#   KEY_FILE   Ruta al .pem (default: ~/vockey.pem)
+#   KEY_FILE   Ruta al .pem (por defecto: vockey.pem en el repo o en el directorio personal)
 #   AWS_REGION Región AWS (default: us-east-1)
+#   KNOWN_HOSTS_FILE Clave pública preacreditada opcional. Por defecto se obtiene por SSM.
+set +x
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 REPO_DIR="$(cd "${SCRIPT_DIR}/.." && pwd)"
 # shellcheck source=corpus_release.sh
 source "${SCRIPT_DIR}/corpus_release.sh"
+# shellcheck source=private_vector_access.sh
+source "${SCRIPT_DIR}/private_vector_access.sh"
 
 PROJECT="rag-playas"
 INSTANCE_NAME="${PROJECT}-bastion"
 INSTANCE_TYPE="m4.large"
 VOLUME_SIZE_GB=50
 KEY_NAME="vockey"
+if [[ -z "${KEY_FILE:-}" && -f "${REPO_DIR}/vockey.pem" ]]; then
+  KEY_FILE="${REPO_DIR}/vockey.pem"
+fi
 KEY_FILE="${KEY_FILE:-${HOME}/vockey.pem}"
 REGION="${AWS_REGION:-us-east-1}"
 # LabRole es el rol preexistente en AWS Academy (ver rag/infrastructure/iam.tf);
@@ -40,7 +49,8 @@ REGION="${AWS_REGION:-us-east-1}"
 IAM_INSTANCE_PROFILE="LabInstanceProfile"
 REPO_URL="https://github.com/jpospinalo/playas.git"
 SSH_USER="ubuntu"
-SSH_OPTS=(-o StrictHostKeyChecking=accept-new -o ConnectTimeout=10 -i "${KEY_FILE}")
+KNOWN_HOSTS_FILE="${KNOWN_HOSTS_FILE:-}"
+SSH_OPTS=()
 BOOTSTRAP_ONLY="${BOOTSTRAP_ONLY:-0}"
 
 # ── Colores / helpers ──────────────────────────────────────────────────────
@@ -58,28 +68,57 @@ step "Validando prerrequisitos locales"
 
 command -v aws >/dev/null 2>&1 || fail "aws CLI no está instalado."
 command -v git >/dev/null 2>&1 || fail "git no está instalado."
+command -v python3 >/dev/null 2>&1 || fail "Python 3 es necesario para las guardas de acceso."
+private_vector_require_region "${REGION}" || fail "Región no admitida."
+command -v session-manager-plugin >/dev/null 2>&1 || fail "Instala el complemento de Session Manager."
 [[ "${BOOTSTRAP_ONLY}" == "0" || "${BOOTSTRAP_ONLY}" == "1" ]] || fail "BOOTSTRAP_ONLY debe ser 0 o 1."
 
 # Both checks precede the first AWS operation. Ignored local credentials do
-# not select code; only a clean, published corpus commit can be deployed.
-DEPLOY_COMMIT="$(corpus_release_published_head "${REPO_DIR}" "${REPO_URL}")" \
-  || fail "La copia local debe estar limpia y publicada en corpus."
+# not select code; only a clean, published commit of the selected branch can be deployed.
+DEPLOY_BRANCH="${DEPLOY_BRANCH:-$(git -C "${REPO_DIR}" branch --show-current)}"
+DEPLOY_COMMIT="$(corpus_release_published_head "${REPO_DIR}" "${REPO_URL}" "${DEPLOY_BRANCH}")" \
+  || fail "Usa una copia limpia de una rama publicada en el repositorio de ATLAS."
 corpus_release_check_local "${REPO_DIR}" || fail "El respaldo Gold fijado no pasó la comprobación local."
-ok "Código corpus fijado: ${DEPLOY_COMMIT}; respaldo ${CORPUS_RELEASE_PACKAGE}"
+if [[ "${BOOTSTRAP_ONLY}" == "0" && ! -s "${REPO_DIR}/data/seed_users.sql" ]]; then
+  fail "Falta la semilla versionada de las cuentas de prueba."
+fi
+ok "Código de ${DEPLOY_BRANCH} fijado: ${DEPLOY_COMMIT}; respaldo ${CORPUS_RELEASE_PACKAGE}"
 
 [[ -f "${KEY_FILE}" ]] || fail "No se encontró el key pair local en ${KEY_FILE} (usa KEY_FILE=/ruta/vockey.pem)."
 chmod 400 "${KEY_FILE}"
 
-RAG_ENV="${REPO_DIR}/rag/.env"
-[[ -f "${RAG_ENV}" ]] || fail "No se encontró ${RAG_ENV}."
+ECS_REFERENCES_B64=""
+ECS_REFERENCE_ACCOUNT=""
+ACADEMY_AUTO=0
+DEPLOY_OPENAI_KEY=""
+export -n DEPLOY_OPENAI_KEY
+if [[ "${BOOTSTRAP_ONLY}" == "0" ]]; then
+  ECS_TFVARS="${REPO_DIR}/rag/infrastructure/terraform.tfvars"
+  private_vector_tf_profile "${ECS_TFVARS}" "${REGION}" || fail "Perfil de ECS inválido."
+  if [[ -e "${ECS_TFVARS}" || -L "${ECS_TFVARS}" ]]; then
+    ECS_CONFIG="$(python3 -I -S -B "${SCRIPT_DIR}/ecs_secret_refs.py" pack "${ECS_TFVARS}" --region "${REGION}")" \
+      || fail "El perfil administrado de referencias ECS no es válido."
+    IFS=' ' read -r ECS_REFERENCE_ACCOUNT ECS_REFERENCES_B64 <<< "${ECS_CONFIG}"
+  else
+    ACADEMY_AUTO=1
+    ECS_REFERENCES_B64="$(python3 -I -S -B "${SCRIPT_DIR}/ecs_secret_refs.py" academy-pins "${ECS_TFVARS}" --region "${REGION}")"
+    DEPLOY_OPENAI_KEY="$(corpus_release_read_openai_key "${REPO_DIR}/rag/.env")" \
+      || fail "Usa la OPENAI_API_KEY habitual en el entorno o en rag/.env."
+  fi
+  unset OPENAI_API_KEY
+  ACCOUNT_ID="$(aws sts get-caller-identity --region "${REGION}" --query Account --output text)"
+  [[ "${ACCOUNT_ID}" =~ ^[0-9]{12}$ ]] || fail "No se pudo acreditar la cuenta AWS."
+  if [[ "${ACADEMY_AUTO}" == "1" ]]; then
+    ECS_REFERENCE_ACCOUNT="${ACCOUNT_ID}"
+  fi
+  [[ "${ACCOUNT_ID}" == "${ECS_REFERENCE_ACCOUNT}" && "${ECS_REFERENCES_B64}" =~ ^[A-Za-z0-9+/=]*$ ]] \
+    || fail "La cuenta AWS no coincide con las referencias ECS o el perfil es inválido."
+fi
+unset OPENAI_API_KEY
+ok "Prerrequisitos verificados"
 
-OPENAI_API_KEY="$(corpus_release_read_openai_key "${RAG_ENV}")" \
-  || fail "OPENAI_API_KEY debe tener una única asignación simple y válida en rag/.env."
-
-ok "Prerrequisitos OK (key pair, OPENAI_API_KEY presentes)"
-
-# ── 2. Security group SSH ──────────────────────────────────────────────────
-step "Buscando/creando security group para SSH"
+# ── 2. Grupo del bastion ──────────────────────────────────────────────────
+step "Buscando o creando el grupo del bastion"
 
 VPC_ID=$(aws ec2 describe-vpcs --filters "Name=isDefault,Values=true" \
   --query 'Vpcs[0].VpcId' --output text --region "${REGION}")
@@ -87,21 +126,59 @@ VPC_ID=$(aws ec2 describe-vpcs --filters "Name=isDefault,Values=true" \
 
 SG_ID=$(aws ec2 describe-security-groups \
   --filters "Name=vpc-id,Values=${VPC_ID}" "Name=group-name,Values=${INSTANCE_NAME}-sg" \
-  --query 'SecurityGroups[0].GroupId' --output text --region "${REGION}" 2>/dev/null || true)
+  --query 'SecurityGroups[0].GroupId' --output text --region "${REGION}")
+
+# Discover and validate existing resources before creating anything.
+# A stopped bastion is not a request to create another instance with its name.
+INSTANCE_ID=$(aws ec2 describe-instances \
+  --filters "Name=tag:Name,Values=${INSTANCE_NAME}" "Name=instance-state-name,Values=pending,running,stopping,stopped" \
+  --query 'Reservations[].Instances[].InstanceId' --output text --region "${REGION}")
+[[ "$(printf '%s' "${INSTANCE_ID}" | wc -w | tr -d ' ')" -le 1 ]] \
+  || fail "Hay varios bastion candidatos; conciliar antes de modificar recursos."
+
+verify_bastion_association() {
+  aws ec2 describe-instances --instance-ids "${INSTANCE_ID}" --region "${REGION}" \
+    --query 'Reservations[].Instances[].{vpc:VpcId,groups:SecurityGroups[].GroupId,state:State.Name}' --output json \
+    | python3 -I -S -B -c '
+import json,sys
+d=json.load(sys.stdin)
+if len(d)!=1 or d[0]["vpc"]!=sys.argv[1] or d[0]["groups"]!=[sys.argv[2]]:
+    raise SystemExit("El bastion no tiene la VPC y el grupo exclusivo esperados.")
+if d[0]["state"] not in ("pending","running"):
+    raise SystemExit("El bastion existente debe estar encendido; no se crea otro ni se cambian reglas.")
+' "${VPC_ID}" "${SG_ID}"
+}
+if [[ -n "${INSTANCE_ID}" && "${INSTANCE_ID}" != None ]]; then
+  verify_bastion_association || fail "Asociación/estado del bastion no acreditados."
+fi
+if [[ -n "${SG_ID}" && "${SG_ID}" != None ]]; then
+  aws ec2 describe-network-interfaces --filters "Name=group-id,Values=${SG_ID}" \
+    --region "${REGION}" --query 'NetworkInterfaces[].{instance:Attachment.InstanceId}' --output json \
+    | python3 -I -S -B -c '
+import json,sys
+rows=json.load(sys.stdin)
+if any(r.get("instance")!=sys.argv[1] for r in rows):
+    raise SystemExit("El grupo bastion también autoriza otros miembros; no se modifican sus reglas.")
+' "${INSTANCE_ID}" || fail "Miembros del grupo bastion no acreditados."
+fi
 
 if [[ -z "${SG_ID}" || "${SG_ID}" == "None" ]]; then
   SG_ID=$(aws ec2 create-security-group \
     --group-name "${INSTANCE_NAME}-sg" \
-    --description "SSH para bastion de despliegue de ${PROJECT}" \
+    --description "Bastion de despliegue de ${PROJECT} por Session Manager" \
     --vpc-id "${VPC_ID}" \
     --query 'GroupId' --output text --region "${REGION}")
-  aws ec2 authorize-security-group-ingress \
-    --group-id "${SG_ID}" --protocol tcp --port 22 --cidr 0.0.0.0/0 \
-    --region "${REGION}" >/dev/null
   ok "Security group creado: ${SG_ID}"
 else
   ok "Security group existente reutilizado: ${SG_ID}"
 fi
+[[ "${SG_ID}" =~ ^sg-[0-9a-f]+$ ]] || fail "ID del grupo bastion inválido."
+
+# New groups have no ingress. Keep existing, restricted SSH rules intact.
+aws ec2 describe-security-groups --group-ids "${SG_ID}" --region "${REGION}" \
+  --query 'SecurityGroups[0]' --output json \
+  | python3 -I -S -B "${SCRIPT_DIR}/private_vector_access.py" bastion-ingress \
+  || fail "No se pudo acreditar el grupo del bastion."
 
 # ── 3. AMI Ubuntu 24.04 ─────────────────────────────────────────────────────
 step "Buscando AMI Ubuntu 24.04 LTS"
@@ -118,10 +195,6 @@ ok "AMI: ${AMI_ID}"
 # ── 4. Lanzar (o reutilizar) la instancia EC2 ──────────────────────────────
 step "Lanzando instancia EC2 (${INSTANCE_TYPE}, ${VOLUME_SIZE_GB}GB, key=${KEY_NAME})"
 
-INSTANCE_ID=$(aws ec2 describe-instances \
-  --filters "Name=tag:Name,Values=${INSTANCE_NAME}" "Name=instance-state-name,Values=pending,running" \
-  --query 'Reservations[0].Instances[0].InstanceId' --output text --region "${REGION}" 2>/dev/null || true)
-
 if [[ -n "${INSTANCE_ID}" && "${INSTANCE_ID}" != "None" ]]; then
   ok "Reutilizando instancia existente: ${INSTANCE_ID}"
 else
@@ -137,30 +210,48 @@ else
   ok "Instancia creada: ${INSTANCE_ID}"
 fi
 
+[[ "${INSTANCE_ID}" =~ ^i-[0-9a-f]+$ ]] || fail "ID del bastion inválido."
+
 log_wait() { echo -e "${bold}… $*${reset}"; }
 
 log_wait "Esperando a que la instancia esté 'running'..."
 aws ec2 wait instance-running --instance-ids "${INSTANCE_ID}" --region "${REGION}"
 
-PUBLIC_IP=$(aws ec2 describe-instances --instance-ids "${INSTANCE_ID}" \
-  --query 'Reservations[0].Instances[0].PublicIpAddress' --output text --region "${REGION}")
-ok "Instancia running — IP pública: ${PUBLIC_IP}"
+verify_bastion_association || fail "Asociación del bastion no acreditada."
+
+# Obtain the public host key over the authenticated AWS API before opening SSH.
+if [[ -z "${KNOWN_HOSTS_FILE}" ]]; then
+  KNOWN_HOSTS_DIR="$(mktemp -d "$(cd /tmp && pwd -P)/atlas-bastion.XXXXXXXX")"
+  KNOWN_HOSTS_FILE="${KNOWN_HOSTS_DIR}/known_hosts"
+  trap 'rm -f -- "${KNOWN_HOSTS_FILE}"; rmdir -- "${KNOWN_HOSTS_DIR}"' EXIT
+  (umask 077; python3 -I -S -B "${SCRIPT_DIR}/bastion_host_key.py" \
+    --region "${REGION}" --instance-id "${INSTANCE_ID}" > "${KNOWN_HOSTS_FILE}") \
+    || fail "No se pudo verificar la clave pública del bastion por Session Manager."
+fi
+SSH_ALIAS="$(python3 -I -S -B "${SCRIPT_DIR}/private_vector_access.py" host-key \
+  --known-hosts "${KNOWN_HOSTS_FILE}" --instance-id "${INSTANCE_ID}")" \
+  || fail "La identidad SSH no está acreditada; no se envían credenciales."
+SSH_OPTS=(-F /dev/null -o StrictHostKeyChecking=yes -o UpdateHostKeys=no -o HostKeyAlgorithms=ssh-ed25519 \
+  -o "UserKnownHostsFile=${KNOWN_HOSTS_FILE}" -o GlobalKnownHostsFile=/dev/null \
+  -o "HostKeyAlias=${SSH_ALIAS}" -o IdentitiesOnly=yes -o IdentityAgent=none \
+  -o ForwardAgent=no -o BatchMode=yes -o ConnectTimeout=10 -i "${KEY_FILE}"
+  -o "ProxyCommand=aws ssm start-session --region ${REGION} --target %h --document-name AWS-StartSSHSession --parameters portNumber=%p")
 
 # ── 5. Esperar SSH disponible ──────────────────────────────────────────────
-step "Esperando a que SSH esté disponible en ${PUBLIC_IP}"
+step "Esperando SSH por Session Manager en ${INSTANCE_ID}"
 
 for i in $(seq 1 30); do
-  if ssh "${SSH_OPTS[@]}" -o BatchMode=yes "${SSH_USER}@${PUBLIC_IP}" "true" 2>/dev/null; then
+  if ssh "${SSH_OPTS[@]}" -o BatchMode=yes "${SSH_USER}@${INSTANCE_ID}" "true" 2>/dev/null; then
     ok "SSH disponible"
     break
   fi
-  [[ "${i}" == "30" ]] && fail "SSH no respondió tras 5 minutos."
+  [[ "${i}" == "30" ]] && fail "SSH por Session Manager no respondió. Comprueba que el agente esté Online, y los permisos para AWS-StartSSHSession y la vockey."
   echo -n "."
   sleep 10
 done
 
-# Preserve any prior checkout/state before transferring credentials or seeds.
-ssh "${SSH_OPTS[@]}" "${SSH_USER}@${PUBLIC_IP}" 'bash -s' <<'FRESH_BASTION_CHECK'
+# Preserve any prior checkout/state before sending the reference profile.
+ssh "${SSH_OPTS[@]}" "${SSH_USER}@${INSTANCE_ID}" 'bash -s' <<'FRESH_BASTION_CHECK'
 set -euo pipefail
 if [[ -e "${HOME}/playas" || -L "${HOME}/playas" ]]; then
   echo "El checkout de despliegue ya existe; resguárdelo y muévalo manualmente antes de continuar." >&2
@@ -168,27 +259,21 @@ if [[ -e "${HOME}/playas" || -L "${HOME}/playas" ]]; then
 fi
 FRESH_BASTION_CHECK
 
-# ── 6. Copiar API key de OpenAI y usuarios semilla al bastion ─────────────
-step "Copiando OPENAI_API_KEY y usuarios semilla al bastion (sin exponerlos en logs)"
-
-printf '%s' "${OPENAI_API_KEY}" | ssh "${SSH_OPTS[@]}" "${SSH_USER}@${PUBLIC_IP}" \
-  'umask 077; cat > ~/.openai_api_key'
-ok "OPENAI_API_KEY transferida"
-
-ssh "${SSH_OPTS[@]}" "${SSH_USER}@${PUBLIC_IP}" 'mkdir -p ~/seed_data'
-
-ok "El respaldo Gold se obtiene del commit fijado; no se copian exports históricos por fecha."
-
-if [[ -f "${REPO_DIR}/data/seed_users.sql" ]]; then
-  scp "${SSH_OPTS[@]}" "${REPO_DIR}/data/seed_users.sql" "${SSH_USER}@${PUBLIC_IP}:~/seed_data/" >/dev/null
-  ok "seed_users.sql copiado"
-fi
+# ── 6. Cerrar la comprobación de acceso administrativo ─────────────────
+step "Bastion acreditado y checkout remoto disponible"
+ok "Gold y la semilla se obtienen del commit fijado."
 
 # ── 7. Bootstrap remoto: instalar dependencias y desplegar ────────────────
 step "Ejecutando bootstrap y despliegue remoto en la EC2 (esto tarda varios minutos)"
 
-ssh "${SSH_OPTS[@]}" "${SSH_USER}@${PUBLIC_IP}" "REPO_URL='${REPO_URL}' DEPLOY_COMMIT='${DEPLOY_COMMIT}' BOOTSTRAP_ONLY='${BOOTSTRAP_ONLY}' bash -s" <<'REMOTE_SCRIPT'
+DEPLOY_BRANCH_SSH="$(corpus_release_shell_quote "${DEPLOY_BRANCH}")"
+# The credential is a validated literal sent only over the authenticated SSH stream.
+# It is neither an SSH command argument nor a file on the bastion.
+{
+  printf 'set +x\nATLAS_OPENAI_KEY=%s\n' "${DEPLOY_OPENAI_KEY}"
+  cat <<'REMOTE_SCRIPT'
 set -euo pipefail
+export TF_VAR_bastion_security_group_id AWS_REGION
 if [[ -e "${HOME}/playas" || -L "${HOME}/playas" ]]; then
   echo "El checkout de despliegue ya existe; resguárdelo y muévalo manualmente antes de continuar." >&2
   exit 1
@@ -250,11 +335,11 @@ sudo dpkg -i /tmp/session-manager-plugin.deb
 ok "session-manager-plugin instalado"
 
 step "Clonando el repositorio"
-git clone --branch corpus --single-branch "${REPO_URL}" ~/playas
+git clone --branch "${DEPLOY_BRANCH}" --single-branch "${REPO_URL}" ~/playas
 cd ~/playas
 git checkout --detach "${DEPLOY_COMMIT}"
 [[ "$(git rev-parse HEAD)" == "${DEPLOY_COMMIT}" ]] || {
-  echo "El checkout remoto no coincide con el commit corpus aprobado." >&2
+  echo "El checkout remoto no coincide con el commit aprobado de ${DEPLOY_BRANCH}." >&2
   exit 1
 }
 ok "Repositorio clonado y fijado en ~/playas (${DEPLOY_COMMIT})"
@@ -265,24 +350,25 @@ if [[ "${BOOTSTRAP_ONLY:-0}" == "1" ]]; then
   exit 0
 fi
 
-step "Desplegando infraestructura vectorial - README paso 1 (ChromaDB + Ollama)"
-mkdir -p ~/playas/data
-if [[ -f ~/seed_data/seed_users.sql ]]; then
-  cp ~/seed_data/seed_users.sql ~/playas/data/seed_users.sql
-fi
-cd ~/playas
-./vector-infraestructura/scripts/deploy.sh --auto-approve
-
-step "Configurando OPENAI_API_KEY - README paso 2"
+step "Instalando el perfil de referencias de ECS"
 TFVARS="${HOME}/playas/rag/infrastructure/terraform.tfvars"
-KEY_VALUE="$(cat "${HOME}/.openai_api_key")"
-if grep -q '^openai_api_key' "${TFVARS}" 2>/dev/null; then
-  sed -i "s|^openai_api_key.*|openai_api_key = \"${KEY_VALUE}\"|" "${TFVARS}"
+if [[ "${ACADEMY_AUTO}" == "1" ]]; then
+  printf '%s' "${ATLAS_OPENAI_KEY}" | python3 -I -S -B ./scripts/ecs_secret_refs.py academy-init "${TFVARS}" \
+    --region "${AWS_REGION}" --account "${EXPECTED_ACCOUNT}" --instance-id "${EXPECTED_INSTANCE}"
 else
-  echo "openai_api_key = \"${KEY_VALUE}\"" >> "${TFVARS}"
+  python3 -I -S -B ./scripts/ecs_secret_refs.py install "${TFVARS}" --region "${AWS_REGION}"
 fi
-shred -u "${HOME}/.openai_api_key" 2>/dev/null || rm -f "${HOME}/.openai_api_key"
-ok "openai_api_key configurada en terraform.tfvars"
+unset ATLAS_OPENAI_KEY
+unset ECS_REFERENCES_B64
+ECS_REFERENCE_ACCOUNT="$(python3 -I -S -B ./scripts/ecs_secret_refs.py check "${TFVARS}" --region "${AWS_REGION}")"
+ACCOUNT_ID="$(aws sts get-caller-identity --region "${AWS_REGION}" --query Account --output text)"
+[[ "${ACCOUNT_ID}" == "${ECS_REFERENCE_ACCOUNT}" && "${ACCOUNT_ID}" == "${EXPECTED_ACCOUNT}" ]] || {
+  echo "La cuenta del bastion no coincide con las referencias ECS." >&2
+  exit 1
+}
+
+step "Desplegando infraestructura vectorial - README paso 1 (ChromaDB + Ollama)"
+ATLAS_FULL_DEPLOY=1 ./vector-infraestructura/scripts/deploy.sh --auto-approve
 
 step "Desplegando aplicación RAG en ECS Fargate - README paso 2"
 cd ~/playas
@@ -310,8 +396,10 @@ if [[ "${ready}" != "1" ]]; then
 fi
 ok "URL de la aplicación: ${ALB_URL}"
 REMOTE_SCRIPT
+} | ssh "${SSH_OPTS[@]}" "${SSH_USER}@${INSTANCE_ID}" "REPO_URL='${REPO_URL}' DEPLOY_BRANCH=${DEPLOY_BRANCH_SSH} DEPLOY_COMMIT='${DEPLOY_COMMIT}' BOOTSTRAP_ONLY='${BOOTSTRAP_ONLY}' ACADEMY_AUTO='${ACADEMY_AUTO}' EXPECTED_ACCOUNT='${ECS_REFERENCE_ACCOUNT}' EXPECTED_INSTANCE='${INSTANCE_ID}' ECS_REFERENCES_B64='${ECS_REFERENCES_B64}' TF_VAR_bastion_security_group_id='${SG_ID}' AWS_REGION='${REGION}' bash -s"
+unset DEPLOY_OPENAI_KEY
 
 echo ""
 step "Resumen"
-ok "Bastion EC2: ${INSTANCE_ID} (${PUBLIC_IP})"
-ok "Conéctate con: ssh -i ${KEY_FILE} ${SSH_USER}@${PUBLIC_IP}"
+ok "Bastion EC2 por Session Manager: ${INSTANCE_ID}"
+ok "Para administrar el bastion, usa Session Manager desde la consola de Academy."

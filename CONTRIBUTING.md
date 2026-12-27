@@ -2,17 +2,17 @@
 
 ## Ramas y responsabilidades
 
-Esta entrega se prepara en `corpus`; `main` conserva la versión de producción.
-
-Para cada tarea, acordar el commit base de `corpus` actualizada y crear una rama
-temporal; por ejemplo, `backend/validacion`, `frontend/busqueda` o
-`infrastructure/arranque`. Cada rama contiene el repositorio completo: el prefijo
-describe el trabajo, no restringe los archivos modificables.
-
-Publicar los cambios en esa rama y abrir un pull request (PR) con `corpus` como
-rama de destino. Antes de integrar, comprobar que los cinco trabajos de CI
-finalicen correctamente y revisar el diff. La integración de `corpus` en `main`
-requiere revisión y autorización separadas.
+- `main` es la rama estable. Usa su versión publicada para desplegar el sistema.
+- `corpus` es nuestra rama de desarrollo e integración. El trabajo coordinado
+  puede hacerse directamente en `corpus`; cada integrante también puede usar
+  una rama de trabajo propia.
+- Si el trabajo se prepara en otra rama, revisa su diff contra la rama en la
+  que se va a integrar. Para llevarlo a `corpus`, se puede agrupar el trabajo
+  relacionado en un pull request (PR).
+- La promoción a `main` se revisa y autoriza por lotes. Antes de integrar,
+  revisa el diff y comprueba que pasen los trabajos de CI aplicables al cambio
+  y a la rama de destino. La [definición de CI](.github/workflows/ci.yml) de
+  cada rama indica los controles vigentes.
 
 Retirar la rama de trabajo al completar la integración y confirmar que nadie la
 sigue utilizando.

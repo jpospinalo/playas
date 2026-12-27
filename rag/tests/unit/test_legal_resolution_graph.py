@@ -92,7 +92,9 @@ def _configured(monkeypatch, tmp_path: Path, snapshot: list[Document]) -> Path:
 
 
 def _enrichment(monkeypatch, route: QueryRoute) -> None:
-    async def analyze(question: str, history: str) -> EnrichedQuery:
+    async def analyze(
+        question: str, history: str, *, accepted_search: str | None = None
+    ) -> EnrichedQuery:
         return EnrichedQuery(
             route=route,
             standalone_question=question,

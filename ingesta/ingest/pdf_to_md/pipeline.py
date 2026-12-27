@@ -55,6 +55,17 @@ def _build_converter() -> DocumentConverter:
     )
 
 
+def artifact_dir_name(doc_stem: str) -> str:
+    """Nombre de la carpeta de artefactos (assets, sidecars) de un documento.
+
+    Windows no admite nombres de carpeta terminados en punto o espacio, y Git
+    en Windows (core.protectNTFS) aborta el checkout del repo si existe uno.
+    Se eliminan esos caracteres finales; el .md y los sidecars conservan el
+    stem original, que sí es válido como prefijo de un nombre con extensión.
+    """
+    return doc_stem.rstrip(". ") or doc_stem
+
+
 def _run_pipeline(
     pdf_path: Path,
     output_dir: Path,
@@ -69,7 +80,7 @@ def _run_pipeline(
     conv_result = converter.convert(pdf_path)
 
     doc_stem = pdf_path.stem
-    doc_dir = output_dir / doc_stem
+    doc_dir = output_dir / artifact_dir_name(doc_stem)
     assets_dir = doc_dir / "assets"
     doc_dir.mkdir(parents=True, exist_ok=True)
     md_path = (output_dir / f"{doc_stem}.md").resolve()
@@ -146,7 +157,10 @@ def convert_pdfs_to_markdown() -> list[str]:
         output_prefix = _bronze_output_prefix(pdf_key)
         output_prefixes[pdf_key] = output_prefix
         stem = Path(pdf_key.split("/")[-1]).stem
-        for destination in (f"{output_prefix}{stem}.md", f"{output_prefix}{stem}/"):
+        for destination in (
+            f"{output_prefix}{stem}.md",
+            f"{output_prefix}{artifact_dir_name(stem)}/",
+        ):
             previous = destinations.get(destination)
             if previous is not None and previous != pdf_key:
                 raise ValueError(
@@ -182,9 +196,10 @@ def convert_pdfs_to_markdown() -> list[str]:
                 md_s3_key = f"{output_prefix}{md_path.name}"
                 upload_file(str(md_path), md_s3_key)
 
-                doc_dir = bronze_tmp_path / local_pdf.stem
+                dir_name = artifact_dir_name(local_pdf.stem)
+                doc_dir = bronze_tmp_path / dir_name
                 if doc_dir.exists():
-                    upload_directory(str(doc_dir), f"{output_prefix}{local_pdf.stem}/")
+                    upload_directory(str(doc_dir), f"{output_prefix}{dir_name}/")
 
                 print(f"   Uploaded: {md_s3_key}")
                 generated.append(md_s3_key)
@@ -229,9 +244,10 @@ def process_single_pdf(
             md_s3_key = f"{output_prefix}{md_path.name}"
             upload_file(str(md_path), md_s3_key)
 
-            doc_dir = bronze_tmp_path / local_pdf.stem
+            dir_name = artifact_dir_name(local_pdf.stem)
+            doc_dir = bronze_tmp_path / dir_name
             if doc_dir.exists():
-                upload_directory(str(doc_dir), f"{output_prefix}{local_pdf.stem}/")
+                upload_directory(str(doc_dir), f"{output_prefix}{dir_name}/")
 
             return md_s3_key, quality
 

@@ -12,8 +12,8 @@ vi.mock("@/lib/api", async (importOriginal) => ({
 	queryRagStream: vi.fn(),
 }));
 
-const A: AuthUser = { user_id: "A", email: "a@example.test", display_name: "A", user_type: null, role: "user" };
-const B: AuthUser = { user_id: "B", email: "b@example.test", display_name: "B", user_type: null, role: "user" };
+const A: AuthUser = { user_id: "A", email: "a@example.test", display_name: "A", role: "user" };
+const B: AuthUser = { user_id: "B", email: "b@example.test", display_name: "B", role: "user" };
 const conversation: Conversation = { id: "conv-A", title: "A", threadId: "thread-A", createdAt: new Date(), updatedAt: new Date(), messageCount: 0 };
 const fetchMock = vi.fn<typeof fetch>();
 function json(body: unknown): Response { return { ok: true, status: 200, json: async () => body } as Response; }
@@ -34,6 +34,7 @@ beforeEach(() => {
 	vi.stubGlobal("fetch", fetchMock);
 	vi.mocked(queryRagStream).mockReset().mockImplementation(async function* () {
 		yield { type: "token", content: "Respuesta A" };
+		yield { type: "sources", sources: [], assistant_message_id: "assistant-A" };
 	});
 });
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); localStorage.clear(); });
@@ -87,29 +88,10 @@ describe("frontera de sesión antes de recibir storage", () => {
 		setAuth("token-B", B);
 		await act(async () => { finishCreate(json({ id: "conv-A" })); await submission; });
 		const writes = fetchMock.mock.calls.filter(([, init]) => init?.method === "POST");
-		expect(writes.length).toBeGreaterThan(1);
+		expect(writes).toHaveLength(2);
+		expect(JSON.parse(String(writes[1][1]?.body)).role).toBe("user");
 		for (const [, init] of writes) expect(new Headers(init?.headers).get("Authorization")).toBe("Bearer token-A");
 		expect(queryRagStream).toHaveBeenCalledWith(expect.anything(), expect.anything(), "token-A");
-	});
-
-	it("un reintento de guardar una respuesta A no escribe bajo B antes de storage", async () => {
-		fetchMock.mockImplementation(async (url, init) => {
-			if (String(url).endsWith("/api/auth/me")) return json(A);
-			if (String(url).endsWith("/messages")) {
-				const body = JSON.parse(String(init?.body)) as { role: string };
-				return body.role === "assistant" ? new Response("", { status: 500 }) : json({ id: "user-A" });
-			}
-			return json({ id: "conv-A" });
-		});
-		const { result } = mountChat();
-		await waitFor(() => expect(result.current.auth.user?.user_id).toBe("A"));
-		await act(async () => { await result.current.chat.submit("Pregunta de A"); });
-		const failed = result.current.chat.messages.find((message) => message.persistenceStatus === "failed");
-		expect(failed).toBeDefined();
-		fetchMock.mockClear();
-		setAuth("token-B", B);
-		await act(async () => { await result.current.chat.retryPersistMessage(failed!.id); });
-		expect(fetchMock).not.toHaveBeenCalled();
 	});
 
 	it("el feedback de un mensaje A no se envía bajo B antes de storage", async () => {

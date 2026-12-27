@@ -7,10 +7,8 @@ from __future__ import annotations
 
 import re
 from collections import Counter
-from collections.abc import Callable
 
 from .config import (
-    FOOTNOTE_LEGAL_CONTEXT,
     MD_STRUCTURE_RE,
     MIN_BLOCK_REPEATS,
     NOISE_CHAR_RATIO,
@@ -198,131 +196,32 @@ def remove_figure_legend_clusters(text: str) -> str:
 
 
 def remove_footnote_numbers(text: str) -> str:
-    """Remove footnote markers from the text.
+    """Strip explicit numeric superscripts attached as callouts to prose.
 
-    Handles:
-    1. Glued markers: ``jurisdicción14`` → ``jurisdicción``
-    2. Spaced markers: ``contestó 6`` → ``contestó``
-    3. Closing-paren/quote + marker: ``INVEMAR) 13`` → ``INVEMAR)``
-    4. Year + trailing digit: ``20228`` → ``2022``
-    5. Year + spaced marker: ``2021 32 ,`` → ``2021,``
-    6. Hyphenated code + marker: ``CPT-CAM-012-21 34`` → ``CPT-CAM-012-21``
-
-    Legal context (ley, artículo, etc.) prevents stripping. Inline image tokens
-    are preserved verbatim. Matches crossing a token boundary are kept whole.
+    Plain numbers survive OCR ambiguity. Page-specific repairs need a witness.
+    Inline images are kept as complete tokens.
     """
-    image_token = re.compile(r"!\[[^\]\r\n]*\]\((?:<[^<>\r\n]+>|[^()<>\r\n]+)\)")
-
-    def _sub_protecting_images(
-        pattern: re.Pattern[str],
-        replacement: str | Callable[[re.Match[str]], str],
-    ) -> str:
-        spans = [match.span() for match in image_token.finditer(text)]
-        if not spans:
-            return pattern.sub(replacement, text)
-        cursor = 0
-
-        def _replace(match: re.Match[str]) -> str:
-            nonlocal cursor
-            while cursor < len(spans) and spans[cursor][1] <= match.start():
-                cursor += 1
-            if cursor < len(spans) and spans[cursor][0] < match.end():
-                return match.group(0)
-            return replacement(match) if callable(replacement) else match.expand(replacement)
-
-        return pattern.sub(_replace, text)
-
-    _CITATION_WORD = re.compile(
-        r"(?i)^(ley|artículo|articulo|decreto|numeral|inciso|parágrafo"
-        r"|paragrafo|literal|ordinal|resolución|resolucion)$"
+    pattern = re.compile(
+        r"!\[[^\]\r\n]*\]\((?:<[^<>\r\n]+>|[^()<>\r\n]+)\)"
+        r"|(?<=[^\W\d_])<sup>[0-9]{1,2}</sup>",
+        re.IGNORECASE,
     )
-
-    # Pass 1: glued
-    word_digit_glued = re.compile(
-        r"([A-Za-záéíóúüñÁÉÍÓÚÜÑ]{2,})(\d{1,2})\b(?!\d)",
-        re.UNICODE,
-    )
-
-    def _replace_glued(m: re.Match[str]) -> str:
-        word_part = m.group(1)
-        preceding = text[max(0, m.start() - 40) : m.start()]
-        if FOOTNOTE_LEGAL_CONTEXT.search(preceding) or _CITATION_WORD.match(word_part):
-            return m.group(0)
-        return word_part
-
-    text = _sub_protecting_images(word_digit_glued, _replace_glued)
-
-    # Pass 2: spaced
-    word_space_digit = re.compile(
-        r"([A-Za-záéíóúüñÁÉÍÓÚÜÑ]{2,})"
-        r"(\s+)"
-        r"(\d{1,2})"
-        r"(?=\s|[.,;:!?\)\]\"\']|$)"
-    )
-
-    def _replace_spaced(m: re.Match[str]) -> str:
-        word_part = m.group(1)
-        digit = m.group(3)
-        preceding = text[max(0, m.start() - 40) : m.start()]
-        if FOOTNOTE_LEGAL_CONTEXT.search(preceding) or _CITATION_WORD.match(word_part):
-            return m.group(0)
-        if int(digit) > 55:
-            return m.group(0)
-        return word_part
-
-    text = _sub_protecting_images(word_space_digit, _replace_spaced)
-
-    # Pass 3: closing-paren/quote + spaced footnote
-    paren_space_fn = re.compile(
-        r"([)\]\u2019\u201D'\"])"
-        r"(\s+)"
-        r"(\d{1,2})"
-        r"(?=\s|[.,;:!?\)\]]|$)"
-    )
-    text = _sub_protecting_images(paren_space_fn, r"\1")
-
-    # Pass 4: year + trailing digit
-    year_digit = re.compile(r"\b((?:1[89]\d\d|20\d\d))(\d)\b(?!\d)")
-    text = _sub_protecting_images(year_digit, r"\1")
-
-    # Pass 5: year + spaced footnote
-    year_space_fn = re.compile(
-        r"(\b(?:1[89]\d\d|20\d\d))"
-        r"(\s+)"
-        r"(\d{1,2})"
-        r"(?=\s*[.,;:!?\)\]]|\s+[a-záéíóúüñ]|\s*$)"
-    )
-    text = _sub_protecting_images(year_space_fn, r"\1")
-
-    # Pass 6: hyphenated code + spaced footnote
-    code_space_fn = re.compile(
-        r"(\b[A-Z][\w-]*-\d{2,4})"
-        r"(\s+)"
-        r"(\d{1,2})"
-        r"(?=\s|[.,;:!?\)\]]|$)"
-    )
-    text = _sub_protecting_images(code_space_fn, r"\1")
-
-    return text
+    return pattern.sub(lambda match: match[0] if match[0].startswith("![") else "", text)
 
 
-# ---------------------------------------------------------------------------
-# Repeated block deduplication
-# ---------------------------------------------------------------------------
+_PAGE_MARKER = re.compile(r"p[áa]gina[ \t]+[0-9]+(?:[ \t]+de[ \t]+[0-9]+)?", re.I)
 
 
 def remove_repeated_blocks(text: str, min_occurrences: int = MIN_BLOCK_REPEATS) -> str:
-    """Detect and remove repeated text blocks (headers/footers)."""
+    """Remove recurring standalone page labels and preserve repeated prose."""
     paragraphs = text.split("\n\n")
-
-    def _normalize(block: str) -> str:
-        s = re.sub(r"!\[[^\]]*\]\([^)]+\)", "", block)
-        return s.strip()
-
-    counts: Counter[str] = Counter(_normalize(p) for p in paragraphs if _normalize(p))
-    repeated = {norm for norm, count in counts.items() if count >= min_occurrences}
-
-    return "\n\n".join(p for p in paragraphs if _normalize(p) not in repeated)
+    labels = [paragraph.strip().casefold() for paragraph in paragraphs]
+    counts = Counter(label for label in labels if _PAGE_MARKER.fullmatch(label))
+    return "\n\n".join(
+        paragraph
+        for paragraph, label in zip(paragraphs, labels, strict=True)
+        if counts[label] < min_occurrences or label not in counts
+    )
 
 
 # ---------------------------------------------------------------------------

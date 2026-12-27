@@ -32,7 +32,6 @@ def test_uses_the_exact_same_citation_pattern_as_the_online_gate() -> None:
     """No es una reimplementación paralela: usa el mismo objeto regex que
     ``core/agent.py::_validate_citations`` importa internamente."""
     from evaluation import citation_coverage
-
     from rag.core.agent import _CITATION_RE
     from rag.core.tools import CITATION_RE
 
@@ -141,7 +140,6 @@ def test_analyze_dataset_is_deterministic_across_runs() -> None:
 def test_citation_pattern_grammar_is_preserved() -> None:
     """La utilidad conserva la gramática y los flags del gate existente."""
     from evaluation import citation_coverage
-
     from rag.core.agent import _CITATION_RE
     from rag.core.tools import CITATION_RE
 

@@ -21,7 +21,7 @@ const operations: Array<[string, (token: string | null) => Promise<unknown>]> = 
 ];
 beforeEach(() => {
 	localStorage.clear();
-	setAuth("token-B", { user_id: "B", email: "b@example.test", display_name: null, user_type: null, role: "user" });
+	setAuth("token-B", { user_id: "B", email: "b@example.test", display_name: null, role: "user" });
 	fetchMock.mockReset();
 	vi.stubGlobal("fetch", fetchMock);
 });

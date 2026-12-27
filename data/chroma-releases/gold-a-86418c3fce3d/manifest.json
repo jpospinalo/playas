@@ -1,0 +1,123 @@
+{
+  "collection": "rag_playas_gold_a_86418c3fce3d",
+  "content": {
+    "dimension": 768,
+    "doc_types": {
+      "jurisprudencia": 4404,
+      "normativa": 1474
+    },
+    "origenes_vector": {
+      "new_P2": 10,
+      "new_remac5_version": 16,
+      "reembedded_for_dl2324_ocr": 183,
+      "reembedded_for_text_quality": 460,
+      "reused_parent": 5209
+    },
+    "payload_manifest": {
+      "Chroma_operations": false,
+      "HEAD": "323fda951c74099fa92602b7ada634542b967ee3",
+      "candidate_version": "lote_a_gold_combinado_vigencia_remac5_v02_r2_aislada",
+      "context_tokens": 2048,
+      "delta_sha256": "63faad05c69eba42513eb1398aba195fed00972ffdc7094dcf1e78b45b88efb1",
+      "dimension": 768,
+      "distance_for_new_collection": "cosine",
+      "kind": "remac5_vigencia_isolated_trial",
+      "main": "23c6c5bab2e4b47dbda77f3d197ce46dab2af57a",
+      "manifest_sha256": "cd634b2acde6606d07fa5840622cbf61479c7cd33a6b7227a28dfce3b4d4579d",
+      "model": "embeddinggemma:latest",
+      "model_blob_sha256": "0800cbac9c2064dde519420e75e512a83cb360de3ad5df176185dc69652fc515",
+      "model_digest": "85462619ee721b466c5927d109d4cb765861907d5417b9109caebc4e614679f1",
+      "name": "documentary_A",
+      "new_A": 16,
+      "ollama_version": "0.40.13",
+      "parent": {
+        "payload_sha256": "83c31220a8fca2d9126a47424aebb2db07317baf3ffb5515a5e437b65af5aff7",
+        "procedencia_sha256": "e1db527d0ef5409aa7c891faf700b18492a68a422be12ed809fc5d56cc46a2f3",
+        "version": "lote_a_49_57_calidad_remac_dl2324_v1_aislada"
+      },
+      "profile_sha256": "f855fcd94537c658242b40a21a89eb1d02479a7c199748287d363e023eb2c1e3",
+      "recipe_source_sha256": "ce71bedba019d7cd54952a22fb2973fc462924f6549baec808c6f059ea531739",
+      "records": 5878,
+      "request_keys": [
+        "model",
+        "prompt"
+      ],
+      "request_path": "/api/embeddings",
+      "reused_A": 5862,
+      "runtime_arguments": {
+        "batch": 2048,
+        "ctx_total": 2048,
+        "microbatch": 2048,
+        "parallel": 1
+      },
+      "schema_version": 1,
+      "source_commit": "323fda951c74099fa92602b7ada634542b967ee3"
+    },
+    "records": 5878,
+    "referencias_a_vectores_historicos": 49,
+    "vigencia_estados": {
+      "derogado": 38,
+      "sustituido": 10,
+      "version_incorporada": 17
+    }
+  },
+  "embedding": {
+    "context_tokens": 2048,
+    "dimension": 768,
+    "model": "embeddinggemma:latest",
+    "model_blob_sha256": "0800cbac9c2064dde519420e75e512a83cb360de3ad5df176185dc69652fc515",
+    "model_digest": "85462619ee721b466c5927d109d4cb765861907d5417b9109caebc4e614679f1",
+    "name": "documentary_A",
+    "ollama_version": "0.40.13",
+    "recipe_source_sha256": "ce71bedba019d7cd54952a22fb2973fc462924f6549baec808c6f059ea531739",
+    "request_keys": [
+      "model",
+      "prompt"
+    ],
+    "request_path": "/api/embeddings",
+    "runtime_arguments": {
+      "batch": 2048,
+      "ctx_total": 2048,
+      "microbatch": 2048,
+      "parallel": 1
+    }
+  },
+  "files": {
+    "GOLD_A.jsonl.gz": {
+      "bytes": 45804281,
+      "preparation_mode": 384,
+      "sha256": "86418c3fce3dd1abae1a687176562ebf0e831c2f914d5693ecf1f37af1873895"
+    },
+    "PROCEDENCIA_GOLD_A.json": {
+      "bytes": 7571478,
+      "preparation_mode": 384,
+      "sha256": "e6e98bfb02455dc7c6ea4549febaeea52f7d2d8d340a4862768fb48e1b8d56ad"
+    },
+    "README.md": {
+      "bytes": 1342,
+      "preparation_mode": 384,
+      "sha256": "2b6d39a88e775dd55acbe03d31c8996ea247fff8404372fcf25c9c819aea0426"
+    },
+    "verificar_paquete.py": {
+      "bytes": 9726,
+      "preparation_mode": 384,
+      "sha256": "48377fcce4e54846d806709e6b6e44b764d9e6a577898bf9e2e74721869ff811"
+    }
+  },
+  "index": {
+    "recommended_space": "cosine"
+  },
+  "kind": "gold_logical_input_backup",
+  "schema_version": 1,
+  "source": {
+    "commit_backend": "d0b08a827f71153f4a755f6aaca84e229a3a87df",
+    "parent": {
+      "payload_sha256": "83c31220a8fca2d9126a47424aebb2db07317baf3ffb5515a5e437b65af5aff7",
+      "procedencia_sha256": "e1db527d0ef5409aa7c891faf700b18492a68a422be12ed809fc5d56cc46a2f3",
+      "version": "lote_a_49_57_calidad_remac_dl2324_v1_aislada"
+    },
+    "recibo_reactivacion_sha256": "7e930af93602df2dd090780dc3a3fb4b069c6dcf803a4c3e2cd901bdfdb9e619"
+  },
+  "version": "gold-a-86418c3fce3d",
+  "vigencia_fecha_corte": "2026-12-21"
+}

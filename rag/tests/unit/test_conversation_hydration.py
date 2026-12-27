@@ -80,6 +80,7 @@ async def test_hydration_checks_owner_and_excludes_current_message(
                     conversation_id="conv-1",
                     role="assistant",
                     text="Respuesta anterior [doc1]",
+                    reply_to_message_id="previous-user",
                     created_at=now - timedelta(seconds=1),
                 ),
                 Message(
@@ -152,11 +153,11 @@ async def test_cold_hydration_without_current_message_orders_ties_by_id(
     session_factory = async_sessionmaker(engine, expire_on_commit=False)
     now = datetime(2026, 1, 1, tzinfo=UTC)
     rows = [
-        ("a-late", "assistant", "Respuesta posterior", now + timedelta(seconds=1)),
-        ("z-tie", "assistant", "Respuesta Z", now),
-        ("z-early", "user", "Pregunta anterior", now - timedelta(seconds=1)),
-        ("m-tie", "assistant", "Respuesta M", now),
-        ("a-tie", "user", "Pregunta A", now),
+        ("old-assistant", "assistant", "Respuesta histórica", now + timedelta(seconds=2), None),
+        ("reply-a", "assistant", "Respuesta A", now + timedelta(seconds=1), "a-tie"),
+        ("z-early", "user", "Pregunta anterior", now - timedelta(seconds=1), None),
+        ("z-tie", "user", "Pregunta Z", now, None),
+        ("a-tie", "user", "Pregunta A", now, None),
     ]
     question = "Nueva pregunta"
     try:
@@ -174,8 +175,9 @@ async def test_cold_hydration_without_current_message_orders_ties_by_id(
                             role=role,
                             text=text,
                             created_at=created_at,
+                            reply_to_message_id=reply_to,
                         )
-                        for ident, role, text, created_at in rows
+                        for ident, role, text, created_at, reply_to in rows
                     ],
                 ]
             )
@@ -193,9 +195,8 @@ async def test_cold_hydration_without_current_message_orders_ties_by_id(
         assert [(type(message), message.content) for message in messages] == [
             (HumanMessage, "Pregunta anterior"),
             (HumanMessage, "Pregunta A"),
-            (AIMessage, "Respuesta M"),
-            (AIMessage, "Respuesta Z"),
-            (AIMessage, "Respuesta posterior"),
+            (AIMessage, "Respuesta A"),
+            (HumanMessage, "Pregunta Z"),
             (HumanMessage, question),
         ]
     finally:
@@ -313,8 +314,6 @@ async def test_two_tabs_and_restart_use_the_expected_history(
         async with session_factory() as session:
             session.add_all(
                 [
-                    message("reply-a", answer_a, 2, "assistant"),
-                    message("reply-b", answer_b, 3, "assistant"),
                     message("C", "Pregunta C", 4),
                     message("D", "Pregunta D", 5),
                 ]
@@ -324,7 +323,7 @@ async def test_two_tabs_and_restart_use_the_expected_history(
         monkeypatch.setattr(main_module, "_graph", agent_module.build_graph())
         await query("C", "tab-a")
         assert histories["Pregunta C"] == (
-            f"Usuario: Pregunta A\nUsuario: Pregunta B\nAsistente: {answer_a}\nAsistente: {answer_b}"
+            f"Usuario: Pregunta A\nAsistente: {answer_a}\nUsuario: Pregunta B\nAsistente: {answer_b}"
         )
     finally:
         await engine.dispose()

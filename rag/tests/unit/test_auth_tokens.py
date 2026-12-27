@@ -22,10 +22,12 @@ from __future__ import annotations
 
 import asyncio
 from collections.abc import Iterator
+from pathlib import Path
 
 import pytest
 from fastapi import Depends, FastAPI, HTTPException
 from fastapi.testclient import TestClient
+from sqlalchemy import text
 from sqlalchemy.ext.asyncio import (
     AsyncEngine,
     AsyncSession,
@@ -33,6 +35,7 @@ from sqlalchemy.ext.asyncio import (
     create_async_engine,
 )
 
+import rag.api.database as database_module
 from rag.api.auth import (
     _decode,
     create_access_token,
@@ -41,7 +44,7 @@ from rag.api.auth import (
     require_admin,
 )
 from rag.api.database import get_session
-from rag.api.models import Base, User
+from rag.api.models import Base, Message, User
 
 # Engines creados por _fresh_session_factory() en esta ejecución de pytest,
 # pendientes de dispose() — mismo patrón que test_ephemeral_checkpoint_
@@ -96,6 +99,58 @@ async def _fresh_session_factory() -> async_sessionmaker:
     return session_factory
 
 
+@pytest.mark.anyio
+async def test_init_db_upgrades_existing_users_without_invalidating_their_sessions(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    engine = create_async_engine(f"sqlite+aiosqlite:///{tmp_path / 'existing.sqlite'}")
+    _pending_engines.append(engine)
+    monkeypatch.setattr(database_module, "engine", engine)
+    async with engine.begin() as connection:
+        await connection.execute(
+            text(
+                "CREATE TABLE users (id VARCHAR PRIMARY KEY, email VARCHAR UNIQUE NOT NULL, "
+                "password_hash VARCHAR NOT NULL, display_name VARCHAR, role VARCHAR NOT NULL, "
+                "created_at DATETIME)"
+            )
+        )
+        await connection.execute(
+            text(
+                "INSERT INTO users (id, email, password_hash, role) VALUES ('u1', :email, :h, 'user')"
+            ),
+            {"email": "existing@example.test", "h": "synthetic-hash"},
+        )
+
+        await connection.execute(
+            text(
+                "CREATE TABLE messages (id VARCHAR PRIMARY KEY, conversation_id VARCHAR NOT NULL, "
+                "role VARCHAR NOT NULL, text TEXT NOT NULL, sources JSON, created_at DATETIME)"
+            )
+        )
+        await connection.execute(
+            text(
+                "INSERT INTO messages (id, conversation_id, role, text) "
+                "VALUES ('old-reply', 'legacy', 'assistant', 'Respuesta histórica')"
+            )
+        )
+
+    await asyncio.gather(database_module.init_db(), database_module.init_db())
+
+    sessions = async_sessionmaker(engine, expire_on_commit=False)
+    async with sessions() as session:
+        user = await session.get(User, "u1")
+        assert user is not None
+        assert user.password_hash == "synthetic-hash"
+        assert user.session_version is None
+        assert user.user_type is None
+        old_reply = await session.get(Message, "old-reply")
+        assert old_reply is not None
+        assert old_reply.text == "Respuesta histórica"
+        assert old_reply.reply_to_message_id is None
+        identity = await get_current_user({"sub": "u1"}, session)
+        assert identity["email"] == "existing@example.test"
+
+
 # ---------------------------------------------------------------------------
 # get_current_user — identidad/rol vigentes, usuario eliminado.
 # ---------------------------------------------------------------------------
@@ -110,6 +165,7 @@ async def test_current_user_refreshes_profile_from_database() -> None:
                 id="user-1",
                 email="actual@example.com",
                 display_name="Usuario actual",
+                user_type="researcher",
                 password_hash="hash",
                 role="admin",
             )
@@ -118,11 +174,13 @@ async def test_current_user_refreshes_profile_from_database() -> None:
 
     async with session_factory() as session:
         result = await get_current_user(
-            {"sub": "user-1", "email": "old@example.com", "role": "user"}, session
+            {"sub": "user-1", "email": "old@example.com", "role": "user", "user_type": "old"},
+            session,
         )
 
     assert result["email"] == "actual@example.com"
     assert result["display_name"] == "Usuario actual"
+    assert result["user_type"] == "researcher"
     assert result["role"] == "admin"
 
 
@@ -253,12 +311,8 @@ def test_endpoint_with_its_own_session_dependency_reuses_get_current_users_sessi
         user: dict = Depends(get_current_user),
         session: AsyncSession = Depends(get_session),
     ) -> dict:
-        # La sesión que el endpoint recibe debe ser la misma que
-        # get_current_user ya usó — lo confirma indirectamente el contador
-        # de aperturas de abajo, pero también se verifica aquí que sigue
-        # siendo una AsyncSession utilizable (no fue cerrada prematuramente
-        # por compartirse).
-        assert isinstance(session, AsyncSession)
+        assert session.in_transaction()
+        assert (await session.execute(text("SELECT 1"))).scalar_one() == 1
         return {"user_id": user["sub"], "role": user["role"]}
 
     app.dependency_overrides[get_optional_user] = lambda: {

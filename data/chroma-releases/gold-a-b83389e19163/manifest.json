@@ -1,0 +1,132 @@
+{
+  "collection": "rag_playas_gold_a_b83389e19163",
+  "content": {
+    "dimension": 768,
+    "doc_types": {
+      "jurisprudencia": 4404,
+      "normativa": 1486
+    },
+    "origenes_vector": {
+      "new_P2": 10,
+      "new_lote_cierre": 12,
+      "new_remac5_version": 16,
+      "reembedded_for_dl2324_ocr": 182,
+      "reembedded_for_text_quality": 460,
+      "reembedded_lote_cierre": 1,
+      "reused_parent": 5209
+    },
+    "payload_manifest": {
+      "Chroma_operations": false,
+      "HEAD": "323fda951c74099fa92602b7ada634542b967ee3",
+      "altas_sha256": "a80268d4d9d5ba7dd553fbf24ed8ca2e2be0601f5bf0bd9f68522f0eeaee87ed",
+      "candidate_version": "lote_cierre_gold_5890_r2_aislada",
+      "commit_backend": "9b3fcbf7cd873e5d1a58c49fd4925556462d5ee4",
+      "context_tokens": 2048,
+      "cutoff": "2026-12-21",
+      "delta_sha256": "ebb6b00b94b7294f7335f55183b9e72990361a0a72e4044042a95e60e66473a8",
+      "dimension": 768,
+      "distance_for_new_collection": "cosine",
+      "kind": "gold_closing_isolated_trial",
+      "main": "23c6c5bab2e4b47dbda77f3d197ce46dab2af57a",
+      "manifest_sha256": "cd634b2acde6606d07fa5840622cbf61479c7cd33a6b7227a28dfce3b4d4579d",
+      "model": "embeddinggemma:latest",
+      "model_blob_sha256": "0800cbac9c2064dde519420e75e512a83cb360de3ad5df176185dc69652fc515",
+      "model_digest": "85462619ee721b466c5927d109d4cb765861907d5417b9109caebc4e614679f1",
+      "name": "documentary_A",
+      "new_A": 13,
+      "ollama_version": "0.40.13",
+      "parent": {
+        "payload_sha256": "86418c3fce3dd1abae1a687176562ebf0e831c2f914d5693ecf1f37af1873895",
+        "procedencia_sha256": "e6e98bfb02455dc7c6ea4549febaeea52f7d2d8d340a4862768fb48e1b8d56ad",
+        "version": "lote_a_gold_combinado_vigencia_remac5_v02_r2_aislada"
+      },
+      "profile_sha256": "f855fcd94537c658242b40a21a89eb1d02479a7c199748287d363e023eb2c1e3",
+      "recipe_source_sha256": "ce71bedba019d7cd54952a22fb2973fc462924f6549baec808c6f059ea531739",
+      "records": 5890,
+      "request_keys": [
+        "model",
+        "prompt"
+      ],
+      "request_path": "/api/embeddings",
+      "reused_A": 5877,
+      "runtime_arguments": {
+        "batch": 2048,
+        "ctx_total": 2048,
+        "microbatch": 2048,
+        "parallel": 1
+      },
+      "schema_version": 1,
+      "source_commit": "323fda951c74099fa92602b7ada634542b967ee3"
+    },
+    "records": 5890,
+    "referencias_a_vectores_historicos": 49,
+    "vigencia_estados": {
+      "apartado": 27,
+      "compilado": 6,
+      "derogado": 68,
+      "sustituido": 25,
+      "version_incorporada": 29,
+      "vigencia_no_verificada": 58
+    }
+  },
+  "embedding": {
+    "context_tokens": 2048,
+    "dimension": 768,
+    "model": "embeddinggemma:latest",
+    "model_blob_sha256": "0800cbac9c2064dde519420e75e512a83cb360de3ad5df176185dc69652fc515",
+    "model_digest": "85462619ee721b466c5927d109d4cb765861907d5417b9109caebc4e614679f1",
+    "name": "documentary_A",
+    "ollama_version": "0.40.13",
+    "recipe_source_sha256": "ce71bedba019d7cd54952a22fb2973fc462924f6549baec808c6f059ea531739",
+    "request_keys": [
+      "model",
+      "prompt"
+    ],
+    "request_path": "/api/embeddings",
+    "runtime_arguments": {
+      "batch": 2048,
+      "ctx_total": 2048,
+      "microbatch": 2048,
+      "parallel": 1
+    }
+  },
+  "files": {
+    "GOLD_A.jsonl.gz": {
+      "bytes": 45906189,
+      "preparation_mode": 384,
+      "sha256": "b83389e191636e1adb5dbdd04b13768d059ab2668c317a22806c475ab76dd235"
+    },
+    "PROCEDENCIA_GOLD_A.json": {
+      "bytes": 7582258,
+      "preparation_mode": 384,
+      "sha256": "591649da404e7366dde0cd023041ad19b4ee58bd0dd1f63ef600900f2485e4a3"
+    },
+    "README.md": {
+      "bytes": 786,
+      "preparation_mode": 384,
+      "sha256": "10a5d79bea781466ab1b96f010d20914831d61705b170a64879db9a2ff70ac5c"
+    },
+    "verificar_paquete.py": {
+      "bytes": 9832,
+      "preparation_mode": 384,
+      "sha256": "53dc80c2abea99b3857faf2623fb6895d96a053baf0cc5eb1e316c8575e81599"
+    }
+  },
+  "index": {
+    "recommended_space": "cosine"
+  },
+  "kind": "gold_logical_input_backup",
+  "schema_version": 1,
+  "source": {
+    "commit_backend": "9b3fcbf7cd873e5d1a58c49fd4925556462d5ee4",
+    "parent": {
+      "payload_sha256": "86418c3fce3dd1abae1a687176562ebf0e831c2f914d5693ecf1f37af1873895",
+      "procedencia_sha256": "e6e98bfb02455dc7c6ea4549febaeea52f7d2d8d340a4862768fb48e1b8d56ad",
+      "version": "lote_a_gold_combinado_vigencia_remac5_v02_r2_aislada"
+    },
+    "recibo_activacion_sha256": "bca7283a996daae517a29cfea18ef329643b5fd391c161534a6027853938bee1",
+    "referencia_desarrollo_sha256": "b5a1b9a8b84d2c0366686992bfeb13630d6043de1609edfd3f2ad3da876a30b1"
+  },
+  "version": "gold-a-b83389e19163",
+  "vigencia_fecha_corte": "2026-12-21"
+}

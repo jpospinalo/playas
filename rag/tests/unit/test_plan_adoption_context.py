@@ -108,7 +108,7 @@ def setup_graph(monkeypatch, tmp_path, route):
     docs = documents()
     configure(monkeypatch, tmp_path, docs)
 
-    async def analyze(question, history):
+    async def analyze(question, history, *, accepted_search=None):
         return EnrichedQuery(
             route=route,
             standalone_question=question,

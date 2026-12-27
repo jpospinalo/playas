@@ -24,26 +24,28 @@ from datetime import UTC, datetime
 from pathlib import Path
 from urllib.parse import quote, urlsplit
 
-DEFAULT_PACKAGE = Path(__file__).resolve().parent / "chroma-releases/gold-a-cc7bf44b54a9"
+DEFAULT_PACKAGE = Path(__file__).resolve().parent / "chroma-releases/gold-a-f1f52a8d992d"
 REPO_ROOT = Path(__file__).resolve().parents[1]
-COLLECTION_NAME = "rag_playas_gold_a_cc7bf44b54a9"
+COLLECTION_NAME = "rag_playas_gold_a_f1f52a8d992d"
+RECORDS = 5449
 COLS = "/api/v2/tenants/default_tenant/databases/default_database/collections"
-MANIFEST_SHA256 = "6386e128c1bde3564215732a11b1521fbb9f0346a8569390ae8ebeac979a7f97"
-VERIFIER_SHA256 = "eedaf648011513aa6cca5c84042ceba53f0c0ed4bee986f4f0f5d2b48cbe234d"
-PAYLOAD_SHA256 = "cc7bf44b54a9309d67e52d77cf7e41fd5e4cd7063168dfc70ffd57785ba7657d"
+MANIFEST_SHA256 = "b2992f99d2d81b12b8ab5965e435c0c7a6418a97758201f17dfffa6741ca0384"
+VERIFIER_SHA256 = "a613b32dab15a5ebd3bf4efd78abdec875e515a0c00f58bffd8a159e6743f8bd"
+PAYLOAD_SHA256 = "f1f52a8d992dba8f764a939b59da61cfe53d7f6cbab90f60c5a2b6cefbb0f1d0"
 MODEL = "embeddinggemma:latest"
 DIGEST = "85462619ee721b466c5927d109d4cb765861907d5417b9109caebc4e614679f1"
 OLLAMA_VERSION = "0.40.13"
 HNSW = {
     "space": "cosine",
     "ef_construction": 100,
-    "ef_search": 100,
+    "ef_search": 800,
     "max_neighbors": 16,
     "resize_factor": 1.2,
     "sync_threshold": 1000,
 }
 INCLUDE = ["documents", "metadatas", "embeddings"]
-BATCH_SIZE = 25
+# Preserve the load grouping used in the accredited HNSW capture.
+BATCH_SIZE = 200
 
 
 class Stop(RuntimeError):
@@ -115,7 +117,7 @@ def load_package(root=DEFAULT_PACKAGE):
             header == {"__manifest__": manifest["content"]["payload_manifest"]}, "package_header"
         )
         records = [decode(line) for line in stream if line.strip()]
-    require(len(records) == 5862 and len({r["id"] for r in records}) == 5862, "package_records")
+    require(len(records) == RECORDS and len({r["id"] for r in records}) == RECORDS, "package_records")
     return manifest, records
 
 
@@ -409,12 +411,6 @@ def restore(client, records, journal, verify_only=False):
             "name": COLLECTION_NAME,
             "get_or_create": False,
             "configuration": {"hnsw": HNSW},
-            "metadata": {
-                "hnsw:space": "cosine",
-                "hnsw:M": 16,
-                "hnsw:construction_ef": 100,
-                "hnsw:search_ef": 100,
-            },
         }
         journal.note(
             "CREATE_INTENT", {"name": COLLECTION_NAME, "body_sha256": sha(canonical(body))}
@@ -557,7 +553,7 @@ def main(argv=None):
             {
                 "payload_sha256": PAYLOAD_SHA256,
                 "manifest_sha256": MANIFEST_SHA256,
-                "release": "gold-a-cc7bf44b54a9",
+                "release": DEFAULT_PACKAGE.name,
                 "at_utc": datetime.now(UTC).isoformat(),
                 "host": args.host,
                 "port": args.port,

@@ -11,7 +11,7 @@ import json
 import logging
 from collections.abc import AsyncIterator
 from types import SimpleNamespace
-from unittest.mock import AsyncMock
+from unittest.mock import AsyncMock, Mock
 
 import pytest
 from fastapi import HTTPException, Request
@@ -178,7 +178,11 @@ async def test_title_failure_keeps_generic_500_and_does_not_commit_private_detai
     conversation = SimpleNamespace(
         id="privacy-conv", user_id=_PRIVATE_USER, title="Título anterior"
     )
-    session = SimpleNamespace(get=AsyncMock(return_value=conversation), commit=AsyncMock())
+    session = SimpleNamespace(
+        get=AsyncMock(return_value=conversation), close=AsyncMock(), commit=AsyncMock()
+    )
+    write_session = Mock()
+    monkeypatch.setattr(conversations_module, "turn_session", write_session)
     llm = SimpleNamespace(ainvoke=AsyncMock(side_effect=failure))
     monkeypatch.setattr(
         conversations_module,
@@ -198,7 +202,9 @@ async def test_title_failure_keeps_generic_500_and_does_not_commit_private_detai
     assert caught.value.status_code == 500
     assert caught.value.detail == "No fue posible generar el título."
     assert conversation.title == "Título anterior"
+    session.close.assert_awaited_once()
     session.commit.assert_not_awaited()
+    write_session.assert_not_called()
     _assert_safe_record(
         caplog,
         conversations_module.__name__,

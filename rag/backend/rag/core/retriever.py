@@ -15,8 +15,6 @@ Componentes principales:
   - ``HybridEnsembleRetriever`` — retriever híbrido configurable (BM25 + vector).
   - ``_FilteredRetriever`` — wrapper que filtra por ``doc_type`` en memoria
     (usado para BM25, que no soporta filtros de metadata nativos).
-  - ``OllamaReranker`` — reranker opcional basado en LLM (no usado en el flujo
-    principal; disponible para experimentación).
 
 ``balance_by_doc_type()`` no forma parte de la API de este módulo. Su ausencia
 se protege mediante ``tests/unit/test_retriever_no_dead_code.py``.
@@ -26,7 +24,6 @@ from __future__ import annotations
 
 import asyncio
 import logging
-import re
 from collections.abc import AsyncIterator, Callable, Iterator
 from contextlib import asynccontextmanager, contextmanager
 from contextvars import ContextVar
@@ -39,7 +36,6 @@ from uuid import UUID
 import chromadb
 import httpx
 import numpy as np
-import requests
 from chromadb.api.base_http_client import BaseHTTPClient
 from chromadb.types import Where
 from langchain_chroma import Chroma
@@ -49,16 +45,16 @@ from langchain_core.retrievers import BaseRetriever
 from pydantic import ConfigDict, Field, model_validator
 
 from rag.config import CHROMA_COLLECTION as CHROMA_COLLECTION_NAME
-from rag.config import (
-    CHROMA_HOST,
-    CHROMA_PORT,
-    CHROMA_QUERY_TIMEOUT_SECONDS,
-    OLLAMA_RERANK_BASE_URL,
-    OLLAMA_RERANK_MODEL,
-)
+from rag.config import CHROMA_HOST, CHROMA_PORT, CHROMA_QUERY_TIMEOUT_SECONDS, VIGENCIA_FECHA_CORTE
 
 from .chroma_query import ChromaQuery
 from .embeddings import OllamaEmbeddings, QueryEmbedder
+from .vigencia import (
+    CONTROL,
+    TemporalScope,
+    parse_cutoff,
+    validate_temporal_metadata,
+)
 
 CandidateSelector = Callable[[list[Document], tuple[Document, ...]], list[Document]]
 
@@ -66,7 +62,7 @@ CandidateSelector = Callable[[list[Document], tuple[Document, ...]], list[Docume
 # Configuración
 # ---------------------------------------------------------------------
 #
-# CHROMA_HOST/CHROMA_PORT/CHROMA_COLLECTION_NAME/OLLAMA_RERANK_* vienen de
+# CHROMA_HOST/CHROMA_PORT/CHROMA_COLLECTION_NAME vienen de
 # rag.config (resolución centralizada de .env) en vez de leerse aquí con un
 # load_dotenv() + os.getenv() propios. Mismos nombres y misma precedencia
 # de alias — ver rag/config.py.
@@ -156,6 +152,7 @@ class BM25Retriever(BaseRetriever):
     vectorizer: Any | None
     docs: list[Document] = Field(repr=False)
     k: int = 4
+    vigencia: TemporalScope | None = None
 
     model_config = ConfigDict(arbitrary_types_allowed=True)
 
@@ -184,7 +181,10 @@ class BM25Retriever(BaseRetriever):
                 # Sin señal léxica real: no fabricar evidencia solo para
                 # completar el top-k solicitado.
                 continue
-            selected.append(self.docs[idx])
+            doc = self.docs[idx]
+            if self.vigencia is not None and not self.vigencia.permits(doc):
+                continue
+            selected.append(doc)
         return selected
 
 
@@ -253,6 +253,8 @@ def _get_bm25_base() -> BM25Retriever:
             return base
 
         docs = load_all_docs_from_chroma()
+        cutoff = parse_cutoff(VIGENCIA_FECHA_CORTE) if VIGENCIA_FECHA_CORTE else None
+        validate_temporal_metadata(docs, cutoff)
 
         if not docs:
             candidate = BM25Retriever(vectorizer=None, docs=[], k=50)
@@ -297,6 +299,15 @@ def bm25_index_is_empty() -> bool:
 def bm25_documents() -> list[Document]:
     """Read the current snapshot without initializing or querying Chroma."""
     return _bm25_base.docs if _bm25_base is not None else []
+
+
+def vigencia_scope() -> tuple[TemporalScope | None, tuple[Document, ...]]:
+    if VIGENCIA_FECHA_CORTE is None:
+        return None, ()
+    docs = tuple(doc for doc in bm25_documents() if doc.metadata.get(CONTROL) is True)
+    if not docs:
+        return None, ()
+    return TemporalScope(parse_cutoff(VIGENCIA_FECHA_CORTE)), docs
 
 
 def init_retrievers() -> None:
@@ -465,6 +476,7 @@ def get_vector_retriever(
     *,
     chroma_query: ChromaQuery | None = None,
     query_embedder: QueryEmbedder | None = None,
+    vigencia: TemporalScope | None = None,
 ) -> BaseRetriever:
     """
     Retriever semántico (denso) usando el vectorstore Chroma singleton.
@@ -478,6 +490,9 @@ def get_vector_retriever(
     conserva el embedding heredado; la invocación síncrona no lo utiliza.
     """
     where = _build_doc_type_filter(doc_types) if doc_types else None
+    if vigencia is not None:
+        temporal_where = vigencia.where()
+        where = {"$and": [where, temporal_where]} if where is not None else temporal_where
     search_kwargs: dict[str, Any] = {"k": k}
     if where is not None:
         search_kwargs["filter"] = where
@@ -556,6 +571,7 @@ class HybridEnsembleRetriever(BaseRetriever):
     c: int = 160  # constante RRF
     id_key: str | None = "chunk_id"
     max_results: int = 4
+    vigencia: TemporalScope | None = None
 
     @model_validator(mode="after")
     def _validate_retrievers_and_weights_match(self) -> HybridEnsembleRetriever:
@@ -596,6 +612,8 @@ class HybridEnsembleRetriever(BaseRetriever):
         doc_by_id: dict[str, Document] = {}
 
         for docs, w in zip(all_results, self.weights, strict=False):
+            if self.vigencia is not None:
+                docs = [doc for doc in docs if self.vigencia.permits(doc)]
             for rank, doc in enumerate(docs, start=1):
                 if self.id_key and self.id_key in (doc.metadata or {}):
                     doc_id = str(doc.metadata[self.id_key])
@@ -695,6 +713,7 @@ def get_ensemble_retriever(
     *,
     chroma_query: ChromaQuery | None = None,
     query_embedder: QueryEmbedder | None = None,
+    vigencia: TemporalScope | None = None,
 ) -> HybridEnsembleRetriever:
     """
     Construye el retriever híbrido BM25 + vectorial usando componentes cacheados.
@@ -709,108 +728,32 @@ def get_ensemble_retriever(
     """
     final_k = max(1, k)
     candidate_k = max(final_k, k_candidates or final_k)
+    # La vigencia repone solo los puestos que libera. El filtro por tipo
+    # sigue después del cupo léxico, con las mismas profundidades del Gold base.
+    lexical_k = min(candidate_k * 4, 50) if doc_types else candidate_k
+    bm25_inner = get_bm25_retriever(k=lexical_k)
+    if vigencia is None and any(doc.metadata.get(CONTROL) is True for doc in bm25_documents()):
+        raise ValueError(
+            "La colección tiene versiones controladas y requiere un ámbito de vigencia."
+        )
+    vector_options: dict[str, Any] = {}
     if chroma_query is not None:
-        vector_options: dict[str, Any] = {"chroma_query": chroma_query}
+        vector_options["chroma_query"] = chroma_query
         if query_embedder is not None:
             vector_options["query_embedder"] = query_embedder
-        vector_retriever = get_vector_retriever(
-            k=candidate_k, doc_types=doc_types, **vector_options
-        )
-    else:
-        vector_retriever = get_vector_retriever(k=candidate_k, doc_types=doc_types)
+    if vigencia is not None:
+        vector_options["vigencia"] = vigencia
+    vector_retriever = get_vector_retriever(k=candidate_k, doc_types=doc_types, **vector_options)
 
-    if doc_types:
-        # BM25 filtra por metadata después de recuperar. Se amplía su conjunto
-        # de candidatos para evitar quedarse corto tras descartar otros tipos.
-        bm25_inner = get_bm25_retriever(k=min(candidate_k * 4, 50))
-        bm25_retriever: BaseRetriever = _FilteredRetriever(inner=bm25_inner, doc_types=doc_types)
-    else:
-        bm25_retriever = get_bm25_retriever(k=candidate_k)
+    if vigencia is not None:
+        bm25_inner = bm25_inner.model_copy(update={"vigencia": vigencia})
+    bm25_retriever: BaseRetriever = (
+        _FilteredRetriever(inner=bm25_inner, doc_types=doc_types) if doc_types else bm25_inner
+    )
 
     return HybridEnsembleRetriever(
         retrievers=[bm25_retriever, vector_retriever],
         weights=[bm25_weight, vector_weight],
         max_results=final_k,
+        vigencia=vigencia,
     )
-
-
-# ---------------------------------------------------------------------
-# Reranker con modelo de Ollama (opcional, no usado en el flujo principal)
-# ---------------------------------------------------------------------
-
-
-class OllamaReranker:
-    """
-    Reranker basado en LLM de Ollama.
-    Para cada (query, doc) devuelve un score 0–10 y reordena.
-    """
-
-    def __init__(
-        self,
-        base_url: str | None = OLLAMA_RERANK_BASE_URL,
-        model: str | None = OLLAMA_RERANK_MODEL,
-        timeout: float = 60.0,
-    ) -> None:
-        if not base_url or not model:
-            raise ValueError("OLLAMA_RERANK_BASE_URL y OLLAMA_RERANK_MODEL son obligatorios")
-        self.base_url = base_url.rstrip("/")
-        self.model = model
-        self.timeout = timeout
-
-    def _score_one(self, query: str, doc: Document) -> float:
-        content = doc.page_content
-        if len(content) > 1500:
-            content = content[:1500]
-
-        prompt = f"""
-Eres un sistema que evalúa la relevancia de un fragmento de texto frente a una pregunta.
-
-Pregunta:
-{query}
-
-Fragmento:
-\"\"\"{content}\"\"\"
-
-Asigna un puntaje de relevancia entre 0 y 10, donde:
-- 0 = totalmente irrelevante
-- 10 = extremadamente relevante
-
-Responde SOLO con un número (puede tener decimales), sin texto adicional.
-"""
-
-        resp = requests.post(
-            f"{self.base_url}/api/generate",
-            json={
-                "model": self.model,
-                "prompt": prompt,
-                "stream": False,
-                "options": {
-                    "num_ctx": 1024,
-                    "num_predict": 16,
-                },
-            },
-            timeout=self.timeout,
-        )
-        resp.raise_for_status()
-        data = resp.json()
-        text = data.get("response", "").strip()
-
-        m = re.search(r"(\d+(\.\d+)?)", text)
-        if not m:
-            return 0.0
-
-        score = float(m.group(1))
-        if score < 0:
-            score = 0.0
-        if score > 10:
-            score = 10.0
-        return score
-
-    def rerank(self, query: str, docs: list[Document], top_k: int = 3) -> list[Document]:
-        scored: list[tuple[float, Document]] = []
-        for d in docs:
-            s = self._score_one(query, d)
-            scored.append((s, d))
-
-        scored.sort(key=lambda x: x[0], reverse=True)
-        return [d for s, d in scored[:top_k]]

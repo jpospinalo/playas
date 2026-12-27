@@ -8,12 +8,8 @@ una herramienta de línea de comandos mantenida — solo era alcanzable
 ejecutando `python retriever.py` directamente, algo que ningún flujo del
 repo hace. Se eliminó en T4.3 por ser código muerto demostrable.
 
-`OllamaReranker` se conserva deliberadamente (no se prueba aquí su
-ausencia): a diferencia de `demo()`, está documentado como reranker
-opcional en CLAUDE.md/docs/ARCHITECTURE.md (infraestructura Terraform que
-aprovisiona un modelo de Ollama para ese propósito) — su no-uso en el flujo
-principal es intencional, no un descuido, así que no se demuestra "código
-muerto" en el mismo sentido y queda fuera de esta limpieza.
+`OllamaReranker` se retiró tras comprobar los consumidores del repositorio.
+El retriever activo conserva la recuperación híbrida con fusión RRF.
 """
 
 from __future__ import annotations
@@ -25,10 +21,8 @@ def test_retriever_module_no_longer_exposes_a_demo_cli_helper() -> None:
     assert not hasattr(retriever_module, "demo")
 
 
-def test_ollama_reranker_is_deliberately_kept_as_optional_utility() -> None:
-    """No es una prueba de comportamiento — solo deja constancia de que la
-    clase sigue existiendo por decisión explícita, no por descuido."""
-    assert hasattr(retriever_module, "OllamaReranker")
+def test_retriever_module_no_longer_exposes_ollama_reranker() -> None:
+    assert not hasattr(retriever_module, "OllamaReranker")
 
 
 # ---------------------------------------------------------------------------

@@ -34,7 +34,9 @@ def _secret() -> str:
     return value
 
 
-def create_access_token(user_id: str, email: str, role: str) -> str:
+def create_access_token(
+    user_id: str, email: str, role: str, session_version: str | None = None
+) -> str:
     """Genera un JWT firmado con los datos del usuario."""
     payload = {
         "sub": user_id,
@@ -43,6 +45,8 @@ def create_access_token(user_id: str, email: str, role: str) -> str:
         "iat": datetime.now(UTC),
         "exp": datetime.now(UTC) + timedelta(minutes=_EXPIRE_MINUTES),
     }
+    if session_version is not None:
+        payload["sv"] = session_version
     return jwt.encode(payload, _secret(), algorithm=_ALGORITHM)
 
 
@@ -102,28 +106,21 @@ async def get_current_user(
             detail="Se requiere autenticación para este endpoint.",
         )
     db_user = await session.get(User, user["sub"])
-    profile = (
-        None
-        if db_user is None
-        else {
-            "email": db_user.email,
-            "display_name": db_user.display_name,
-            "user_type": db_user.user_type,
-            "role": db_user.role,
-        }
-    )
-    # La sesión vive hasta el final de la solicitud; sin esto la transacción de
-    # lectura retiene una conexión del pool durante toda la consulta (LLM
-    # incluido) y con 16+ consultas simultáneas el pool se agota (500 a los
-    # 30 s). Cerrar devuelve la conexión; la sesión sigue siendo utilizable y
-    # el endpoint que la comparte toma otra conexión solo cuando la necesite.
-    await session.close()
-    if profile is None:
+    if db_user is None:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Usuario no encontrado.",
         )
-    return {**user, **profile}
+    # Un token anterior a esta función solo es válido mientras la cuenta no haya rotado su versión.
+    if user.get("sv") != db_user.session_version:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Sesión expirada.")
+    return {
+        **user,
+        "email": db_user.email,
+        "display_name": db_user.display_name,
+        "user_type": db_user.user_type,
+        "role": db_user.role,
+    }
 
 
 async def require_admin(

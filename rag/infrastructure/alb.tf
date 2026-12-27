@@ -3,7 +3,11 @@ resource "aws_lb" "main" {
   internal           = false
   load_balancer_type = "application"
   security_groups    = [aws_security_group.alb.id]
-  subnets            = data.aws_subnets.default.ids
+  subnets            = keys(data.aws_subnet.alb)
+
+  # La aplicación usa únicamente la dirección añadida por el ALB.
+  xff_header_processing_mode = "append"
+  enable_xff_client_port     = false
 
   # Timeout extendido para SSE (streaming de tokens)
   idle_timeout = 300

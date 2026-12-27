@@ -9,11 +9,11 @@ import MessageFeedbackPage from "@/app/admin/message-feedback/page";
 import UsuariosPage from "@/app/admin/usuarios/page";
 import { setAuth } from "@/lib/auth";
 
-const identity = vi.hoisted(() => ({ user: { user_id: "A", email: "a@example.test", display_name: "A", user_type: null, role: "admin" } }));
+const identity = vi.hoisted(() => ({ user: { user_id: "A", email: "a@example.test", display_name: "A", role: "admin" } }));
 vi.mock("@/components/providers/AuthProvider", () => ({ useAuth: () => ({ user: identity.user, role: "admin" }) }));
 
 const conversation = { id: "conv-A", title: "Chat de A", threadId: "thread-A", createdAt: new Date(), updatedAt: new Date(), messageCount: 2 };
-const accountB = { user_id: "B", email: "b@example.test", display_name: "B", user_type: null, role: "admin" };
+const accountB = { user_id: "B", email: "b@example.test", display_name: "B", role: "admin" };
 const fetchMock = vi.fn<typeof fetch>();
 
 function switchBeforeStorage() {
@@ -39,7 +39,7 @@ describe("Operaciones UI con la identidad que el usuario ve", () => {
 		const user = userEvent.setup();
 		renderList();
 		await user.click(screen.getByRole("button", { name: "Opciones para Chat de A" }));
-		await user.click(screen.getByRole("menuitem", { name: action === "rename" ? "Renombrar" : "Eliminar" }));
+		await user.click(screen.getByRole("button", { name: action === "rename" ? "Renombrar" : "Eliminar" }));
 		if (action === "rename") {
 			await user.clear(screen.getByDisplayValue("Chat de A"));
 			await user.type(screen.getByRole("textbox"), "Título nuevo");
@@ -95,7 +95,7 @@ describe("Operaciones UI con la identidad que el usuario ve", () => {
 		const user = userEvent.setup();
 		renderList();
 		await user.click(screen.getByRole("button", { name: "Opciones para Chat de A" }));
-		await user.click(screen.getByRole("menuitem", { name: "Eliminar" }));
+		await user.click(screen.getByRole("button", { name: "Eliminar" }));
 		await user.click(screen.getByRole("button", { name: /^Eliminar$/ }));
 		await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
 		expect(fetchMock.mock.calls[0][1]?.headers).toEqual({ Authorization: "Bearer token-A" });

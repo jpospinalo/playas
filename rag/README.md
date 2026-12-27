@@ -28,17 +28,30 @@ UV_FROZEN=1 make test      # pruebas unitarias
 UV_FROZEN=1 make lint      # Ruff
 ```
 
-Antes de arrancar, crear `rag/.env` a partir de `rag/.env.example` si no
-existe un archivo local. Completar los endpoints autorizados de ChromaDB y
-Ollama, el proveedor LLM, `JWT_SECRET_KEY`
-y `DATABASE_URL` del entorno de desarrollo. No versionar ese archivo ni
-poner secretos en variables `NEXT_PUBLIC_*`: llegan al navegador.
+### Configuración local
 
-La API local utiliza los servicios configurados; `make app` no levanta
-ChromaDB, Ollama ni PostgreSQL. Para Gold A, seguir los
+Desde `rag/`, copiar `.env.example` a `.env` si aún no existe. Configurar
+`JWT_SECRET_KEY` y solicitar al responsable del entorno los endpoints de ChromaDB
+y Ollama y la credencial del proveedor LLM. Para Gold A, seguir los
 [perfiles de conexión y procedencia](docs/DESPLIEGUE.md#perfiles-de-gold-a).
-Solicitar una cuenta habilitada en esa base SQL: el registro público está
-desactivado por defecto y el arranque de la API no crea usuarios.
+Mantener `.env` fuera de Git y usar `NEXT_PUBLIC_*` solo para valores
+que pueden llegar al navegador.
+
+El ejemplo usa SQLite en `rag/data/atlas.db`. La inicialización crea la carpeta
+si falta. El registro público está deshabilitado por defecto. Para crear la
+primera cuenta en tu archivo SQLite, ejecutar desde `rag/`:
+
+```bash
+UV_FROZEN=1 uv run python -m rag.api.create_user --email ana@ejemplo.test
+```
+
+La contraseña se pide en la terminal y debe tener entre 8 y 1.024 caracteres.
+Añadir `--role super-admin` si necesitas probar el panel de administración con
+esa base local. Para entornos compartidos, solicitar una cuenta habilitada al
+responsable. Compose y ECS usan PostgreSQL.
+
+`make app` usa ChromaDB y Ollama ya configurados. ChromaDB debe estar
+disponible durante el arranque de la API.
 
 ```bash
 UV_FROZEN=1 make app       # API local, puerto 8080
@@ -54,8 +67,11 @@ En otra terminal, desde `rag/`:
 cd frontend
 bun install --frozen-lockfile
 bun run test
-bun dev                   # http://localhost:3000
+bun dev
 ```
+
+Abrir `http://localhost:3000`, el origen permitido por CORS para el frontend de
+desarrollo.
 
 Con la API iniciada, `/api/health` comprueba el proceso y `/api/ready` el
 grafo e índice BM25 del arranque y la conexión SQL. La preparación de la

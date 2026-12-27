@@ -1,15 +1,14 @@
 #!/usr/bin/env bash
 # Enciende de forma segura y verificable el cómputo del RAG: EC2 de
 # ChromaDB/Ollama primero (verificadas por HTTP), luego ECS app/frontend.
-# No declara éxito hasta que /api/ready y / responden a través del ALB.
+# Exige disponibilidad por el ALB y el cotejo de procedencia de la tarea backend.
 #
-# Solo requiere AWS CLI 2.x y curl — sin Terraform: todo se descubre por
+# Solo requiere AWS CLI 2.x, Python 3 y curl — sin Terraform: todo se descubre por
 # tag/nombre contra AWS. Idempotente y sin operaciones destructivas (nunca
 # termina instancias, nunca libera EIP/borra EBS/EFS, nunca reindexa).
 #
 # Variables opcionales: AWS_REGION/AWS_DEFAULT_REGION (región; AWS_REGION
-# tiene precedencia; por defecto us-east-1), RAG_ECS_CLUSTER (por defecto
-# rag-playas-prod), RAG_EXPECTED_AWS_ACCOUNT_ID (guarda de cuenta, 12
+# tiene precedencia; por defecto us-east-1), RAG_EXPECTED_AWS_ACCOUNT_ID (guarda de cuenta, 12
 # dígitos). Ver README.md para el contrato completo y las precondiciones
 # operativas (no concurrencia con stop.sh, recursos compartidos, etc.).
 #
@@ -20,6 +19,12 @@ set -Eeuo pipefail
 export AWS_PAGER=""
 
 REGION="${AWS_REGION:-${AWS_DEFAULT_REGION:-us-east-1}}"
+SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+REPO_DIR="$(cd "${SCRIPT_DIR}/../../.." && pwd)"
+# shellcheck source=../../../scripts/private_vector_access.sh
+source "${REPO_DIR}/scripts/private_vector_access.sh"
+# shellcheck source=../../../scripts/corpus_release.sh
+source "${REPO_DIR}/scripts/corpus_release.sh"
 CLUSTER="${RAG_ECS_CLUSTER:-rag-playas-prod}"
 CHROMADB_TAG_NAME="rag-playas-chromadb"
 OLLAMA_TAG_NAME="rag-playas-ollama"
@@ -102,9 +107,9 @@ get_instance_state() {
     --query 'Reservations[0].Instances[0].State.Name' --output text 2>/dev/null
 }
 
-get_instance_public_ip() {
+get_instance_private_ip() {
   aws ec2 describe-instances --instance-ids "$1" --region "${REGION}" \
-    --query 'Reservations[0].Instances[0].PublicIpAddress' --output text 2>/dev/null
+    --query 'Reservations[0].Instances[0].PrivateIpAddress' --output text 2>/dev/null
 }
 
 # Descubre por tag Name= la única instancia EC2 válida (pending/running/
@@ -309,8 +314,15 @@ trap on_error ERR
 log "Verificando comandos requeridos (aws, curl)..."
 require_cmd aws
 require_cmd curl
+require_cmd python3
+[[ "${CLUSTER}" == rag-playas-prod ]] || fail "El perfil privado solo admite rag-playas-prod; no se modifica otro cluster."
+EXPECTED_RECORDS="$(corpus_release_expected_records "${REPO_DIR}")" \
+  || fail "No se pudo leer el conteo del Gold seleccionado en el manifiesto."
 
 show_identity_and_guard || fail "No se pudo verificar la identidad/cuenta AWS activa."
+private_vector_require_region "${REGION}" || fail "Región no admitida."
+private_vector_profile "${REPO_DIR}" "${REGION}" --require-vectors \
+  || fail "El encendido requiere el bastion y la red privada acreditados; no se modifica cómputo."
 
 log "Descubriendo recursos por tag/nombre..."
 CHROMADB_INSTANCE_ID="$(discover_ec2_id "${CHROMADB_TAG_NAME}")" || fail "No se pudo identificar de forma única la instancia ChromaDB (tag Name='${CHROMADB_TAG_NAME}')."
@@ -333,10 +345,10 @@ aws ec2 wait instance-status-ok --instance-ids "${CHROMADB_INSTANCE_ID}" "${OLLA
   || fail "ChromaDB/Ollama no pasaron 'instance-status-ok' dentro del plazo del waiter de AWS."
 ok "EC2 ChromaDB y Ollama en ejecución y con status-ok."
 
-CHROMADB_IP="$(get_instance_public_ip "${CHROMADB_INSTANCE_ID}")" || fail "No se pudo obtener la IP pública de ChromaDB."
-OLLAMA_IP="$(get_instance_public_ip "${OLLAMA_INSTANCE_ID}")" || fail "No se pudo obtener la IP pública de Ollama."
-[[ -n "${CHROMADB_IP}" && "${CHROMADB_IP}" != "None" ]] || fail "ChromaDB no tiene IP pública asignada."
-[[ -n "${OLLAMA_IP}" && "${OLLAMA_IP}" != "None" ]] || fail "Ollama no tiene IP pública asignada."
+CHROMADB_IP="$(get_instance_private_ip "${CHROMADB_INSTANCE_ID}")" || fail "No se pudo obtener la IP privada de ChromaDB."
+OLLAMA_IP="$(get_instance_private_ip "${OLLAMA_INSTANCE_ID}")" || fail "No se pudo obtener la IP privada de Ollama."
+[[ "${CHROMADB_IP}" == "${VECTOR_CHROMA_PRIVATE_IP}" ]] || fail "La IP privada de ChromaDB cambió; conciliar antes de continuar."
+[[ "${OLLAMA_IP}" == "${VECTOR_OLLAMA_PRIVATE_IP}" ]] || fail "La IP privada de Ollama cambió; conciliar antes de continuar."
 
 # ── 2. Verificar por HTTP que ChromaDB y Ollama responden (deadline
 # compartido: si ChromaDB consume tiempo, a Ollama le queda el remanente) ──
@@ -369,6 +381,8 @@ log "Esperando a que ambos servicios ECS estén estables (esto no es prueba sufi
 aws ecs wait services-stable --cluster "${CLUSTER}" --services "${CLUSTER}-app" "${CLUSTER}-frontend" --region "${REGION}" \
   || fail "Los servicios ECS no alcanzaron un estado estable dentro del plazo del waiter de AWS."
 ok "Servicios ECS estables (a nivel de ECS)."
+private_vector_profile "${REPO_DIR}" "${REGION}" --require-vectors --require-backend \
+  || fail "Las tareas backend no acreditan la asociación privada esperada."
 
 # ── 4. Verificación extremo a extremo por HTTP (otro deadline compartido) ──
 # No se usa /api/health como comprobación final: solo indica que el proceso
@@ -382,6 +396,14 @@ poll_one_http "Backend (/api/ready)" "${ALB_URL}/api/ready" "${deadline}" \
 poll_one_http "Frontend (/)" "${ALB_URL}/" "${deadline}" \
   || fail "El frontend (${ALB_URL}/) no respondió tras $(( SECONDS - phase_start ))s (plazo compartido de fase: ${HTTP_PHASE_TIMEOUT}s)."
 
+backend_task="$(aws ecs list-tasks --cluster "${CLUSTER}" --service-name "${CLUSTER}-app" \
+  --desired-status RUNNING --query 'taskArns' --output text --region "${REGION}")" \
+  || fail "No se pudo identificar la tarea backend en ejecución."
+[[ "${backend_task}" =~ ^arn:[^[:space:]]*:ecs:[^[:space:]]*:task/([^[:space:]]*/)?[0-9a-f]{32}$ ]] \
+  || fail "Se esperaba una sola tarea backend en ejecución para verificar la procedencia."
+corpus_release_verify_snapshot "${REGION}" "${CLUSTER}" "${backend_task}" "${EXPECTED_RECORDS}" \
+  || fail "La tarea backend no acreditó la procedencia de los ${EXPECTED_RECORDS} registros del manifiesto."
+
 # ── 5. Éxito ─────────────────────────────────────────────────────────────────
 
 echo ""
@@ -390,6 +412,7 @@ ok "EC2 ChromaDB y Ollama: encendidas y verificadas por HTTP."
 ok "Servicios ECS (app + frontend): encendidos y estables."
 ok "Frontend: disponible (${ALB_URL}/)."
 ok "Backend: listo (${ALB_URL}/api/ready)."
+ok "Procedencia verificada para ${EXPECTED_RECORDS} registros."
 echo ""
 echo -e "  URL: ${ALB_URL}"
 echo -e "${bold}━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━${reset}"

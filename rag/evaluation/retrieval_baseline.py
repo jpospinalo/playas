@@ -87,11 +87,12 @@ def _titles(docs: list[Any]) -> list[str]:
 
 
 def run(cases: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    from rag.core.retriever import get_ensemble_retriever, init_retrievers
+    from rag.core.retriever import get_ensemble_retriever, init_retrievers, vigencia_scope
 
     init_retrievers()
-    prod = get_ensemble_retriever(k=PROD_K, k_candidates=PROD_K_CANDIDATES)
-    deep = get_ensemble_retriever(k=DEEP_K, k_candidates=DEEP_K)
+    vigencia, _ = vigencia_scope()  # mismo corte que el agente; None sin control
+    prod = get_ensemble_retriever(k=PROD_K, k_candidates=PROD_K_CANDIDATES, vigencia=vigencia)
+    deep = get_ensemble_retriever(k=DEEP_K, k_candidates=DEEP_K, vigencia=vigencia)
     rows = []
     for case in cases:
         if not case["documentos_esperados"]:

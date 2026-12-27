@@ -1,0 +1,66 @@
+{
+  "contenido": {
+    "sha256": "0923a5b01d4c367e27dcaf01e9a2f4f131b245977e5c96412562816a5373f2d7",
+    "contrato": "JSON canónico por línea, IDs, textos y metadatos en orden del payload."
+  },
+  "indice": {
+    "contenido_sha256": "0923a5b01d4c367e27dcaf01e9a2f4f131b245977e5c96412562816a5373f2d7",
+    "vectores_float32_le_sha256": "9b4b03d77b0b9fd8b33db51e02e4cd330358ecc1553bb04bc001ee2f521e79a3",
+    "entrada_bm25_sha256": "702292318b71b0cff82279c2d324d6fd9d28cdff5a16af69d75b59da53c304b4",
+    "bm25": {
+      "tokenizacion": "str.split",
+      "modelo": "BM25Okapi",
+      "k1": 1.5,
+      "b": 0.75,
+      "epsilon": 0.25
+    },
+    "fusión": {
+      "algoritmo": "RRF",
+      "constante": 160,
+      "peso_bm25": 0.3,
+      "peso_vectorial": 0.7,
+      "resultados": 4,
+      "k_bm25_en_ruta_hibrida": 32,
+      "k_hnsw_en_ruta_hibrida": 8
+    },
+    "modelo_embedding": {
+      "context_tokens": 2048,
+      "dimension": 768,
+      "model": "embeddinggemma:latest",
+      "model_blob_sha256": "0800cbac9c2064dde519420e75e512a83cb360de3ad5df176185dc69652fc515",
+      "model_digest": "85462619ee721b466c5927d109d4cb765861907d5417b9109caebc4e614679f1",
+      "name": "documentary_A",
+      "ollama_version": "0.40.13",
+      "recipe_source_sha256": "ce71bedba019d7cd54952a22fb2973fc462924f6549baec808c6f059ea531739",
+      "request_keys": [
+        "model",
+        "prompt"
+      ],
+      "request_path": "/api/embeddings",
+      "runtime_arguments": {
+        "batch": 2048,
+        "ctx_total": 2048,
+        "microbatch": 2048,
+        "parallel": 1
+      }
+    },
+    "configuracion_indice": {
+      "recommended_space": "cosine",
+      "hnsw": {
+        "space": "cosine",
+        "ef_construction": 100,
+        "ef_search": 800,
+        "max_neighbors": 16,
+        "resize_factor": 1.2,
+        "sync_threshold": 1000
+      },
+      "restauracion_grupo": 200
+    },
+    "retriever_sha256": "a91f42663d3b87957086402169946789201c160da6259365d4ec9475fe13bd4f",
+    "vigencia_fecha_corte": "2026-12-21",
+    "sha256": "838855545870c377b10a643a1e98129d49a2fd6542176bfedf15e80ee9a975d8"
+  },
+  "paquete": "gold-a-f1f52a8d992d",
+  "coleccion": "rag_playas_gold_a_f1f52a8d992d",
+  "payload_sha256": "f1f52a8d992dba8f764a939b59da61cfe53d7f6cbab90f60c5a2b6cefbb0f1d0"
+}

@@ -11,8 +11,10 @@ from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager
 
 from fastapi import Depends, HTTPException, status
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from rag.api.auth import get_current_user
+from rag.api.database import close_session, get_session
 from rag.config import (
     AUTH_RATE_LIMIT_MODE,
     AUTH_RATE_LIMIT_REQUESTS,
@@ -244,8 +246,12 @@ backpressure = ConcurrencyBackpressure(
 )
 
 
-async def get_query_user(user: dict = Depends(get_current_user)) -> dict:
-    """Autentica y aplica el límite exclusivamente a consultas RAG."""
+async def get_query_user(
+    user: dict = Depends(get_current_user),
+    session: AsyncSession = Depends(get_session),
+) -> dict:
+    """Autentica, devuelve la conexión SQL y aplica el límite de consultas RAG."""
+    await close_session(session)
     await query_rate_limiter.check(user["sub"])
     return user
 

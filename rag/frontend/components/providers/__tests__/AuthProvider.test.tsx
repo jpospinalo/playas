@@ -4,8 +4,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AuthProvider, useAuth } from "@/components/providers/AuthProvider";
 import { clearAuth, getToken, setAuth, type AuthUser } from "@/lib/auth";
 
-const A: AuthUser = { user_id: "A", email: "a@example.test", display_name: "A", user_type: null, role: "user" };
-const B: AuthUser = { user_id: "B", email: "b@example.test", display_name: "B", user_type: null, role: "admin" };
+const A: AuthUser = { user_id: "A", email: "a@example.test", display_name: "A", role: "user" };
+const B: AuthUser = { user_id: "B", email: "b@example.test", display_name: "B", role: "admin" };
 
 function deferred<T>() {
 	let resolve!: (value: T) => void;
@@ -196,35 +196,36 @@ describe("AuthProvider — identidad entre pestañas", () => {
 	});
 });
 
-/**
- * Cobertura directa de `signUp` contra un 409 real del backend (correo ya
- * registrado): `readErrorDetail` debe propagar el mensaje real del `detail`
- * (un string en este caso, a diferencia del 422 de validación que es una
- * lista — ver `lib/__tests__/api.test.ts`), y `AuthModal` lo muestra tal
- * cual a través de `restErrorMessage`.
- */
-describe("AuthProvider.signUp — correo ya registrado (409)", () => {
-	afterEach(() => {
-		localStorage.clear();
-		vi.unstubAllGlobals();
-	});
-
+describe("AuthProvider.signUp", () => {
 	it("propaga el mensaje del backend cuando el correo ya existe", async () => {
-		vi.stubGlobal(
-			"fetch",
-			vi.fn().mockResolvedValue(
-				new Response(JSON.stringify({ detail: "Este correo ya está registrado." }), {
-					status: 409,
-					headers: { "Content-Type": "application/json" },
-				}),
-			),
+		fetchMock.mockResolvedValueOnce(
+			new Response(JSON.stringify({ detail: "Este correo ya está registrado." }), {
+				status: 409,
+				headers: { "Content-Type": "application/json" },
+			}),
 		);
 
-		const { result } = renderHook(() => useAuth(), { wrapper: AuthProvider });
+		const { result } = mount();
 		await waitFor(() => expect(result.current.loading).toBe(false));
 
 		await expect(
-			result.current.signUp("duplicado@example.com", "supersecret1", null, null),
+			result.current.signUp("duplicado@example.test", "synthetic-password", null, null),
 		).rejects.toThrow("Este correo ya está registrado.");
+	});
+
+	it("descarta un registro que termina después de cerrar la sesión", async () => {
+		const pending = deferred<Response>();
+		fetchMock.mockReturnValueOnce(pending.promise);
+		const { result } = mount();
+		await waitFor(() => expect(result.current.loading).toBe(false));
+
+		const registration = result.current.signUp(A.email, "synthetic-password", "A", null);
+		await act(async () => { await result.current.signOut(); });
+		await act(async () => {
+			pending.resolve(new Response(JSON.stringify({ ...A, access_token: "token-A" })));
+			await registration;
+		});
+		expect(result.current.user).toBeNull();
+		expect(getToken()).toBeNull();
 	});
 });

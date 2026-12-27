@@ -1,10 +1,8 @@
-## Proyecto de Decreto No
-
-1811
+## Decreto No. 1811 del 31 de diciembre de 2015
 
 "Por medio del cual se expiden las normas bases para la reglamentación de las actividades en las playas urbanas y rurales en el Distrito de Cartagena de Indias".
 
-El Alcalde Mayor de Cartagena de Indias, en uso de las atribuciones consagradas en los artículos, 2, 3, 80 y 82 de la Constitución Política Nacional, el Decreto 1355 de 1970, el artículo 29 de la Ley 1551 de 2012, el artículo 12 de la Ley 1558 de 2012, los artículos 78, 79, 89, 128 y 129 de la ley 1617 de 2013, el artículo 126 del acuerdo 024 de 2004 y previo los siguientes:
+El Alcalde Mayor de Cartagena de Indias, en uso de las atribuciones consagradas en los artículos 1, 2, 3, 80 y 82 de la Constitución Política Nacional, el Decreto 1355 de 1970, el artículo 29 de la Ley 1551 de 2012, el artículo 12 de la Ley 1558 de 2012, los artículos 78, 79, 89, 128 y 129 de la ley 1617 de 2013, el artículo 126 del acuerdo 024 de 2004 y previo los siguientes:
 
 ## Considerandos
 
@@ -18,9 +16,9 @@ Que el artículo 128 de la Ley 1617 de 2013 señala que la atribución para otor
 
 Que el Artículo 12 de la Ley 1558 de 2012 le da autoridad a los Comités locales para la Organización de las Playas, integrados por el funcionario designado por cada una de las siguientes entidades: el Ministerio de Comercio, Industria y Turismo, Dirección General Marítima - DIMAR y la respectiva autoridad distrital o municipal, quienes tendrán como función la de establecer franjas en las zonas de playas destinadas al baño, al descanso, a la recreación, a las ventas de bienes de consumo por parte de los turistas y a la prestación de otros servicios relacionados con las actividades de aprovechamiento del tiempo libre que desarrollen los usuarios de las playas.
 
-Que el Decreto 1766 del de agosto de 2013 señala que para la organización de las playas, el Comité deberá identificar y delimitar previamente las siguientes zonas, de acuerdo con las características de cada playa.
+Que el Decreto 1766 del 16 de agosto de 2013 señala que para la organización de las playas, el Comité deberá identificar y delimitar previamente las siguientes zonas, de acuerdo con las características de cada playa.
 
-Que el artículo 126 del Acuerdo de 2004 expresamente señala que las playas del Distrito de Cartagena son bienes de uso público y le corresponde al Alcalde Mayor reglamentar su uso y horarios de disfrute, para garantizar su mantenimiento. En ningún caso y bajo ninguna circunstancia un particular podrá efectuar cerramiento para su explotación o disfrute particular.
+Que el artículo 126 del Acuerdo 24 de 2004 expresamente señala que las playas del Distrito de Cartagena son bienes de uso público y le corresponde al Alcalde Mayor reglamentar su uso y horarios de disfrute, para garantizar su mantenimiento. En ningún caso y bajo ninguna circunstancia un particular podrá efectuar cerramiento para su explotación o disfrute particular.
 
 En mérito de lo anteriormente expuesto
 
@@ -32,9 +30,7 @@ Disposiciones generales
 
 ## Capitulo Único
 
-Artículo 1. Objeto y ámbito de aplicación. El presente decreto tiene por objeto reglamentar la organización de las playas urbanas y rurales en el Distrito de disposiciones reglamentarias. Hosten regamana a es n la y 150 de 2012 2 7
-
-El presente decreto reglamentará los usos y actividades compatibles con las playas turísticas en materia de información, señalización, de seguridad, de higiene y aseo, de mantenimiento y organización de playas, y de amueblamientos para acceso a las playas urbanas y rurales en el Distrito. En este sentido son objetivos específicos del presente decreto:
+Artículo 1. Objeto y ámbito de aplicación. El presente decreto tiene por objeto reglamentar la organización de las playas urbanas y rurales en el Distrito de Cartagena de Indias, en el marco de lo establecido en la ley 1558 de 2012 y sus disposiciones reglamentarias. El presente decreto reglamentará los usos y actividades compatibles con las playas turísticas en materia de información, señalización, de seguridad, de higiene y aseo, de mantenimiento y organización de playas, y de amueblamientos para acceso a las playas urbanas y rurales en el Distrito. En este sentido son objetivos específicos del presente decreto:
 
 A. Reglamentar el uso y las actividades, de manera correcta y racional, conforme el artículo 12 de la Ley 1558 de 2012 y el decreto 1766 de agosto de 2013, modificado por el Decreto 0166 de 2015, el uso y las actividades, de manera correcta y racional de las playas del Distrito de Cartagena de Indias D.T. Y C., D.T. y C, mediante un instrumento que propenda por el derecho que tienen las personas de disfrutar de las playas y el deber que tienen de cuidarlas.
 
@@ -87,12 +83,14 @@ Asi mismo, se atenderán los principios de que trata la ley 1551 de 2012 y la le
 Los principios especiales rectores en los cuales se fundamenta el presente decreto, son los siguientes:
 
 1. Prevalecía del interés general sobre el particular. En virtud de lo señalado en el articulo 2 de la constitución nacional se debe contribuir al bienestar general de la población mediante una ocupación racional de las playas, para el desarrollo y crecimiento de las actividades turísticas, recreacionales y culturales, generando espacio publico para la recreación y el esparcimiento colectivo, con criterios de sostenibilidad ambiental, bajo la premisa fundamental de que el interés general debe primar sobre el interés particular. El Distrito protegerá y otorgará prioridad al desarrollo integral de las actividades turísticas, recreacionales y en general, todo lo relacionado con esta actividad en todo el territorio nacional. La actividad turística en las playas es un derecho social y económico de las personas dada su contribución al desarrollo integral en el aprovechamiento del tiempo libre y en la revalorización de la identidad cultural de las comunidades.
+
 2. Desarrollo Sostenible. Las normas del presente decreto procuran establecer las actividades con criterios de sostenibilidad, estableciendo un manejo ambiental adecuado que beneficie la conservación del recurso natural para las generaciones presentes y futuras, y propicie el mejoramiento de la calidad de vida. La actividad turística en las playas se desarrolla en armonía con los recursos naturales y culturales a fin de garantizar sus beneficios a las futuras generaciones \_a
 
 determinación del indice de ocupación constituye un elemento fundamental de la aplicación de este principio.
 
 Principio de Responsabilidad Jurídica. Las competencias de las entidades públicas en desarrollo de la función de manejo y administración dada a la administración distrital, se desarrollarán dentro de los límites de la Constitución y las leyes, y atendiendo a los principios de coordinación, concurrencia y subsidiariedad.
-4. Participación democrática. El presente decreto tiene como finalidad fomentar la concertación entre los intereses sociales, económicos, ambientales y culturales mediante la participación activa de la comunidad en general y entidades del sector turistico. Reconocimiento y protección de la particularidad étnica y cultural del distrito. Este principio esta relacionado con la recuperación y la protección de la cultura cartagenera en sus distintas manifestaciones, como una fortaleza para la explotación de las actividades turísticas, recreacionales y culturales enriqueciendo la identidad caribeña de sus habitantes.
+4. Participación democrática. El presente decreto tiene como finalidad fomentar la concertación entre los intereses sociales, económicos, ambientales y culturales mediante la participación activa de la comunidad en general y entidades del sector turistico. 5. Reconocimiento y protección de la particularidad étnica y cultural del distrito. Este principio esta relacionado con la recuperación y la protección de la cultura cartagenera en sus distintas manifestaciones, como una fortaleza para la explotación de las actividades turísticas, recreacionales y culturales enriqueciendo la identidad caribeña de sus habitantes.
+
 6. Planeación. En virtud de este principio las actividades turísticas realizadas en las playas turísticas del Distrito de Cartagena serán desarrolladas de acuerdo con el plan sectorial de turismo.
 
 ## Título ||
@@ -101,9 +99,7 @@ Identificación de las playas, ubicación y distribución de las zonas de playas
 
 Capítulo l Identificación de las playas.
 
-Articulo 4. Identificación de las playas. Las playas del Distrito de Cartas de
-
-- A. Playa de Bocagrande
+Articulo 4. Identificación de las playas. Las playas del Distrito de Cartagena de Indias son: - A. Playa de Bocagrande
 - B. Playa de Castillogrande
 - C. Playa del Laguito
 - D. Playa de Marbella
@@ -131,8 +127,9 @@ Parágrafo Primero: Las zonas de playa, en virtud del artículo 2 del Decreto 17
 
 Artículo 5. Ubicación. Las playas del Distrito de Cartagena, cuyo manejo y administración corresponde a la Alcaldía de Cartagena de Indias, y son susceptibles de explotación turística, recreativa, deportiva y cultural, están asociadas a:
 
-- El Mar Caribe, desde Galera zamba hasta el barrio de Bocagrande, y en la zona insular áreas en las islas de Tierra bomba, Barú, Islas del Rosario, San Bernardo e Isla Fuerte.
-2. Áreas de playas en los barrios de Castillo grande, El Laguito y en la is Barú y de Tierra bomba. de. La Bahía de Barbacoas, áreas de playas de la Isla de Barú.
+1. El Mar Caribe, desde Galera zamba hasta el barrio de Bocagrande, y en la zona insular áreas en las islas de Tierra bomba, Barú, Islas del Rosario, San Bernardo e Isla Fuerte.
+2. Áreas de playas en los barrios de Castillo grande, El Laguito y en la isla de Barú y de Tierra bomba.
+3. La Bahía de Barbacoas, áreas de playas de la Isla de Barú.
 
 Parágrafo Primero. Las playas turísticas en el Distrito de Cartagena se encuentran localizadas en la zona continental e insular en los términos anteriormente señalados.
 
@@ -149,21 +146,48 @@ Parágrafo Tercero. El corredor de playas, se encuentra asociado con los cuerpos
 | Zona Litoral | Barrios, corregimientos, islas | Usos del suelo frente costero | Corredores de playas |
 | --- | --- | --- | --- |
 | Mar Caribe | Barrio Bocagrande | Turístico,<br>Comercial<br>Residencial | Tramo que parte del espolón a la altura del edificio de la Maquina hasta la calle 8, siguiendo la carrera 1. |
+
+| Zona Litoral | Barrios, corregimientos, islas | Usos del suelo frente costero | Corredores de playas |
+| --- | --- | --- | --- |
 | Mar Caribe |  | Residencial<br>Turístico | Tramo que corresponde al corredor paisajístico comprendido entre la calle 8 y 15, siguiendo la Avenida del Malecón y avenida del Pescador o carrera 1 |
+
+| Zona Litoral | Barrios, corregimientos, islas | Usos del suelo frente costero | Corredores de playas |
+| --- | --- | --- | --- |
 | Mar Caribe | Barrio Centro<br>Barrio San Diego | Residencial<br>Comercial<br>Institucional<br>Turístico | Tramo que corresponde al corredor paisajístico comprendido entre el Rond Point de Bocagrande y el Sector de la Tenaza, siguiendo a todo lo largo de la Avenida Santander o carrera 1 |
 | Mar Caribe | Barrio El Cabrero<br>Barrio Marbella | Turístico,<br>Residencial | Tramo que parte de la calle 41 hasta la intersección con la calle 47, siguiendo a todo lo largo de la avenida Santander o carrera 1, hasta centro Recreacional Comfenalco |
+
+| Zona Litoral | Barrios, corregimientos, islas | Usos del suelo frente costero | Corredores de playas |
+| --- | --- | --- | --- |
 | Mar Caribe | Barrio Crespo | Residencial<br>Turístico | Tramo, que parte de la calle 63 hasta la calle 73, siguiendo a todo lo largo del litoral, en paralelo con la carrera 72. |
 | Mar Caribe | Barrio Crespo | Residencial<br>Turístico | Tramo que parte de la calle 72, hasta el comienzo de la Bocana. |
+
+| Zona Litoral | Barrios, corregimientos, islas | Usos del suelo frente costero | Corredores de playas |
+| --- | --- | --- | --- |
 | Mar Caribe | Corregimientos<br>La Boquilla<br>Los Morros<br>Manzanillo<br>Punta Canoas<br>Arroyo Piedra<br>Arroyo Grande | Turístico | Tramo, que parte desde el comienzo de La Bocana hasta el primer punto de entrada a la boquilla, siguiendo a todo lo largo del litoral, en paralelo al Anillo Vial. |
 | Mar Caribe | Corregimientos<br>La Boquilla<br>Los Morros<br>Manzanillo<br>Punta Canoas<br>Arroyo Piedra<br>Arroyo Grande | Turístico | Tramo, entre el primer punto de entrada a la boquilla, hasta la Boca de la Boquilla y la Playa Dorada, siguiendo a todo lo largo del litoral, en paralelo al Anillo Vial |
+
+| Zona Litoral | Barrios, corregimientos, islas | Usos del suelo frente costero | Corredores de playas |
+| --- | --- | --- | --- |
 | Mar Caribe | Corregimientos<br>La Boquilla<br>Los Morros<br>Manzanillo<br>Punta Canoas<br>Arroyo Piedra<br>Arroyo Grande | Turístico | Tramo, que corresponde al corredor de playas hasta los limites con el departamento del Atlántico, siguiendo a todo lo largo del litoral, en paralelo al Anillo Vial. |
 | Mar Caribe | Isla. Tierrabomba | Turístico | Áreas de playas |
+
+| Zona Litoral | Barrios, corregimientos, islas | Usos del suelo frente costero | Corredores de playas |
+| --- | --- | --- | --- |
 | Mar Caribe | Isla. Barú | Turístico | Áreas de playas |
 | Mar Caribe | Islas del Rosario,<br>San Bernardo e<br>Isla Fuerte | Turístico | Áreas de playas |
+
+| Zona Litoral | Barrios, corregimientos, islas | Usos del suelo frente costero | Corredores de playas |
+| --- | --- | --- | --- |
 | Bahía de C/gena | Barrio Castillo Grande | Residencial | Tramo que parte de la Carrera 6 hasta la carrera 14, siguiendo a todo lo largo de la Avenida Bombaná, |
 | Bahía de C/gena | Barrio El laguito | Turístico,<br>Residencial | Tramo que parte desde el espolón ubicado frente a el edificio de la Maquina hasta la el Hotel Hilton, siguiendo a todo lo largo del litoral, en paralelo a la vía principal |
+
+| Zona Litoral | Barrios, corregimientos, islas | Usos del suelo frente costero | Corredores de playas |
+| --- | --- | --- | --- |
 | Bahía de C/gena | Isla Tierra bomba | Turístico | Tramo entre punta Castillete y Punta Judío, en Bocachica. |
 | Bahía de C/gena | Isla Barú | Turístico | Áreas de playas |
+
+| Zona Litoral | Barrios, corregimientos, islas | Usos del suelo frente costero | Corredores de playas |
+| --- | --- | --- | --- |
 | Bahía de Barbacoa | Isla. Barú | Turístico | Áreas de playas |
 
 Artículo 6. Criterios Generales para la utilización de las playas del Distrito. Por ser espacios públicos, la utilización de las franjas de playa será libre, pública y gratuita para los usos comunes y acordes con su naturaleza. Prohibase la realización de actos que requieran obras e instalaciones, salvo los permisos que exijan las leyes y decretos nacionales para el desarrollo de algunas actividades. Las instalaciones que se permitan en las playas, serán de libre acceso al público, salvo en aquellos casos en los que surjan razones de seguridad, economía o de interés público, debidamente justificados. En todo caso deberán sujetarse al presente Decreto.
@@ -184,173 +208,13 @@ Parágrafo primero: La administración distrital a través del alcalde mayor, ha
 
 Parágrafo segundo: la Administración Distrital deberá realizar las acciones del caso para recuperar las zonas de playas ocupadas de manera indebida.
 
-Artículo 8. Uso. Las playas del Distrito de Cartagena se les restringen las actividades diferentes a las recreacionales y educativas en las unidades geomorfológicas que componen la franja de playas marítimas según lo establecido en el Decreto 0977 de 2001 y demás normas que lo sustituyan, reformen, adicionen o modifiquen. Las playas son áreas de protección y conservación del Distrito Turístico y Cultural de Cartagena.
-
-Parágrafo: La franja de playa marítima, se regirá para efectos de ordenación territorial por lo establecido en el POT.
-
-## Capítulo III
-
-Las playas como recursos turísticos.
-
-Artículo 9. Las playas como recursos turísticos. En virtud de lo establecido en el artículo 85 de la ley 1617 de 2003 las playas son recursos turísticos, siempre que sus condiciones y características especiales, geográfica, urbanísticas, socioculturales, arquitectónicas, paisajisticas, ecológicas, históricas resulten apropiadas por naturaleza para el esparcimiento y la recreación individual o colectiva; en razón de lo cual actual o potencialmente representan grandes atractivos para el fomento y explotación del turismo, lo que les da un valor económico y social de evidente utilidad pública e interés general, por lo que se hace necesario sujetar su uso y manejo a regímenes especiales a fin de preservar su destinación al fomento y/o creación de riqueza colectiva, bajo criterios sostenibilidad que permitan preservar las condiciones ambientales y la capác idad productiva y reproductiva del recurso en particular.
-
-Parágrafo primero: Toda actividad pública o privada que permita adelantarse sobre las playas deberán someterse a lo establecido en el presente decreto. En tal virtud, ni las autoridades del Estado ni los particulares podrán realizar proyectos, adelantar programas o ejecutar obras que incidan en su desarrollo, sin la previa autorización de las autoridades Distritales.
-
-Parágrafo segundo: De acuerdo a lo establecido en el parágrafo anterior le corresponde a la secretaria de planeación definir si el desarrollo propuesto se sujeta con lo dispuesto en el plan de desarrollo Distrital para el sector turístico y los especiales adoptados para cada zona en particular.
-
-Artículo 10. Distribución de la zona. El ancho promedio de la franja de playa, el índice de ocupación y las actividades permitidas son las establecidas en el cuadro anexo denominado MODELO DE OCUPACION E INTENSIDAD DE ACTIVIDADES.
-
-El área de litoral y playas de la ciudad de Cartagena corresponde a 640 hectáreas de las cuales, 313 corresponde a la zona continental y 337 corresponden a la zona insular.
-
-Parágrafo: En la zona Urbana, encontramos los sectores de Castillo Grande, Laguito, Bocagrande, Cabreo, Marbella y el sector de la boquilla incluyendo Cielo mar. Esta zona urbana, presenta una extensión real de playas de 12,03 km, con un ancho promedio de 57,8 Mts, identificando las playas mas anchas en el sector de la Boquilla y Cielo mar, con un promedio de 106 Mts de ancho, le siguen en orden Bocagrande con 49,5 m de ancho y Castillo grande respectivamente.
-
-En la Zona rural, encontramos los sectores de Manzanillo, Punta Canoa, Arroyo de Piedra y el sector comprendido entre Canoas y los limites con Galerazamba. Esta zona rural, presenta una extensión real de playas de 39,4 km, con un ancho promedio de 72 Mts. El sector comprendido entre punta canoas y los limites con el corregimiento de Galerazamba es el sector con mayor extensión de playas con una longitud de 19,3 km, le siguen en su orden, punta canoas con 10,3 kl; el secto de arroyo de piedra con 5.9 km y el sector de manzanillo con 3.9 km.
-
-## Del Manejo y Administración de las Playas
-
-## Capitulo único
-
-Manejo y administración de los bienes de uso público susceptibles de explotación turística, recreativa, deportiva y cultural en el Distrito de Cartagena.
-
 Articulo 11. Declaratoria de las playas como recursos turísticos. Declararse a las playas del Distrito de Cartagena como recursos turísticos en los términos del Articulo 87 de la ley 1617 de 2013 y sus decretos reglamentarios.
-
-Articulo 12. Manejo y administración de los bienes de uso público susceptibles de explotación turística, recreativa, deportiva y cultural en el Distrito de Cartagena. La competencia para el manejo y administración de los bienes de uso publico en el Distrito de Cartagena de Indias, susceptibles de explotación turística, recreativa, deportiva y cultural a partir de la vigencia de esta norma será competencia de la Secretaria de Planeación de la Alcaldía Mayor de Cartagena de Indias.
-
-Articulo 13º. Modelo de Ocupación de las playas turísticas. El modelo de ocupación espacial de las playas para fines turisticos, culturales, deportivos, artísticos o recreativos en el territorio del distrito de Cartagena, se sustenta en los principios básicos sobre sostenibilidad ambiental y competitividad y recoge las tradiciones históricas y culturales, y las principales expectativas para el desarrollo y crecimiento de la actividad turística.
-
-Incorpórese al presente Decreto el cuadro anexo denominado MODELO DE OCUPACION E INTENSIDAD DE ACTIVIDADES, el cual hace parte integral del mismo.
-
-Las actividades restringidas y compatibles requieren concepto previo de la Secretaria de Planeación Distrital, quien tendrá la responsabilidad de revisal e inspeccionar según sea cada caso.
-
-Los permisos y autorizaciones de que trata el presente decreto requieren concepto técnico previo favorable de la Autoridad Marítima.
-
-## Los Principales componentes del modelo de ocupación son:
-
-1. Bases jurídicas especiales para el desarrollo de la explotación turística con criterios de sostenibilidad ambiental y del mejor aprovechamiento de las ventajas derivadas de la configuración geográfica y paisajistica, las condiciones ambientales, urbanísticas e histórico-culturales, del Distrito Turístico y Cultural de Cartagena de Indias.
-2. Un amplio corredor de playas en la zona continental e insular que presta servicios ambientales a los residentes y sirve de soporte a las actividades turísticas, recreacionales y culturales.
-3. Una amplia zona urbana para la explotación de la actividad turística que cuenta con infraestructura hotelera de primer orden.
-4. Una amplia zona para la explotación del turismo desde la perspectiva de la historia y la cultura, que cuenta con servicios turísticos y un amplio corredor paisajístico.
-5. Una zona urbana articulada con la actividad turística que cuenta con desarrollo vial e infraestructura de servicios públicos, desarrollo de la actividad comercial y de servicios conexos a la actividad turística.
-6. Amplias áreas en las zonas insulares, que cuentan con zonas de playas blancas de arena coralina y lagunas costeras, que cuentan con infraestructura de servicios turísticos y transporte acuático para fines turísticos.
-7. La reglamentación de las actividades turísticas, recreacionales, culturales, deportivas en las playas turísticas como base para el otorgamiento de permisos de ocupación temporal de espacio público, por la administración distrital.
-8. La generación, desarrollo y consolidación del sistema de espacio publica, camo eje articulador del espacio terrestre- marino y como base para mejorarstos niveles de calidad de los servicios turísticos.
-
-9. La organización y formalización de los particulares que ejercen actividades de comercio y de turismo, con base en el ordenamiento de las actividades que se desarrollan en las playas.
-
-## Título IV De las actividades generales que podrán adelantarse en las playas turísticas
-
-y sus normas de vigilancia y seguridad
-
-## Capítulo l
-
-## Tipología de las playas
-
-Artículo 14. Hacen parte del presente decreto los planos que contienen el levantamiento topográfico de la playa y establece gráficamente las actividades y el área de ocupación permitida para cada una de ellas.
-
-Parágrafo: La zona continental abarca zona urbana y zona rural suburbana; la zona urbana tiene una longitud de 16,016 km con un ancho promedio de 45 km; la zona rural suburbana o zona norte por su parte tiene una longitud de 46,33 km con un ancho promedio de 50 metros.
-
-Artículo 15. Tipologia de las Playas del Distrito de Cartagena. Las playas del Distrito de Cartagena de Indias se definen de acuerdo a su localización en el territorio, características geográficas, vocación del uso del suelo y oportunidad de desarrollo.
-
-De acuerdo a la localización en el territorio, las Playas del Distrito, se definen en Playas Continentales y Playas Insulares.
-
-Las playas continentales se clasifican a su vez en rurales y urbanas. Las playas de la ZONA NORTE - LA BOQUILLA son rurales y esta comprendida desde los límites de jurisdicción del distrito de Cartagena hasta la bocana de marea. Las playas urbanas de la zona continental son las siguientes:
-
-ZONA CRESPO - CENTRO: Comprendida desde la bocana de mareas hasta el monumento de los océanos en inmediaciones del parque de la marina
-
-ZONA BOCAGRANDE - EL LAGUITO: Comprendida desde el monumento de los océanos en inmediaciones del parque de la marina hasta el Hotel Cartagena Hilton en el Laguito
-
-ZONA CASTILLOGRANDE: Comprendida desde la boca del laguito en inmediaciones del hospital Bocagrande, hasta el Club Naval en el barrio de Castillogrande
-
-Se determinan como Playas Continentales Urbanas de carácter turístico las localizadas en los alrededores de los siguientes barrios: Crespo, El Cabrero, Marbella, Bocagrande, El Laguito, Castillogrande.
-
-Las playas insulares son las siguientes:
-
-ZONA ISLA DE TIERRA BOMBA: Comprendida por toda la línea costera de la isla de Tierra Bomba
-
-ZONA ISLA DE BARÚ: Comprendida por toda la línea costera de la isla de Barú
-
-ZONA ARCHIPIÉLAGO CORALES ISLAS DEL ROSARIO Y SAN BERNARDO: Comprende toda la extensión de los globos insulares que conforman el archipiélago de las islas del Rosario y San Bernardo. Comprendida por toda la línea costera de dichas islas.
-
-Parágrafo Primero: De acuerdo a las características geográficas, las playas se clasifican en playas Urbanas y Rurales.
-
-Son playas urbanas las siguientes: 1. Zona Crespo - Cabrero. Marbella. Zona Bocagrande - El Laguito. Zona Castillogrande
-
-Son playas rurales las siguientes: 1. Zona norte, 2. Cabecera corregimental de Boquilla y Cielo Mar. Zona Isla de Tierra Bomba. Zona Isla de Barú. Zona Archipiélago Corales Islas del Rosario y San Bernardo
-
-Se determinan como Playas Continentales Rurales de carácter turístico las localizadas en el corregimiento de La Boquilla, y la Zona Norte (desde el corregimiento de Manzanillo del Mar hasta los límites con el corregimienta de Galerazamba en el municipio de Santa Catalina de Alejandría).
-
-Paragrafo Segundo: De acuerdo a la vocación del uso y la oportunidad de desarrollo o Intensidad de las actividades, se definen los siguientes Tipos de Playas: 1. Playas turisticas y playas de protección.
-
-Las playas turisticas se clasifican en: 1. Intensidad alta, 2. intensidad media y 3. Intensidad baja.
-
-Las playas de protección se clasifican en. Protección por Seguridad para el bañista. Protección por Riesgos naturales y 3. Protección por conservación natural o de ecosistemas.
-
-Son playas de protección, los tramos señalados en el siguiente cuadro:
-
-| Playa            | Longitud de Borde Costero (ml)   | Tipo de Protección                      |
-|------------------|----------------------------------|------------------------------------------|
-| Marbella         | 260                              | Peligrosidad para el bañista            |
-| El Cabrero       | 300                              | Riesgo por Erosión y corrientes marinas |
-| El Laguito       | 865,3                            | Riesgo por Erosión                      |
-| El limbo         |                                  | Riesgo por Erosión                      |
-| Centro historico |                                  | Zonas de protección costera             |
-
-Artículo 16. Playas Turisticas. Adoptese como esquema general de tipologia de playas el siguiente:
-
-| Zona | Área | Tipo | Categoría | Localización |
-| --- | --- | --- | --- | --- |
-| Continental | Urbana | Turística | Turística Alta | Bocagrande, Marbella tramo 2 |
-| Continental | Urbana | Turística | Turística Media | El Cabrero, Crespo, El Laguito |
-| Continental | Urbana | Turística | Turística Baja | Castillogrande |
-| Continental | Urbana | Protección |  | Centro Histórico, Marbella tramo 1, el Cabrero (sector la tenaza), laguito tramo de erosión |
-| Continental | Rural | Turística | Turística Alta | La Boquilla |
-| Continental | Rural | Turística | Turística Media | Zona Norte (desde Manzanillo del Mar hasta los límites con el corregimiento de Galerazamba) |
-| Continental | Rural | Turística | Turística Baja | NA |
-| Continental | Rural | Protección |  | zonas de manglares, acantilados y de erosión natural |
-| Insular | Rural | Turística | Turística Alta | NA |
-| Insular | Rural | Turística | Turística Media | Playa Blanca |
-| Insular | Rural | Turística | Turística Baja | Bocachica, Islas del Rosario y San Bernardo, Punta Arena, Tierra Bomba, Isla Fuerte |
-| Insular | Rural | Protección |  | Zonas de arrecifes, zonas de manglares, acantilados y de erosión natural |
-
-La utilización, instalación de publicidad en cualquiera de las zonas de playas requerirá aprobación de la Secretaria de Planeación. Lo anterior sin perjuicio de lo estrablecido en el lay 140 de 1994.
-
-En playas de tipo "PROTECCIÓN POR RIESGO" el único uso compatible será la pesca artesanal y deportiva.
-
-Paragrafo Primero: Las playas de castillogrande tendrán tratamiento especial por la presencia de uso residencial requiere de la disminución de los servicios turísticos y las zonas de reposo.
-
-Las playas de crespo tendrán tratamiento especial por cuanto las obras de deprimido y las estructuras de protección costera generaran nuevas zonas de playas que requerirán su reglamentación en la medida en que se cree playa.
-
-Playa blanca tendrá tratamiento especial por estar en zona de jurisdicción de parques nacionales, podrá restringirse el acceso o limitarse las zonas de reposo y servicios turísticos
-
-Las playas de Bocagrande tendrán un tratamiento especial por ser la zona de mas alta intensidad requiere de la localización ordenada de servicios turísticos que aumenten el goce y disfrute de las playas.
-
-Los tratamientos especiales de que trata el presente artículo son los establecidos en el anexo de que trata el artículo 13 del presente decreto.
-
-Artículo 17. Premisas del Modelo de ocupación. El Modelo de ocupación de playas de que trata el presente decreto se fundamenta en los siguientes principios:
-
-1. La satisfacción, comodidad, seguridad y descanso para el usuario. La sustentabilidad del uso de este recurso ambiental. La generación de escenarios de inclusión e integración social engre las poblaciones interactuantes en estas franjas de suelo de proteccioni fel Distrito de Cartagena.
-
-Articulo 18. Instalaciones temporales en las playas. La Secretaria del Interior tendrá la competencia para entregar siguientes permisos:
-
-1. Instalaciones temporales para celebración de competiciones recreacionales y deportivas en zonas de transición.
-2. Instalaciones temporales para celebración de eventos culturales, en zona de transición
-
-Son actividades temporales en las playas aquellas que de acuerdo con la naturaleza de las mismas, se realicen de manera ocasional, con un periodo comprendido entre 24 horas y máximo 8 días calendario, prorrogables por una sola vez hasta por 30 días. Se exceptúan aquellas realizadas por las entidades del Distrito de Cartagena en cualquiera de sus órdenes.
-
-La DIMAR es la autoridad competente para expedir el permiso para la instalación temporal para celebración de eventos náuticos, en zona de deportes náuticos
-
-Queda prohibido proceder a la instalación de cualquier mobiliario o infraestructura sin haber obtenido los permisos, autorizaciones o licencias respectivas. Los adjudicatarios están obligados a cumplir con las fechas autorizadas desde el inicio hasta el fin de su actividad. Así mismo deberán cumplir con lo siguiente:
-
-1. El horario de funcionamiento se someterá a lo señalado en el presente decreto.
-3. Queda prohibido efectuar depósitos, desechos o almacenamiento de materiales o enseres.
-2. Realizar la limpieza conforme al manual de manejo de residuos solidos.
-4. Los titulares de las instalaciones temporales deberán disponer de un certificado sanitario de las instalaciones.
 
 Artículo 19. Generalidades sobre Instalaciones temporales. Las instalaciones temporales que se autoricen deberán sujetarse a lo establecido en el cuadro de MODELO DE OCUPACION E INTENSIDAD DE ACTIVIDADES, el cual hace parte integral del presente decreto. En todo se deberá atender lo siguiente:
 
 . Campamentos o Acampadas. Se prohibe durante todo el año y a cualquier hora, la instalación de tiendas de campaña en todas las playas del Distrito de Cartagena de Indias.
 
-. Los Eventos. Los eventos se clasifican en eventos culturales y eventos deportivos, lúdicos.
+2. Los Eventos. Los eventos se clasifican en eventos culturales y eventos deportivos, lúdicos.
 
 Eventos culturales. Para tal efecto presentará la siguiente documentación:
 
@@ -385,21 +249,9 @@ La autorización especificará el tipo de productos que puedan ser objeto de ven
 
 Se prohíbe la venta ambulante de aquellos productos cuya normativa específica así lo establezca y todos aquellos carentes de una autorización distrital específica en particular, bebidas y productos alimenticios en general. No se permite la venta, suministro y consumo de bebidas alcohólicas en las playas, paseos, zonas peatonales adyacentes y demás vías públicas, salvo en los lugares de ésta, en los que esté debidamente autorizado, lo cual estará debidamente señalizado.
 
-Artículo 22. De la limpieza de las playas. Las empresas de limpieza de las playas deberá realizar las actividades de limpieza en horarios donde la afluencia de bañistas sea baja, en todo caso y por circustancias fortuitas debera finalizar en la medida de lo posible, sus trabajos antes de las am. En caso de acumulación de algas o restos de temporales, se ampliará este horario, tratando de dejar playas alternativas para los usuarios y residentes de los alrededores. El Gobierno Distrital reglamentará la materia.
+Artículo 22. De la limpieza de las playas. Las empresas de limpieza de las playas deberá realizar las actividades de limpieza en horarios donde la afluencia de bañistas sea baja, en todo caso y por circustancias fortuitas debera finalizar en la medida de lo posible, sus trabajos antes de las 7 am. En caso de acumulación de algas o restos de temporales, se ampliará este horario, tratando de dejar playas alternativas para los usuarios y residentes de los alrededores. El Gobierno Distrital reglamentará la materia.
 
 ## Capítulo II Régimen de autorizaciones y Vigilancia
-
-Artículo 23. Visitas de Inspeccion y control. La Secretaria de Planeación deberá realizar inspecciones periódicas, para verificar el cumplimiento del presente decreto.
-
-Si encuentra algun incumplimiento a los permisos o licencias se procedera al inicio del procedimiento sancionatorio y si tomaran las medidas a que haya lugar.
-
-Artículo 24. Sobre el mobiliario para las zonas de reposo. El mobiliario autorizado para proporcionar sombra en las zonas de reposo será el paraguas o parasol con las dimensiones establecidas por el Gobierno Distrital. El distrito podrá autorizar un mobiliario diferente sin que se altere el paisaje urbano en cualquier caso, Todo, paraguas o elemento instalado en la zona de reposo dentro de la playa, deberá responder a los estándares de estética y ordenación fisica debidamente establecidos, quedando su incumplimiento supeditado a las sanciones previstas en el documento de reglamentación y podrá ser objeto de revocatoria del acto administrativo que permitió su instalación.
-
-El número máximo de paraguas es el establecido en el cuadro anexo denominado MODELO DE OCUPACIÓN E INDICE DE ACTIVIDADES. En todo caso estará limitado por el indice de ocupación y no por el numero de mobiliarios.
-
-En todo caso, la utilización de carpas, camas o cualquier otro tipo mobiliario de reposo podra colocarse detrás de la tercera linea de parasoles siempre que el área autorizada y el indice de ocupación lo permita.
-
-Los paraguas deberán dejar una franja minima de separacion entre ellas, para facilitar el acceso y la movilidad de las personas en la playa, esta distancia deberan estar establecida y diagramada en planos a escala visible en el acto administrtivo que permita la ocupación o permiso por parte del distrito.
 
 Artículo 25. Infraestructura en zona de servicios. Los titulares de establecimientos de comidas y bebidas, kioscos que se encuentren en la playa deberán disponer de los permisos y autorizaciones que fueran necesarios para el desarrollo de su actividad comercial. Estos equipamientos deberán señalizarse de tal manera que sea de fácil reconocimiento visual y la existencia de los mismos estará sujeta a la ocupación pemitida para cada zona. En todo caso deberan contar con los permisos de ocupacion de que trata la normatividad vigente sobre la mai via.
 
@@ -409,7 +261,7 @@ Articulo 26. Banderas de Señalización. Las banderas son instrumentos a traves 
 
 Según las condiciones que presente el mar, la alcaldía de Cartagena y las autoridades de socorro evaluarán e indicarán, respectivamente, el color de la bandera que se colocara, atendiendo a los siguientes criterios:
 
-1. Banderas de color rojo. Este instrumento implica la prohibición del uso para baño. Banderas de color amarillo. Este instrumento implica la toma de medidas de prevención por condiciones climáticas. Bandera verde. Este instrumento implica zona de playa apta para el baño
+1. Banderas de color rojo. Este instrumento implica la prohibición del uso para baño. 2. Banderas de color amarillo. Este instrumento implica la toma de medidas de prevención por condiciones climáticas. 3. Bandera verde. Este instrumento implica zona de playa apta para el baño
 
 Parágrafo. La competencia para la señalización es de la Alcaldía de Cartagena. No podra llevarse a cabo por ninguna persona ajena al servicio. Todos los usuarios de la playa deberán respetar las prohibiciones de baño debidamente señalizadas.
 
@@ -447,7 +299,7 @@ Parágrafo Segundo. Presencia de usos residenciales. Cuando en las diferentes zo
 
 Artículo 32. De los corredores paisajisticos y ambientales. Se definen los siguientes corredores paisajisticos y ambientales, los cuales por su carácter se constituyen en patrimonio ambiental y hacen parte del sistema distrital de espacio público:
 
-1. Todas las vías aledañas a las playas. Todas las playas del territorio del distrito.
+1. Todas las vías aledañas a las playas. 2. Todas las playas del territorio del distrito.
 
 2. Todos los paseos peatonales, malecones, etc. que limiten los frentes costeros del Mar Caribe, de la Bahía de Cartagena y del sistema de caños y lagunas interiores, con áreas de suelo consolidado y que hagan parte de zonas urbanas turísticas, residenciales o comerciales.
 
@@ -459,7 +311,7 @@ Capitulo único Vigencias
 
 Artículo 34. De la Vigencia. El presente decreto rige a partir de su expedición.
 
-En el Distrito de Cartagena, a los DIC. 2015
+En el Distrito de Cartagena, a los 31 DIC. 2015
 
 PUBLÍQUESE CUMPLASE
 
@@ -473,19 +325,152 @@ ACTIVIDADES GENERALES
 
 | Zona | USO PRINCIPAL | USO COMPATIBLE | USO RESTRINGIDO | USO PROHIBIDO |
 | --- | --- | --- | --- | --- |
-| ZONA DE ENLACE Y ARTICULACIÓN DEL ESPACIO PÚBLICO | Zona verde y paseo peatonal | Ciclovia, mobiliario para aseo, señalización e información turística | Parqueo de automotores. Parques lineales | Residencial, Comercial 2 y 3, Institucional 2, 3 y 4, Industrial, portuario 1, Deportivo,, Cultural, Reposo, Seguridad |
-| ZONA DE SERVICIOS | Servicios turísticos | Comercial 1, recreativo, masajes, peinados típicos y trenzas | Institucional 1, mobiliario apto para la comodidad, descanso y seguridad de los bañistas | Venta Ambulante, Residencial, Comercial 2 y 3, Institucional 2, 3 y 4, Industrial, portuario 1, Deportivo, Recreativo, Cultural, Parqueo de automotores. |
-| ZONA DE TRANSICIÓN | Actividades Deportivas, se excluye cualquier actividad relacionada con la práctica de deportes náuticos | Actividades temporales recreativas, culturales y turísticos | Mobiliario que faciliten la practica deportivo, eventos culturales y turísticos | Venta Ambulante, Residencial, Comercial, Institucional, Industrial, portuario, Reposo, Seguridad, Circulación, Paseo, servicios turísticos, Parqueo de automotores. |
-| ZONA DE REPOSO | Reposo y esparcimiento | Seguridad (Vigilancia, control y salvamento) | Institucional | Venta Ambulante, Residencial, Comercial, Institucional, Industrial, Recreativo, Deportivo, Cultural, Parqueo de automotores. |
-| ZONA ACTIVA | Circulación y esparcimiento | Toda actividad dirigida a la recreación de niños en la playa | NA | Venta Ambulante, Residencial, Comercial, Institucional, Industrial, Recreativo, Deportivo, Cultural, Seguridad, Circulación, Paseo, Parqueo de automotores. |
-| ZONA DE BAÑISTAS | Nado y permanencia de bañistas en el mar | NA | NA | Practica de deportes náuticos, circulación marítima de embarcaciones |
 | ZONA PARA DEPORTES NÁUTICOS | Deportes náuticos y circulación de motonaves | NA | NA | Nado y permanencia de bañistas en el mar |
 
+## MODELO DE OCUPACION
+
+ACTIVIDADES GENERALES
+
+| Zona | USO PRINCIPAL | USO COMPATIBLE | USO RESTRINGIDO | USO PROHIBIDO |
+| --- | --- | --- | --- | --- |
+| ZONA DE BAÑISTAS | Nado y permanencia de bañistas en el mar | NA | NA | Practica de deportes náuticos, circulación marítima de embarcaciones |
+
+## MODELO DE OCUPACION
+
+ACTIVIDADES GENERALES
+
+| Zona | USO PRINCIPAL | USO COMPATIBLE | USO RESTRINGIDO | USO PROHIBIDO |
+| --- | --- | --- | --- | --- |
+| ZONA ACTIVA | Circulación y esparcimiento | Toda actividad dirigida a la recreación de niños en la playa | NA | Venta Ambulante, Residencial, Comercial, Institucional, Industrial, Recreativo, Deportivo, Cultural, Seguridad, Circulación, Paseo, Parqueo de automotores. |
+
+## MODELO DE OCUPACION
+
+ACTIVIDADES GENERALES
+
+| Zona | USO PRINCIPAL | USO COMPATIBLE | USO RESTRINGIDO | USO PROHIBIDO |
+| --- | --- | --- | --- | --- |
+| ZONA DE REPOSO | Reposo y esparcimiento | Seguridad (Vigilancia, control y salvamento) | Institucional | Venta Ambulante, Residencial, Comercial, Institucional, Industrial, Recreativo, Deportivo, Cultural, Parqueo de automotores. |
+
+## MODELO DE OCUPACION
+
+ACTIVIDADES GENERALES
+
+| Zona | USO PRINCIPAL | USO COMPATIBLE | USO RESTRINGIDO | USO PROHIBIDO |
+| --- | --- | --- | --- | --- |
+| ZONA DE TRANSICIÓN | Actividades Deportivas, se excluye cualquier actividad relacionada con la práctica de deportes náuticos | Actividades temporales recreativas, culturales y turísticos | Mobiliario que faciliten la practica deportivo, eventos culturales y turísticos | Venta Ambulante, Residencial, Comercial, Institucional, Industrial, portuario, Reposo, Seguridad, Circulación, Paseo, servicios turísticos, Parqueo de automotores. |
+
+## MODELO DE OCUPACION
+
+ACTIVIDADES GENERALES
+
+| Zona | USO PRINCIPAL | USO COMPATIBLE | USO RESTRINGIDO | USO PROHIBIDO |
+| --- | --- | --- | --- | --- |
+| ZONA DE SERVICIOS | Servicios turísticos | Comercial 1, recreativo, masajes, peinados típicos y trenzas | Institucional 1, mobiliario apto para la comodidad, descanso y seguridad de los bañistas | Venta Ambulante, Residencial, Comercial 2 y 3, Institucional 2, 3 y 4, Industrial, portuario 1, Deportivo, Recreativo, Cultural, Parqueo de automotores. |
+
+## MODELO DE OCUPACION
+
+ACTIVIDADES GENERALES
+
+| Zona | USO PRINCIPAL | USO COMPATIBLE | USO RESTRINGIDO | USO PROHIBIDO |
+| --- | --- | --- | --- | --- |
+| ZONA DE ENLACE Y ARTICULACIÓN DEL ESPACIO PÚBLICO | Zona verde y paseo peatonal | Ciclovia, mobiliario para aseo, señalización e información turística | Parqueo de automotores. Parques lineales | Residencial, Comercial 2 y 3, Institucional 2, 3 y 4, Industrial, portuario 1, Deportivo,, Cultural, Reposo, Seguridad |
+
+Notas de la matriz general:
+
 i. Los usos restringidos y compatibles requieren de concepto previo positivo de la secretaria de planeación distrital, quien tendrá la responsabilidad de revisar e inspeccionar según sea cada caso.
+
+## MODELO DE OCUPACION
+
+ACTIVIDADES GENERALES
+
+Notas de la matriz general:
 
 ii. La utilización, instalación de publicidad en cualquiera de las zonas de playas requerirá aprobación del alcalde mayor de Cartagena o de quien este delegue.
 
 iii. En playas de tipo “PROTECCIÓN POR RIESGO” el único uso compatible será la pesca artesanal y deportiva, esta actividad se podrá desarrollar en cualquier otro tipo de playa, previa definición de zonaspor la secretaria de Planeación Distrital
+
+## MODELO DE OCUPACION
+
+ACTIVIDADES GENERALES
+
+Columnas:
+- Zona
+- USO PRINCIPAL
+- USO COMPATIBLE
+- USO RESTRINGIDO
+- USO PROHIBIDO
+
+## MODELO DE OCUPACION E INTENSIDAD DE USO - NORMATIVA DE LAS PLAYAS DE ACUERDO A LA TIPOLOGÍA -
+
+### TURÍSTICA ALTA
+
+LOCALIZACIÓN: BOCAGRANDE, MARBELLA, CIELO MAR LA BOQUILLA.
+
+ACTIVIDADES GENERALES
+
+| Zona | ANCHO MÍNIMO DE LA ZONA | I.OCUPACIÓN | ALTURA MÁXIMA | TIPO DE EQUIPAMIENTO | RESTRICCIÓN AMBIENTAL | AMOBLAMIENTO |
+| --- | --- | --- | --- | --- | --- | --- |
+| ZONA PARA DEPORTES NÁUTICOS |  | NA | NA | NA | Manejo de desechos orgánicos e inorgánicos de la Zona de Servicios | Señalización (Boyas) |
+
+## MODELO DE OCUPACION E INTENSIDAD DE USO - NORMATIVA DE LAS PLAYAS DE ACUERDO A LA TIPOLOGÍA -
+
+### TURÍSTICA ALTA
+
+LOCALIZACIÓN: BOCAGRANDE, MARBELLA, CIELO MAR LA BOQUILLA.
+
+ACTIVIDADES GENERALES
+
+| Zona | ANCHO MÍNIMO DE LA ZONA | I.OCUPACIÓN | ALTURA MÁXIMA | TIPO DE EQUIPAMIENTO | RESTRICCIÓN AMBIENTAL | AMOBLAMIENTO |
+| --- | --- | --- | --- | --- | --- | --- |
+| ZONA DE BAÑISTAS |  | NA | NA | NA | Manejo de desechos orgánicos e inorgánicos de la Zona de Servicios | Señalización (Boyas) |
+
+## MODELO DE OCUPACION E INTENSIDAD DE USO - NORMATIVA DE LAS PLAYAS DE ACUERDO A LA TIPOLOGÍA -
+
+### TURÍSTICA ALTA
+
+LOCALIZACIÓN: BOCAGRANDE, MARBELLA, CIELO MAR LA BOQUILLA.
+
+ACTIVIDADES GENERALES
+
+| Zona | ANCHO MÍNIMO DE LA ZONA | I.OCUPACIÓN | ALTURA MÁXIMA | TIPO DE EQUIPAMIENTO | RESTRICCIÓN AMBIENTAL | AMOBLAMIENTO |
+| --- | --- | --- | --- | --- | --- | --- |
+| ZONA ACTIVA | Ancho: 20% del ancho total de la playa | NA | NA | NA | Manejo de desechos orgánicos e inorgánicos de la Zona de Servicios | Señalización |
+
+## MODELO DE OCUPACION E INTENSIDAD DE USO - NORMATIVA DE LAS PLAYAS DE ACUERDO A LA TIPOLOGÍA -
+
+### TURÍSTICA ALTA
+
+LOCALIZACIÓN: BOCAGRANDE, MARBELLA, CIELO MAR LA BOQUILLA.
+
+ACTIVIDADES GENERALES
+
+| Zona | ANCHO MÍNIMO DE LA ZONA | I.OCUPACIÓN | ALTURA MÁXIMA | TIPO DE EQUIPAMIENTO | RESTRICCIÓN AMBIENTAL | AMOBLAMIENTO |
+| --- | --- | --- | --- | --- | --- | --- |
+| ZONA DE REPOSO | Ancho: 35% del ancho total de la playa | Por cada 200 metros de frente de playa: 40% para instalación libre 60% para instalación de, paraguas o parasoles, Carpas sencillas y dobles (incluidas zonas de circulación) | 2 metros | Casetas de Salvavidas | Manejo de desechos orgánicos e inorgánicos de la Zona de Servicios | Señalización, paraguas o parasoles, sillas asoleadoras |
+
+## MODELO DE OCUPACION E INTENSIDAD DE USO - NORMATIVA DE LAS PLAYAS DE ACUERDO A LA TIPOLOGÍA -
+
+### TURÍSTICA ALTA
+
+LOCALIZACIÓN: BOCAGRANDE, MARBELLA, CIELO MAR LA BOQUILLA.
+
+ACTIVIDADES GENERALES
+
+| Zona | ANCHO MÍNIMO DE LA ZONA | I.OCUPACIÓN | ALTURA MÁXIMA | TIPO DE EQUIPAMIENTO | RESTRICCIÓN AMBIENTAL | AMOBLAMIENTO |
+| --- | --- | --- | --- | --- | --- | --- |
+| ZONA DE TRANSICIÓN | Ancho: 15% del ancho total de la playa siempre y cuando el ancho total de la playa lo permita | NA | NA | NA canchas deportivas | Manejo de desechos orgánicos e inorgánicos de la Zona de Servicios | Señalización |
+
+## MODELO DE OCUPACION E INTENSIDAD DE USO - NORMATIVA DE LAS PLAYAS DE ACUERDO A LA TIPOLOGÍA -
+
+### TURÍSTICA ALTA
+
+LOCALIZACIÓN: BOCAGRANDE, MARBELLA, CIELO MAR LA BOQUILLA.
+
+ACTIVIDADES GENERALES
+
+| Zona | ANCHO MÍNIMO DE LA ZONA | I.OCUPACIÓN | ALTURA MÁXIMA | TIPO DE EQUIPAMIENTO | RESTRICCIÓN AMBIENTAL | AMOBLAMIENTO |
+| --- | --- | --- | --- | --- | --- | --- |
+| ZONA DE SERVICIOS | Ancho: 25% del ancho total de la playa | Por cada 200 metros de frente de playa, I.O. = 0,1 Número Máximo de Módulos: 4 Aislamientos: Frente: 1 m; Fondo: 1 m; laterales: 1 m Distancia mínima entre módulos: 25 m | 5 metros | Kioscos, , zonas de mesa, centro asistencial al bañista, punto de recolección de residuos, puntos de vigilancia y control, Baños públicos, | Manejo de desechos orgánicos e inorgánicos de la Zona de Servicios | Señalización, lavapiés |
 
 ## MODELO DE OCUPACION E INTENSIDAD DE USO - NORMATIVA DE LAS PLAYAS DE ACUERDO A LA TIPOLOGÍA -
 
@@ -498,12 +483,95 @@ ACTIVIDADES GENERALES
 | Zona | ANCHO MÍNIMO DE LA ZONA | I.OCUPACIÓN | ALTURA MÁXIMA | TIPO DE EQUIPAMIENTO | RESTRICCIÓN AMBIENTAL | AMOBLAMIENTO |
 | --- | --- | --- | --- | --- | --- | --- |
 | ZONA DE ENLACE Y ARTICULACIÓN DEL ESPACIO PÚBLICO | Ancho: 5% del ancho total de la playa | NA | NA | Bancas, paradero de buses de transporte público, parqueadero para motos, bicicletas y carros | Manejo de desechos orgánicos e inorgánicos de la Zona de Servicios | Señalización (Boyas) |
-| ZONA DE SERVICIOS | Ancho: 25% del ancho total de la playa | Por cada 200 metros de frente de playa, I.O. = 0,1 Número Máximo de Módulos: 4 Aislamientos: Frente: 1 m; Fondo: 1 m; laterales: 1 m Distancia mínima entre módulos: 25 m | 5 metros | Kioscos, , zonas de mesa, centro asistencial al bañista, punto de recolección de residuos, puntos de vigilancia y control, Baños públicos, | Manejo de desechos orgánicos e inorgánicos de la Zona de Servicios | Señalización, lavapiés |
-| ZONA DE TRANSICIÓN | Ancho: 15% del ancho total de la playa siempre y cuando el ancho total de la playa lo permita | NA | NA | NA canchas deportivas | Manejo de desechos orgánicos e inorgánicos de la Zona de Servicios | Señalización |
-| ZONA DE REPOSO | Ancho: 35% del ancho total de la playa | Por cada 200 metros de frente de playa: 40% para instalación libre 60% para instalación de, paraguas o parasoles, Carpas sencillas y dobles (incluidas zonas de circulación) | 2 metros | Casetas de Salvavidas | Manejo de desechos orgánicos e inorgánicos de la Zona de Servicios | Señalización, paraguas o parasoles, sillas asoleadoras |
-| ZONA ACTIVA | Ancho: 20% del ancho total de la playa | NA | NA | NA | Manejo de desechos orgánicos e inorgánicos de la Zona de Servicios | Señalización |
-| ZONA DE BAÑISTAS |  | NA | NA | NA | Manejo de desechos orgánicos e inorgánicos de la Zona de Servicios | Señalización (Boyas) |
-| ZONA PARA DEPORTES NÁUTICOS |  | NA | NA | NA | Manejo de desechos orgánicos e inorgánicos de la Zona de Servicios | Señalización (Boyas) |
+
+## MODELO DE OCUPACION E INTENSIDAD DE USO - NORMATIVA DE LAS PLAYAS DE ACUERDO A LA TIPOLOGÍA -
+
+### TURÍSTICA ALTA
+
+LOCALIZACIÓN: BOCAGRANDE, MARBELLA, CIELO MAR LA BOQUILLA.
+
+ACTIVIDADES GENERALES
+
+Columnas:
+- Zona
+- ANCHO MÍNIMO DE LA ZONA
+- I.OCUPACIÓN
+- ALTURA MÁXIMA
+- TIPO DE EQUIPAMIENTO
+- RESTRICCIÓN AMBIENTAL
+- AMOBLAMIENTO
+
+## MODELO DE OCUPACION E INTENSIDAD DE USOS - NORMATIVA DE LAS PLAYAS DE ACUERDO A LA TIPOLOGÍA-
+
+### TURÍSTICA MEDIA
+
+LOCALIZACIÓN: CABRERO, CRESPO, LAGUITO SECTOR DEL HOTEL HILTON, ZONA NORTE (comprendida desde los límites de jurisdicción del distrito de Cartagena hasta la boca natural de la boquilla), PLAYA BLANCA
+
+ACTIVIDADES GENERALES
+
+| Zona | ANCHO MÍNIMO DE LA ZONA | I.OCUPACIÓN | ALTURA MÁXIMA | TIPO DE EQUIPAMIENTO | RESTRICCIÓN AMBIENTAL | AMOBLAMIENTO |
+| --- | --- | --- | --- | --- | --- | --- |
+| ZONA PARA DEPORTES NÁUTICOS |  | NA | NA | NA | NA | Señalización (Boyas) |
+
+## MODELO DE OCUPACION E INTENSIDAD DE USOS - NORMATIVA DE LAS PLAYAS DE ACUERDO A LA TIPOLOGÍA-
+
+### TURÍSTICA MEDIA
+
+LOCALIZACIÓN: CABRERO, CRESPO, LAGUITO SECTOR DEL HOTEL HILTON, ZONA NORTE (comprendida desde los límites de jurisdicción del distrito de Cartagena hasta la boca natural de la boquilla), PLAYA BLANCA
+
+ACTIVIDADES GENERALES
+
+| Zona | ANCHO MÍNIMO DE LA ZONA | I.OCUPACIÓN | ALTURA MÁXIMA | TIPO DE EQUIPAMIENTO | RESTRICCIÓN AMBIENTAL | AMOBLAMIENTO |
+| --- | --- | --- | --- | --- | --- | --- |
+| ZONA DE BAÑISTAS |  | NA | NA | NA | NA | Señalización (Boyas) |
+
+## MODELO DE OCUPACION E INTENSIDAD DE USOS - NORMATIVA DE LAS PLAYAS DE ACUERDO A LA TIPOLOGÍA-
+
+### TURÍSTICA MEDIA
+
+LOCALIZACIÓN: CABRERO, CRESPO, LAGUITO SECTOR DEL HOTEL HILTON, ZONA NORTE (comprendida desde los límites de jurisdicción del distrito de Cartagena hasta la boca natural de la boquilla), PLAYA BLANCA
+
+ACTIVIDADES GENERALES
+
+| Zona | ANCHO MÍNIMO DE LA ZONA | I.OCUPACIÓN | ALTURA MÁXIMA | TIPO DE EQUIPAMIENTO | RESTRICCIÓN AMBIENTAL | AMOBLAMIENTO |
+| --- | --- | --- | --- | --- | --- | --- |
+| ZONA ACTIVA | Ancho: 30% del ancho total de la playa | NA | NA | NA | NA | NA |
+
+## MODELO DE OCUPACION E INTENSIDAD DE USOS - NORMATIVA DE LAS PLAYAS DE ACUERDO A LA TIPOLOGÍA-
+
+### TURÍSTICA MEDIA
+
+LOCALIZACIÓN: CABRERO, CRESPO, LAGUITO SECTOR DEL HOTEL HILTON, ZONA NORTE (comprendida desde los límites de jurisdicción del distrito de Cartagena hasta la boca natural de la boquilla), PLAYA BLANCA
+
+ACTIVIDADES GENERALES
+
+| Zona | ANCHO MÍNIMO DE LA ZONA | I.OCUPACIÓN | ALTURA MÁXIMA | TIPO DE EQUIPAMIENTO | RESTRICCIÓN AMBIENTAL | AMOBLAMIENTO |
+| --- | --- | --- | --- | --- | --- | --- |
+| ZONA DE REPOSO | Ancho: 30% del ancho total de la playa | Por cada 200 metros de frente de playa: 40% para instalación libre 60% para instalación de Carpas sencillas y dobles, paraguas o parasoles (incluidas zonas de circulación) | 2 metros | Casetas de Salvavidas | Manejo de desechos orgánicos e inorgánicos de la Zona de Servicios | Señalización, carpas sencillas, carpas dobles, paraguas, sillas asoleadoras |
+
+## MODELO DE OCUPACION E INTENSIDAD DE USOS - NORMATIVA DE LAS PLAYAS DE ACUERDO A LA TIPOLOGÍA-
+
+### TURÍSTICA MEDIA
+
+LOCALIZACIÓN: CABRERO, CRESPO, LAGUITO SECTOR DEL HOTEL HILTON, ZONA NORTE (comprendida desde los límites de jurisdicción del distrito de Cartagena hasta la boca natural de la boquilla), PLAYA BLANCA
+
+ACTIVIDADES GENERALES
+
+| Zona | ANCHO MÍNIMO DE LA ZONA | I.OCUPACIÓN | ALTURA MÁXIMA | TIPO DE EQUIPAMIENTO | RESTRICCIÓN AMBIENTAL | AMOBLAMIENTO |
+| --- | --- | --- | --- | --- | --- | --- |
+| ZONA DE TRANSICIÓN | Ancho: 15% del ancho total de la playa del ancho total de la playa siempre y cuando el ancho total de la playa lo permita | NA | NA | NA | Manejo de desechos orgánicos e inorgánicos de la Zona de Servicios | Señalización |
+
+## MODELO DE OCUPACION E INTENSIDAD DE USOS - NORMATIVA DE LAS PLAYAS DE ACUERDO A LA TIPOLOGÍA-
+
+### TURÍSTICA MEDIA
+
+LOCALIZACIÓN: CABRERO, CRESPO, LAGUITO SECTOR DEL HOTEL HILTON, ZONA NORTE (comprendida desde los límites de jurisdicción del distrito de Cartagena hasta la boca natural de la boquilla), PLAYA BLANCA
+
+ACTIVIDADES GENERALES
+
+| Zona | ANCHO MÍNIMO DE LA ZONA | I.OCUPACIÓN | ALTURA MÁXIMA | TIPO DE EQUIPAMIENTO | RESTRICCIÓN AMBIENTAL | AMOBLAMIENTO |
+| --- | --- | --- | --- | --- | --- | --- |
+| ZONA DE SERVICIOS | Ancho: 20% del ancho total de la playa | Por cada 200 metros, I.O. = 0,1 Máximo 3 Módulos Aislamientos: Frente: 1 m; Posterior: 1 m; laterales: 1 m Distancia mínima entre módulos: 25 m | 3 metros | Kioscos, baños públicos, centro asistencial al bañista, punto de recolección de residuos, puntos de vigilancia y control | Manejo de desechos orgánicos e inorgánicos de la Zona de Servicios | Señalización |
 
 ## MODELO DE OCUPACION E INTENSIDAD DE USOS - NORMATIVA DE LAS PLAYAS DE ACUERDO A LA TIPOLOGÍA-
 
@@ -516,12 +584,40 @@ ACTIVIDADES GENERALES
 | Zona | ANCHO MÍNIMO DE LA ZONA | I.OCUPACIÓN | ALTURA MÁXIMA | TIPO DE EQUIPAMIENTO | RESTRICCIÓN AMBIENTAL | AMOBLAMIENTO |
 | --- | --- | --- | --- | --- | --- | --- |
 | ZONA DE ENLACE Y ARTICULACIÓN DEL ESPACIO PÚBLICO | Ancho: 5% del ancho total de la playa | NA | NA | Bancas, paradero de buses de transporte público, parqueadero para motos, bicicletas y carros | NA | Señalización (Boyas) |
-| ZONA DE SERVICIOS | Ancho: 20% del ancho total de la playa | Por cada 200 metros, I.O. = 0,1 Máximo 3 Módulos Aislamientos: Frente: 1 m; Posterior: 1 m; laterales: 1 m Distancia mínima entre módulos: 25 m | 3 metros | Kioscos, baños públicos, centro asistencial al bañista, punto de recolección de residuos, puntos de vigilancia y control | Manejo de desechos orgánicos e inorgánicos de la Zona de Servicios | Señalización |
-| ZONA DE TRANSICIÓN | Ancho: 15% del ancho total de la playa del ancho total de la playa siempre y cuando el ancho total de la playa lo permita | NA | NA | NA | Manejo de desechos orgánicos e inorgánicos de la Zona de Servicios | Señalización |
-| ZONA DE REPOSO | Ancho: 30% del ancho total de la playa | Por cada 200 metros de frente de playa: 40% para instalación libre 60% para instalación de Carpas sencillas y dobles, paraguas o parasoles (incluidas zonas de circulación) | 2 metros | Casetas de Salvavidas | Manejo de desechos orgánicos e inorgánicos de la Zona de Servicios | Señalización, carpas sencillas, carpas dobles, paraguas, sillas asoleadoras |
-| ZONA ACTIVA | Ancho: 30% del ancho total de la playa | NA | NA | NA | NA | NA |
-| ZONA DE BAÑISTAS |  | NA | NA | NA | NA | Señalización (Boyas) |
-| ZONA PARA DEPORTES NÁUTICOS |  | NA | NA | NA | NA | Señalización (Boyas) |
+
+## MODELO DE OCUPACION E INTENSIDAD DE USOS - NORMATIVA DE LAS PLAYAS DE ACUERDO A LA TIPOLOGÍA-
+
+### TURÍSTICA MEDIA
+
+LOCALIZACIÓN: CABRERO, CRESPO, LAGUITO SECTOR DEL HOTEL HILTON, ZONA NORTE (comprendida desde los límites de jurisdicción del distrito de Cartagena hasta la boca natural de la boquilla), PLAYA BLANCA
+
+ACTIVIDADES GENERALES
+
+Columnas:
+- Zona
+- ANCHO MÍNIMO DE LA ZONA
+- I.OCUPACIÓN
+- ALTURA MÁXIMA
+- TIPO DE EQUIPAMIENTO
+- RESTRICCIÓN AMBIENTAL
+- AMOBLAMIENTO
+
+## MODELO DE OCUPACION E INTENSIDAD DE USOS - NORMATIVA DE LAS PLAYAS DE ACUERDO A LA TIPOLOGÍA-
+
+### TURÍSTICA BAJA
+
+LOCALIZACIÓN: EL LAGUITO, CASTILLOGRANDE, BOCACHICA, ISLAS DEL ROSARIO, PUNTA ARENA, TIERRA BOMBA, BARU
+
+ACTIVIDADES GENERALES
+
+Columnas:
+- Zona
+- ANCHO MÍNIMO DE LA ZONA
+- I.OCUPACIÓN
+- ALTURA MÁXIMA
+- TIPO DE EQUIPAMIENTO
+- RESTRICCIÓN AMBIENTAL
+- AMOBLAMIENTO
 
 ## MODELO DE OCUPACION E INTENSIDAD DE USOS - NORMATIVA DE LAS PLAYAS DE ACUERDO A LA TIPOLOGÍA-
 
@@ -534,12 +630,95 @@ ACTIVIDADES GENERALES
 | Zona | ANCHO MÍNIMO DE LA ZONA | I.OCUPACIÓN | ALTURA MÁXIMA | TIPO DE EQUIPAMIENTO | RESTRICCIÓN AMBIENTAL | AMOBLAMIENTO |
 | --- | --- | --- | --- | --- | --- | --- |
 | ZONA DE ENLACE Y ARTICULACIÓN DEL ESPACIO PÚBLICO | Ancho: 5% del ancho total de la playa | NA | NA | Bancas, paradero de buses de transporte público, parqueadero para motos, bicicletas y carros | NA | Señalización (Boyas) |
+
+## MODELO DE OCUPACION E INTENSIDAD DE USOS - NORMATIVA DE LAS PLAYAS DE ACUERDO A LA TIPOLOGÍA-
+
+### TURÍSTICA BAJA
+
+LOCALIZACIÓN: EL LAGUITO, CASTILLOGRANDE, BOCACHICA, ISLAS DEL ROSARIO, PUNTA ARENA, TIERRA BOMBA, BARU
+
+ACTIVIDADES GENERALES
+
+| Zona | ANCHO MÍNIMO DE LA ZONA | I.OCUPACIÓN | ALTURA MÁXIMA | TIPO DE EQUIPAMIENTO | RESTRICCIÓN AMBIENTAL | AMOBLAMIENTO |
+| --- | --- | --- | --- | --- | --- | --- |
 | ZONA DE SERVICIOS | Ancho: 20% del ancho total de la playa | Por cada 200 metros, I.O. = 0,05 Máximo 3 Módulos Aislamientos: Frente: 1 m; Posterior: 1 m; laterales: 1 m Distancia mínima entre módulos: 25 m | 3 metros | Kiosco, baños públicos, centro asistencial al bañista, punto de recolección de residuos, puntos de vigilancia y control | Manejo de desechos orgánicos e inorgánicos de la Zona de Servicios | Señalización |
+
+## MODELO DE OCUPACION E INTENSIDAD DE USOS - NORMATIVA DE LAS PLAYAS DE ACUERDO A LA TIPOLOGÍA-
+
+### TURÍSTICA BAJA
+
+LOCALIZACIÓN: EL LAGUITO, CASTILLOGRANDE, BOCACHICA, ISLAS DEL ROSARIO, PUNTA ARENA, TIERRA BOMBA, BARU
+
+ACTIVIDADES GENERALES
+
+| Zona | ANCHO MÍNIMO DE LA ZONA | I.OCUPACIÓN | ALTURA MÁXIMA | TIPO DE EQUIPAMIENTO | RESTRICCIÓN AMBIENTAL | AMOBLAMIENTO |
+| --- | --- | --- | --- | --- | --- | --- |
 | ZONA DE TRANSICIÓN | Ancho: 15% del ancho total de la playa del ancho total de la playa siempre y cuando el ancho total de la playa lo permita | NA | NA | NA | Manejo de desechos orgánicos e inorgánicos de la Zona de Servicios | Señalización |
+
+## MODELO DE OCUPACION E INTENSIDAD DE USOS - NORMATIVA DE LAS PLAYAS DE ACUERDO A LA TIPOLOGÍA-
+
+### TURÍSTICA BAJA
+
+LOCALIZACIÓN: EL LAGUITO, CASTILLOGRANDE, BOCACHICA, ISLAS DEL ROSARIO, PUNTA ARENA, TIERRA BOMBA, BARU
+
+ACTIVIDADES GENERALES
+
+| Zona | ANCHO MÍNIMO DE LA ZONA | I.OCUPACIÓN | ALTURA MÁXIMA | TIPO DE EQUIPAMIENTO | RESTRICCIÓN AMBIENTAL | AMOBLAMIENTO |
+| --- | --- | --- | --- | --- | --- | --- |
 | ZONA DE REPOSO | Ancho: 30% del ancho total de la playa | Por cada 200 metros de frente de playa: 40% para instalación libre 60% para instalación de Carpas sencillas y dobles, paraguas o parasoles (incluidas zonas de circulación) | 2 metros | Casetas de Salvavidas | Manejo de desechos orgánicos e inorgánicos de la Zona de Servicios | Señalización, carpas sencillas, carpas dobles, paraguas, sillas asoleadoras |
+
+## MODELO DE OCUPACION E INTENSIDAD DE USOS - NORMATIVA DE LAS PLAYAS DE ACUERDO A LA TIPOLOGÍA-
+
+### TURÍSTICA BAJA
+
+LOCALIZACIÓN: EL LAGUITO, CASTILLOGRANDE, BOCACHICA, ISLAS DEL ROSARIO, PUNTA ARENA, TIERRA BOMBA, BARU
+
+ACTIVIDADES GENERALES
+
+| Zona | ANCHO MÍNIMO DE LA ZONA | I.OCUPACIÓN | ALTURA MÁXIMA | TIPO DE EQUIPAMIENTO | RESTRICCIÓN AMBIENTAL | AMOBLAMIENTO |
+| --- | --- | --- | --- | --- | --- | --- |
 | ZONA ACTIVA | Ancho: 30% del ancho total de la playa | NA | NA | NA | NA | NA |
+
+## MODELO DE OCUPACION E INTENSIDAD DE USOS - NORMATIVA DE LAS PLAYAS DE ACUERDO A LA TIPOLOGÍA-
+
+### TURÍSTICA BAJA
+
+LOCALIZACIÓN: EL LAGUITO, CASTILLOGRANDE, BOCACHICA, ISLAS DEL ROSARIO, PUNTA ARENA, TIERRA BOMBA, BARU
+
+ACTIVIDADES GENERALES
+
+| Zona | ANCHO MÍNIMO DE LA ZONA | I.OCUPACIÓN | ALTURA MÁXIMA | TIPO DE EQUIPAMIENTO | RESTRICCIÓN AMBIENTAL | AMOBLAMIENTO |
+| --- | --- | --- | --- | --- | --- | --- |
 | ZONA DE BAÑISTAS |  | NA | NA | NA | NA | Señalización (Boyas) |
+
+## MODELO DE OCUPACION E INTENSIDAD DE USOS - NORMATIVA DE LAS PLAYAS DE ACUERDO A LA TIPOLOGÍA-
+
+### TURÍSTICA BAJA
+
+LOCALIZACIÓN: EL LAGUITO, CASTILLOGRANDE, BOCACHICA, ISLAS DEL ROSARIO, PUNTA ARENA, TIERRA BOMBA, BARU
+
+ACTIVIDADES GENERALES
+
+| Zona | ANCHO MÍNIMO DE LA ZONA | I.OCUPACIÓN | ALTURA MÁXIMA | TIPO DE EQUIPAMIENTO | RESTRICCIÓN AMBIENTAL | AMOBLAMIENTO |
+| --- | --- | --- | --- | --- | --- | --- |
 | ZONA PARA DEPORTES NÁUTICOS |  | NA | NA | NA | NA | Señalización (Boyas) |
+
+## MODELO DE OCUPACION E INTENSIDAD DE USOS - NORMATIVA DE LAS PLAYAS DE ACUERDO A LA TIPOLOGÍA-
+
+### PROTECCIÓN POR RIESGO
+
+LOCALIZACIÓN: CENTRO, LAGUITO, CABRERO, ISLAS DEL ROSARIO, ZONA NORTE
+
+ACTIVIDADES GENERALES
+
+Columnas:
+- Zona
+- ANCHO MÍNIMO DE LA ZONA
+- I.OCUPACIÓN
+- ALTURA MÁXIMA
+- TIPO DE EQUIPAMIENTO
+- RESTRICCIÓN AMBIENTAL
+- AMOBLAMIENTO
 
 ## MODELO DE OCUPACION E INTENSIDAD DE USOS - NORMATIVA DE LAS PLAYAS DE ACUERDO A LA TIPOLOGÍA-
 
@@ -553,8 +732,30 @@ ACTIVIDADES GENERALES
 | --- | --- | --- | --- | --- | --- | --- |
 | ZONA DE ENLACE Y ARTICULACIÓN DEL ESPACIO PÚBLICO | NA | NA | NA | NA | NA | NA) |
 | ZONA DE SERVICIOS | NA | NA | NA | NA | NA | NA |
+
+## MODELO DE OCUPACION E INTENSIDAD DE USOS - NORMATIVA DE LAS PLAYAS DE ACUERDO A LA TIPOLOGÍA-
+
+### PROTECCIÓN POR RIESGO
+
+LOCALIZACIÓN: CENTRO, LAGUITO, CABRERO, ISLAS DEL ROSARIO, ZONA NORTE
+
+ACTIVIDADES GENERALES
+
+| Zona | ANCHO MÍNIMO DE LA ZONA | I.OCUPACIÓN | ALTURA MÁXIMA | TIPO DE EQUIPAMIENTO | RESTRICCIÓN AMBIENTAL | AMOBLAMIENTO |
+| --- | --- | --- | --- | --- | --- | --- |
 | ZONA DE TRANSICIÓN | NA | NA | NA | NA | NA | NA |
 | ZONA DE REPOSO | NA | NA | NA | NA | NA | NA |
 | ZONA ACTIVA | NA | NA | NA | NA | NA | NA |
+
+## MODELO DE OCUPACION E INTENSIDAD DE USOS - NORMATIVA DE LAS PLAYAS DE ACUERDO A LA TIPOLOGÍA-
+
+### PROTECCIÓN POR RIESGO
+
+LOCALIZACIÓN: CENTRO, LAGUITO, CABRERO, ISLAS DEL ROSARIO, ZONA NORTE
+
+ACTIVIDADES GENERALES
+
+| Zona | ANCHO MÍNIMO DE LA ZONA | I.OCUPACIÓN | ALTURA MÁXIMA | TIPO DE EQUIPAMIENTO | RESTRICCIÓN AMBIENTAL | AMOBLAMIENTO |
+| --- | --- | --- | --- | --- | --- | --- |
 | ZONA DE BAÑISTAS |  | NA | NA | NA | NA | Señalización (Boyas) |
 | ZONA PARA DEPORTES NÁUTICOS |  | NA | NA | NA | NA | Señalización (Boyas) |

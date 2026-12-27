@@ -24,8 +24,9 @@ of the architecture documentation.
 - The rag package lives in rag/backend/rag/. Use make app from rag/;
   do not assume the repository root is a Python project.
 - Next.js lives in rag/frontend/, within the Bun workspace at rag/.
-  Read rag/frontend/AGENTS.md and the installed Next.js documentation before
-  changing frontend code.
+  Follow [rag/frontend/AGENTS.md](rag/frontend/AGENTS.md) and consult the
+  official Next.js documentation for the version pinned in package.json
+  before changing frontend code.
 - Ingestion writes S3. ChromaDB/Ollama EC2 are managed by vector-infraestructura/;
   the application is managed by rag/infrastructure/; S3 belongs to
   ingesta/infrastructure/. Do not move Terraform files or states during cleanup.

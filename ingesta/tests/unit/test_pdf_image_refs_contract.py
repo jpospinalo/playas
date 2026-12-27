@@ -363,55 +363,32 @@ def test_image_hash_and_alt_are_preserved(ending, destination, suffix):
 
 
 @pytest.mark.parametrize(
-    ("source", "expected"),
+    "source",
     [
-        ("jurisdicción14", "jurisdicción"),
-        ("contestó 6", "contestó"),
-        ("INVEMAR) 13", "INVEMAR)"),
-        ("20228", "2022"),
-        ("2021 32 ,", "2021 ,"),
-        ("CPT-CAM-012-21 34", "CPT-CAM-012-21"),
-        ("artículo 14", "artículo 14"),
-        ("ley 99", "ley 99"),
-        ("decreto 2324", "decreto 2324"),
-        ("contestó 56", "contestó 56"),
-        ("contestó 123", "contestó 123"),
-        ("artículo jurisdicción14", "artículo jurisdicción14"),
-        ("ley contestó 6", "ley contestó 6"),
-        ("", ""),
+        "menor de 50 metros",
+        "durante 12 meses",
+        "artículos 15 y 16",
+        "Decreto 2324 de 1984",
+        "jurisdicción14 contestó 6 INVEMAR) 13 20228",
+        "2021 32 , CPT-CAM-012-21 34",
     ],
 )
-def test_prose_keeps_existing_six_pass_contract(source, expected):
-    assert remove_footnote_numbers(source) == expected
+def test_plain_numbers_are_preserved(source):
+    assert remove_footnote_numbers(source) == source
 
 
-def test_multiple_and_repeated_images_with_external_notes():
-    first = "![Figura14](<./Documento 20228/assets/image_" + "b" * 62 + "87.png>)"
-    second = "![Plano 32](./assets/image_" + "c" * 63 + "7.png)"
-    source = f"jurisdicción14 {first} contestó 6\n{second}\n{first}\n20228"
-    expected = f"jurisdicción {first} contestó\n{second}\n{first}\n2022"
-    assert remove_footnote_numbers(source) == expected
+def test_numeric_superscript_is_removed_outside_images():
+    token = "![Figura<sup>14</sup>](./assets/image_abc87.png)"
+    source = f"jurisdicción<sup>14</sup> {token} 13 y contestó 6"
+    assert remove_footnote_numbers(source) == f"jurisdicción {token} 13 y contestó 6"
 
 
-def test_cross_boundary_match_preserves_the_whole_match():
-    token = "![Figura](./assets/image_abc87.png)"
-    source = f"{token} 13 y contestó 6"
-    assert remove_footnote_numbers(source) == f"{token} 13 y contestó"
+def test_repeated_page_label_does_not_consume_orders():
+    from ingest.pdf_to_md.text_cleanup import remove_repeated_blocks
 
-
-def test_image_remains_in_legal_callback_lookback():
-    # The image separates 'ley' from the word: legal context must not leak
-    # across it through token removal or placeholders.
-    token = "![a](x.png)"
-    source = f"ley {token} contestó 6"
-    assert remove_footnote_numbers(source) == f"ley {token} contestó"
-
-
-def test_each_pass_recomputes_image_offsets():
-    token = "![CPT-CAM-012-21 34 y 2021 32 ,](<./assets/image_abc87.png>)"
-    source = f"jurisdicción14 contestó 6 INVEMAR) 13 20228\n{token}\n2021 32 ,"
-    expected = f"jurisdicción contestó INVEMAR) 2022\n{token}\n2021 ,"
-    assert remove_footnote_numbers(source) == expected
+    order = "Se ordena adoptar el Plan Maestro de la bahía de Santa Marta."
+    fixture = f"Página 1 de 19\n\n{order}\n\nPágina 1 de 19\n\n{order}"
+    assert remove_repeated_blocks(fixture, min_occurrences=2) == f"{order}\n\n{order}"
 
 
 @pytest.mark.parametrize("position", ["preamble", "body"])

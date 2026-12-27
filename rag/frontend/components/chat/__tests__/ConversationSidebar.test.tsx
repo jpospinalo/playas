@@ -177,7 +177,7 @@ describe("ConversationSidebar — secuencia entre la salida del panel móvil y l
 		const searchInput = within(searchDialog).getByPlaceholderText(
 			"Buscar conversaciones…",
 		);
-		expect(searchInput).toHaveFocus();
+		await waitFor(() => expect(searchInput).toHaveFocus());
 
 		// Shift+Tab desde el primer elemento enfocable envuelve al último,
 		// sin escaparse del panel (contrato genérico ya cubierto por
@@ -252,12 +252,13 @@ describe("ConversationSidebar — contrato de foco al abrir búsqueda desde móv
 			within(mobileDialog).getByRole("button", { name: "Buscar conversaciones" }),
 		);
 
-		const searchDialog = await screen.findByRole("dialog", {
-			name: "Buscar conversaciones",
+		// El diálogo puede estar montado antes de que su efecto transfiera el foco.
+		await waitFor(() => {
+			const searchDialog = screen.getByRole("dialog", {
+				name: "Buscar conversaciones",
+			});
+			expect(within(searchDialog).getByPlaceholderText("Buscar conversaciones…")).toHaveFocus();
 		});
-		// Foco inicial: el campo de búsqueda (initialFocusRef), no el propio
-		// panel ni el primer botón focuseable.
-		expect(within(searchDialog).getByPlaceholderText("Buscar conversaciones…")).toHaveFocus();
 
 		await user.keyboard("{Escape}");
 
@@ -313,8 +314,9 @@ describe("ConversationSidebar — el fondo permanece bloqueado mientras el panel
 			).not.toBeInTheDocument();
 		});
 		expect(backdrop()).not.toBeInTheDocument();
-		expect(document.activeElement).toBe(openButton);
 		expect(openButton.isConnected).toBe(true);
+		// La restauración del foco ocurre en la limpieza del efecto.
+		await waitFor(() => expect(openButton).toHaveFocus());
 	});
 });
 

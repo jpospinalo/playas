@@ -8,6 +8,8 @@ En ejercicio de sus facultades constitucionales y legales en especial las establ
 
 ## CONSIDERANDO:
 
+## CONSIDERANDO:
+
 Que las playas, aguas marítimas y terrenos de bajamar por su naturaleza son bienes de uso público de la Nación, los cuales se rigen por normas jurídicas encaminadas a asegurar una cumplida satisfacción en el uso público, las actividades recreativas, deportivas, sociales y de explotación comercial.
 
 Que el Artículo 1º de la Constitución Política de Colombia contiene que, "Colombia es un Estado Social de Derecho, organizado en forma de República unitaria, descentralizada, con autonomía de sus entidades territoriales, democrática, participativa y pluralista, fundada en el respeto de la dignidad humana, en el trabajo y la solidaridad de las personas que la integran y en la prevalencia del interés general".
@@ -26,7 +28,7 @@ Que la Constitución Nacional en su Artículo 102°. Contiene que, "el territori
 
 Que la Carta Política de Colombia en su Artículo 209° expresa que, "La función administrativa está al servicio de los intereses generales y se desarrolla con fundamento en los principios de igualdad, moralidad, eficacia, economía, celeridad, imparcialidad y publicidad, mediante la descentralización, la delegación y la desconcentración de funciones. Las autoridades administrativas deben coordinar sus actuaciones para el adecuado cumplimiento de los fines del Estado. La administración pública, en todos sus órdenes, tendrá un control interno que se ejercerá en los términos que señale la ley".
 
-Que Nuestra Carta Magna anuncia en el Artículo 211 que, "La ley señalará las funciones que el Presidente de la República podrá delegar en los ministros, directores descentralizadas, superintendentes, gobernadores, alcaldes y agencias del Estado que la misma ley determine. Igualmente, fijará las condiciones para que las autoridades administrativas puedan delegar en sus subalternos o en otras autoridades. delegación de responsabilidad corresponderá exclusivamente al delegatario, cuyos actos o resoluciones podrá siempre reformar o revocar aquel, reasumiendo la responsabilidad consiguiente. La ley establecerá los recursos que se pueden interponer contra los actos de los delegatarios".
+Que Nuestra Carta Magna anuncia en el Artículo 211 que, "La ley señalará las funciones que el Presidente de la República podrá delegar en los ministros, directores de departamentos administrativos, representantes legales de entidades descentralizadas, superintendentes, gobernadores, alcaldes y agencias del Estado que la misma ley determine. Igualmente, fijará las condiciones para que las autoridades administrativas puedan delegar en sus subalternos o en otras autoridades. La delegación exime de responsabilidad al delegante, la cual corresponderá exclusivamente al delegatario, cuyos actos o resoluciones podrá siempre reformar o revocar aquel, reasumiendo la responsabilidad consiguiente. La ley establecerá los recursos que se pueden interponer contra los actos de los delegatarios".
 
 Que el Artículo 29º de la ley 1551. Modifica el artículo 91 de la Ley 136 de 1994, el cual quedará así: "Artículo 91. Funciones. Los alcaldes ejercerán las funciones que les asigna la Constitución, la ley, las ordenanzas, los acuerdos y las que le fueren delegadas por el Presidente de la República o gobernador respectivo". Además de las contenidas en el mencionado artículo.
 
@@ -69,7 +71,8 @@ Corresponde al alcalde:
 10. Suspender, directamente o a través de su delegado, la realización de juegos o rifas, espectáculos que involucran aglomeraciones de público complejas cuando haya lugar a ello.
 11. Imponer la medida de suspensión de actividad que involucre aglomeración de público compleja.
 12. Establecer, con el apoyo del Gobierno nacional, centros especiales o mecanismos de atención y protección de personas trasladadas o conducidas por el personal uniformado de la Policía y coordinar y desarrollar programas pedagógicos para la convivencia, de conformidad con los lineamientos que para tal efecto establezca el Gobierno nacional.
-13. (Declarado EXEQUBILE mediante Sentencia de la Corte Constitucional C-281 de 2017). Tener en la planta de personal de la administración distrital o municipal, los cargos de inspectores y corregidores de Policia necesarios para la aplicación de este Código.
+13. (Declarado EXEQUBILE mediante Sentencia de la Corte Constitucional C-281 de 2017). 13. Tener en la planta de personal de la administración distrital o municipal, los cargos de inspectores y corregidores de Policia necesarios para la aplicación de este Código.
+
 14. Resolver el recurso de apelación de las decisiones tomadas por las autoridades de Policía, en primera instancia, cuando procedan, siempre que no sean de competencia de las autoridades especiales de Policía.
 15. Conocer de los asuntos a él atribuidos en este Código y en la ley, las ordenanzas y los acuerdos.
 
@@ -237,10 +240,22 @@ Ubicación de Referencia
 | --- | --- | --- | --- | --- | --- |
 | Urbana | Playa Dulce | 76° 44'28,04" W | 8° 05'56,38" N | 76° 44'31,91" W | 8° 05'07,78" N |
 | Rural | Punta Yarumal | 76° 44'50,98" W | 8° 08'05,37" N | 76° 45'35,44" W | 8° 07'14,68" N |
+
+Ubicación de Referencia
+
+| Tipo de Playa | Playa | Punto Inicial - oeste | Punto Inicial - norte | Punto Final - primera coordenada | Punto Final - segunda coordenada |
+| --- | --- | --- | --- | --- | --- |
+| Rural | Punta Yarumal | 76° 44'50,98" W | 8° 08'05,37" N | 76° 45'35,44" W | 8° 07'14,68" N |
 | Rural | Piedrecitas | 76° 44'21,80" W | 8° 09'50,31" N | 76° 44'23,13" W | 8° 09'37,47" N |
 | Rural | Camerún | 76° 44'20,46" W | 8° 10'05,70" N | 76° 44'26,41" W | 8° 09'12,64" N |
 | Rural | La Martina | 76° 44'21,55" W | 8° 09'51,60" N | 76° 44'23,05" W | 8° 10'11,62" N |
 | Rural | Punta de Piedra | 76° 44'45,06" W | 8° 11'29,32" W | 76° 44'39,36" W | 8° 11'01,52" W |
+| Rural | Tie | 76° 45'18,97" W | 8° 14'21,09" N | 76° 45'14,98" W | 8° 14'00,18" N |
+
+Ubicación de Referencia
+
+| Tipo de Playa | Playa | Punto Inicial - oeste | Punto Inicial - norte | Punto Final - primera coordenada | Punto Final - segunda coordenada |
+| --- | --- | --- | --- | --- | --- |
 | Rural | Tie | 76° 45'18,97" W | 8° 14'21,09" N | 76° 45'14,98" W | 8° 14'00,18" N |
 | Rural | Puerto Cesar | 76° 44'04,23" W | 8° 02'06,73" N | 76° 44'09,24" W | 8° 01'13,09" N |
 | Rural | Puerto voy | 76° 44'43,16" W | 8° 00'29,69" N | 76° 44'09,06" W | 7° 59'58,61" N |
@@ -453,7 +468,7 @@ Colombia y Corpourabá; siguiendo las disposiciones de los Planes de manejo de e
 
 Artículo 23. Protección de especies: Se prohíbe la comercialización o consumo de especies marinas declaradas de protección por las autoridades ambientales; así como ejecutar o apoyar las actividades encaminadas a la colección y tráfico de especies animales o vegetales que no cuenten con los permisos y licencias respectivas otorgadas por las autoridades ambientales competentes.
 
-Artículo 24. Especies protegidas: Se prohíbe la elaboración, comercialización y/o consumo de especies o productos derivados de flora y fauna vedados por la ley, así como ejecutar o apoyar actividades encaminadas a la colección y tráfico de especies que no cuenten con los permisos y licencias respectivas otorgadas por las autoridades ambientales competentes.
+Artículo 24. Especies protegidas: Se prohíbe la elaboración, comercialización y/o consumo de especies o productos derivados de flora y fauna vedados por la ley, así como ejecutar o apoyar actividades encaminadas a la colección y tráfico de especies animales o vegetales que no cuenten con los permisos y licencias respectivas otorgadas por las autoridades ambientales competentes.
 
 Artículo 25. Siembra de especies vegetales: Se prohíbe la siembra de especies vegetales ajenas a las que típicamente predominan en estas unidades geomorfológicas asociadas a playa que puedan incidir negativamente con la morfodinámica ecosistema de playa y que no cuenten con un plan de arborización aprobado por la autoridad ambiental competente, que tenga en cuenta entre otras, las variables que intervienen y que garantizan el sostén de especies vegetales para mitigación de impactos asociados a fenómenos de erosión y mejoramiento del microclima y su aspecto estético.
 

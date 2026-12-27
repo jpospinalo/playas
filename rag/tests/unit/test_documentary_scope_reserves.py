@@ -19,9 +19,9 @@ from langchain_core.documents import Document
 from rag.core.domain_scope import EnrichedQuery, QueryRoute, _fallback
 from rag.core.legal_resolution import ResolutionIndex, load_provenance
 
-GOLD = Path(__file__).resolve().parents[3] / "data/chroma-releases/gold-a-cc7bf44b54a9"
-ARCHIVE_SHA = "cc7bf44b54a9309d67e52d77cf7e41fd5e4cd7063168dfc70ffd57785ba7657d"
-PROOF_SHA = "390dc2a8c1f267e908027f0efb348be3139ca9a222f162d7dd5439309aa8b117"
+GOLD = Path(__file__).resolve().parents[3] / "data/chroma-releases/gold-a-c0f00d37730b"
+ARCHIVE_SHA = "c0f00d37730b36f7e65ce436c60eb59310ec895cfa77b6253f55a6893f871a6c"
+PROOF_SHA = "be26114abca63430856091c4ec1ef1e0639cbb253d91f79b4e07768b919b374a"
 QUESTIONS: tuple[tuple[str, str], ...] = (
     (
         "Antioquia-01",

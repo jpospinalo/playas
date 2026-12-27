@@ -20,6 +20,8 @@ Que el Gobierno ha decidido establecer algunas líneas de base recta, conforme a
 
 ### COSTA PACÍFICA
 
+### COSTA PACÍFICA
+
 | Punto (desde) | Latitud Norte / Referencia | Longitud Oeste | Punto (hasta) | Latitud Norte / Referencia | Longitud Oeste |
 |---|---|---|---|---|---|
 | 1 | 07º12'39".3 (Límite Colombia-Panamá) | 77º53'20".9 | 2 | 06º47'07" (Rocas Octavia) | 77º41'30" |
@@ -41,6 +43,12 @@ Que el Gobierno ha decidido establecer algunas líneas de base recta, conforme a
 | 8 | 11º06'50" (Tajamar Bocas de Ceniza) | 74º51'05" | 9 | 10º48'12" (Punta de la Garita) | 75º15'42" |
 | 9 | 10º48'12" (Punta de La Garita) | 75º15'42" | 10 | 10º44'45" (Isla Arena) | 75º21'10" |
 | 10 | 10º44'45" (Isla Arena) | 75º21'10" | 11 | 10º34'35" (Punta Canoas-Norte) | 75º30'28" |
+| 12 | 10º33'30" (Punta Canoas-Sur) | 75º30'52" | 13 | 10º10'10" (Islas del Rosario-Roca Occidental) | 75º48'10" |
+
+### COSTA ATLÁNTICA
+
+| Punto (desde) | Latitud Norte / Referencia | Longitud Oeste | Punto (hasta) | Latitud Norte / Referencia | Longitud Oeste |
+|---|---|---|---|---|---|
 | 12 | 10º33'30" (Punta Canoas-Sur) | 75º30'52" | 13 | 10º10'10" (Islas del Rosario-Roca Occidental) | 75º48'10" |
 | 13 | 10º10'10" (Islas del Rosario-Roca Occidental) | 75º48'10" | 14 | 09º23'42" (Isla Fuerte) | 76º11'23" |
 | 14 | 09º23'42" (Isla Fuerte) | 76º11'23" | 15 | 08º41'07".3 (Cabo Tiburón) | 77º21'50".9 |

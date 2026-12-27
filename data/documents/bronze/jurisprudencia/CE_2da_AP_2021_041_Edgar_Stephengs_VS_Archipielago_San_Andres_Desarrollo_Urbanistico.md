@@ -90,7 +90,9 @@ i) ORDENAR a la Policía Nacional, y al Inspector de Policía de Providencia, EJ
 
 - I.3.1. El  apoderado  judicial  del Ministerio  de  Defensa  -  Armada  Nacional manifestó en el memorial de 25 de enero de 2022 que esa entidad no afectó ni amenazó los derechos colectivos previstos en los literales a) y m) del artículo 4.º de la  Ley  472.  Afirmó  que  se  implementaron  varias  medidas  de  seguridad  en  los alrededores de las instalaciones, con el fin de proteger a la ciudadanía y al territorio insular, de conformidad con los principios de solidaridad y seguridad nacional .
 15. Adujo que el constituyente consideró necesaria la organización de una Fuerza Pública (art. 216), conformada por las Fuerzas Militares y el Cuerpo de Policía, con el propósito de brindar protección a las personas y garantizar la efectividad de los derechos consagrados en la Constitución Política. Concretamente, la finalidad de las fuerzas Militares es la defensa de la soberanía, la independencia, la integridad del territorio nacional y la integridad del orden constitucional.
+
 16. Explicó que el demandante no demostró que resulte necesario reubicar o eliminar las  construcciones  militares  o  policiales,  ni  que  el  proyecto  afecte  la  vida,  la seguridad, el turismo, la cultura o el medio ambiente de la isla. Es más, previo a la compra del predio la Armada Nacional verificó en la fase de planeación que el lote cumpliera las respectivas condiciones de uso del suelo.
+
 17. Mencionó que ' la Armada Nacional en concordancia con el Plan de Desarrollo de Guardacostas 2030, inició coordinaciones en el año 2011 a fin de identificar los requerimientos  y  necesidades  a  realizarse  para  la  ejecución  de  un  proyecto  de puesta en funcionamiento de una Estación de Control de Tráfico Marítimo en la Isla de Providencia, proyecto que posteriormente en virtud del Decreto No. 510 del año 2015 'Por el cual se adopta el Plan Estratégico para el Archipiélago de San Andrés, Providencia y Santa  Catalina',  se  estableció  como  uno  de  los  programas estratégicos, en razón a la Defensa y Seguridad Nacional, orientado directamente a  la  adecuada  ocupación  del  suelo,  la  conservación  de  la  biodiversidad  y  la protección de la riqueza natural del país, pudiendo posicionar estos elementos como activos estratégicos '.
 
 18. En consecuencia, ' en julio del año 2017 se suscribió el contrato de obra No. 9677SAPII013-295-2017 cuyo objeto era la construcción de la Estación de Control de Tráfico  Marítimo  de  Guardacostas,  iniciando  la  ejecución  de  la  obra  el  día  9 de agosto de 2017, que debió ser finalizado en el mes de marzo de 2018; sin embargo, el contratista incumplió sus obligaciones, siendo declarado dicho incumplimiento a
@@ -127,9 +129,9 @@ I.3.2. El  apoderado  de  la Corporación  para  el  Desarrollo  Sostenible  del
 
 29. En su sentir, antes de declarar como zona de protección reforzada la zona de Bowden  Gullie  y  los  ecosistemas  de  manglar  del  sector,  para  evitar  futuras construcciones  en  el  lugar,  es  necesario  adelantar  los  estudios  exigidos  en  la legislación  actual.  Aun  así,  afirmó  que  ese  territorio  es  refugio  de  especies  de importancia local y nacional, permite el control de la erosión, brinda una función paisajística, protege de los vientos fuertes y conecta otros ecosistemas estratégicos, por las siguientes razones:
 
-10 Ibidem , documento denominado ' 18ContestacionCoralina '.
+10 Ibidem , documento denominado ' 18ContestacionCoralina '. '.
 
-'[…]  la  microcuenca  Bowden  con  sus 434  hectáreas  constituye  la  más extensa  de  las  once  microcuencas  existentes,  con  una  ocupación  del,8% del área total de Providencia y Santa Catalina y, que al interior de la microcuenca  se  han  identificado  once  humedales,  de  los  cuales  ocho corresponden  a  manantiales  ligados  al  riachuelo  Bowden  y  tres  de  ellos corresponden a represamientos de agua construidos en diferentes épocas para el suministro de agua de la población local; la cual es utilizada para consumo, riego de cultivos y otras actividades vitales.
+'[…]  la  microcuenca  Bowden  con  sus 434  hectáreas  constituye  la  más extensa  de  las  once  microcuencas  existentes,  con  una  ocupación  del 19,8% del área total de Providencia y Santa Catalina y, que al interior de la microcuenca  se  han  identificado  once  humedales,  de  los  cuales  ocho corresponden  a  manantiales  ligados  al  riachuelo  Bowden  y  tres  de  ellos corresponden a represamientos de agua construidos en diferentes épocas para el suministro de agua de la población local; la cual es utilizada para consumo, riego de cultivos y otras actividades vitales.
 
 Del  mismo  modo,  es  cierto  que  este  ecosistema ayuda  a  mantener  el equilibrio de los seres vivos y el entorno donde se relacionan y,  que el Ministerio de Ambiente y Desarrollo Sostenible, a través del artículo 2.2.1.1.18.2 del Decreto 1076 de 2015 definió como ecosistemas prioritarios de protección  del  país  los  humedales,  rondas  hídricas,  zonas  de  recarga  de acuíferos,  manglares,  y  estuarios,  entre  otros,  determinando  además  la necesidad  de  generar  planes  de  manejos  y  gestión  que  garanticen  su conservación.
 
@@ -137,6 +139,7 @@ Además, según el Informe No. 1669-2021 de la Procuraduría General de la Naci�
 
 - I.3.3. La apoderada del municipio de Providencia y Santa Catalina Islas, en el oficio de 25 de enero de 2022, afirmó que el ente territorial solicitó a la Armada Nacional  la  suspensión  del  proyecto  de  infraestructura,  a  través  de  los  oficios SP0342021  de  6 de  mayo  de  2021,  SP0452021  de  19 de  mayo  de  2021, SP0412021 de 24 de mayo de 2021 y SP0462021 de 25 de mayo de 2021 . En consecuencia,  el  municipio  realizó  todas  las  gestiones  de  control  y  vigilancia establecidas en el artículo 2.2.64.11 del Decreto 1077 de 2015.
 31. Consideró  que  el  demandante  además  de  afirmar  que  determinados  hechos violan los derechos e intereses colectivos, tiene la carga procesal de demostrar los supuestos fácticos de sus alegaciones.
+
 32. En consecuencia, como medios de defensa, propuso las excepciones de: i) ' falta de  legitimación  en  la  causa  por  pasiva ';  ii)  ' inexistencia  de  vulneración  de  los derechos  colectivos  por  parte  del  municipio ';  iii)  ' inepta  demanda  por  falta  del cumplimiento de los requisitos establecidos en la ley '; y iv) ' ausencia de pruebas '.
 
 11 Ibidem , documento denominado ' 30ContestacionMunicipio '.
@@ -156,7 +159,7 @@ TERCERO: DECLÁRESE la falta de legitimación en la causa por pasiva de la Corpo
 
 CUARTO:
 
-Sin lugar a costas en la instancia. […]'.
+Sin lugar a costas en la instancia. […]'. […]'.
 
 36. Para  arribar  a  esa  determinación,  el a  quo explicó  primero  que  la  Armada Nacional  era  el  único  sujeto  del  extremo  pasivo  que  contaba  con  legitimación material en la causa, pues las demás entidades demandadas no participaron ' por acción  u  omisión  en  el  hecho  del  cual  se  endilga  la  violación  de  los  derechos Ibidem , documento denominado ' 16ContestacionPona l'.
 
@@ -164,10 +167,14 @@ colectivos,  es  decir,  la  construcción  del  proyecto  de  base  naval  en  
 
 37. Adujo  que  ' CORALINA  y  la  Alcaldía  de  Providencia  y  Santa  Catalina  han realizado las acciones dentro de sus competencias  legales procurando  la suspensión de la construcción del proyecto de base naval antes mencionado incluso con anterioridad a la interposición del presente medio de control, de ello dan fe el acto administrativo 564 del 25 de octubre de 2021 (…) y los múltiples comunicados y misivas emitidos por la Secretaría de Planeación Municipal de Providencia y Santa Catalina con destino al Ministerio de Defensa - Armada Nacional '.
 38. Alegó  que  el  actor  popular  confundió  a  ' la  Policía  Nacional  con  la  función  de comisaría  de  policía  a  cargo  de  la  Alcaldía  Municipal  de  Providencia  y  Santa Catalina ', razón por la que la Policía Nacional no detentaba responsabilidades en el caso concreto.
+
 39. Posteriormente, estudió los derechos previstos en los literales a) y m) del artículo 4° de la Ley 472 de 1998 y valoró el acervo probatorio. Mencionó que el proyecto en cuestión no cumplió con las normas urbanísticas aplicables, y tampoco obtuvo todos los permisos ambientales que eran exigibles. En ese contexto, explicó que la parte accionada posee una mera expectativa de un derecho que no se consolidó.
+
 40. Puso de presente que existe una clara distinción entre un derecho adquirido y una  mera  expectativa.  El  concepto  de  mera  expectativa  se  refiere  a  aquellas ' probabilidades de  adquisición futura  de  un  derecho  que,  por  no  haberse consolidado,  pueden  ser  reguladas  con  sujeción  a  parámetros  de  justicia  y  de equidad. (Además,) en las meras expectativas, resulta probable (más no obligatorio) que los presupuestos lleguen a consolidarse en el futuro. (Mientras que) el derecho adquirido se entiende incorporado al patrimonio de la persona, por cuanto se ha perfeccionado durante la vigencia de una ley '.
+
 41. Recordó que el EOT de las islas estableció que el uso principal del predio de la Armada Nacional  es  la  conservación  de  la  flora,  la  constitución  de  una  reserva ictiológica  y  la  conservación  del  entorno  natural.  En  consecuencia, indicó que la Armada Nacional debía tener presente que los atributos del derecho de dominio se encuentran limitados o restringidos por la función ecológica de la propiedad.
 42. Advirtió que ' dicha limitación es legítima en el entendido de que se realiza con base en normas existentes en el ordenamiento, necesarias para la protección del derecho  al  medio  ambiente  y  el  desarrollo  sostenible,  puesto  que  no  existe  un mecanismo diferente a la coerción normativa que logre generar un impacto en el comportamiento de los propietarios. Asimismo, la limitación resulta proporcional en sentido estricto, al mantener intacto el núcleo esencial del derecho a la propiedad '.
+
 43. Reconoció  que  ' el  certificado  de  uso  del  suelo  donde  se  ubica  el  predio mencionado  también  está  clasificado  como  'centro  poblado  rural  (…)  con  uso
 
 principal habitacional y uso complementario institucional'. No obstante, el mismo documento hace la salvedad de que la zona igualmente está afectada en su uso por los valores ambientales de 'área de aislamiento de drenaje o Gullie (…), zona de manglar (…), buffer de manglar (…), zona playa (…) y de retiro borde costero' '.
@@ -201,7 +208,7 @@ es el ' institucional ', como lo demuestra la Escritura Pública No. 0564 de 22 
 14 Expediente  digital  Samai,  anotación,  documento  ' 101\_880012333000202100041024EXPEDIENTEDIGI2023083014 1925 ', contiene link de carpeta one drive que incluye un documento denominado ' 91Auto042ConcedeApelacion '.
 
 ## Demandados: Ministerio de Defensa Nacional - Armada Nacional y otros.
-55. Esta autoridad judicial, a través de auto de.° de septiembre de 2023 , admitió el recurso de apelación y advirtió a los sujetos procesales que no había lugar a dar traslado  para  alegar  de  conclusión.  También  informó  al  Ministerio  Público  que  se encontraba habilitado para emitir concepto en la presente causa hasta antes de que el proceso ingresara al despacho para emitir sentencia.
+55. Esta autoridad judicial, a través de auto de 1.° de septiembre de 2023 , admitió el recurso de apelación y advirtió a los sujetos procesales que no había lugar a dar traslado  para  alegar  de  conclusión.  También  informó  al  Ministerio  Público  que  se encontraba habilitado para emitir concepto en la presente causa hasta antes de que el proceso ingresara al despacho para emitir sentencia.
 
 56. Mediante oficio de 15 de septiembre de 2016 , la parte actora insistió en los argumentos propuestos en la demanda y en los alegatos de conclusión de primera instancia. Adujo que ' la consecuencia jurídica de contar con algunos permisos que requiere un  proyecto como  este,  no  es la posibilidad  de  pasar por alto, determinantes ambientales contenidas en el ordenamiento ambiental del territorio del municipio de Providencia y Santa Catalina '. Además, el proyecto no respeta la integridad del territorio ancestral de ese grupo étnico.
 
@@ -236,7 +243,9 @@ es el ' institucional ', como lo demuestra la Escritura Pública No. 0564 de 22 
 
 64.  También  señaló  que  la  construcción  de  la  ' Estación  de  Control  de  Tráfico Marítimo ' hace parte del programa estratégico de Defensa y Seguridad Nacional aprobado a través del Decreto 510 del año 2015 , a saber:
 
-'[…] La Armada Nacional ha vigilado continuamente nuestro mar para garantizar la  seguridad  de  los  pescadores  que  desarrollan  su  actividad  en  esa  área. Actualmente  en  las  zonas  marítimas  de  los  cayos  no  se  cuenta  con plataformas sobre las cuales se puedan disponer estaciones de guardacostas para investigación científica y reparación de embarcaciones de diferente naturaleza, entre otros fines navales, lo cual es prioritario para el archipiélago . […]' (Negrilla fuera de texto). Así pues, para desatar este punto de la controversia, la Sala pone de presente que  al  apelante  le  asiste  la  razón  cuando  señala  que  el  Estado  colombiano  es responsable de mantener la paz e instaurar un sistema jurídico-político estable, en el que sea posible la convivencia ciudadana . Dicho objetivo se le encomendó a la Fuerza Pública  y, por ello, las Fuerzas Militares se encargan de la defensa de la soberanía, la independencia, la integridad del territorio nacional y la salvaguarda del orden constitucional  (artículos.°, 2.°, 3.° y 217 de la Constitución Política).
+'[…] La Armada Nacional ha vigilado continuamente nuestro mar para garantizar la  seguridad  de  los  pescadores  que  desarrollan  su  actividad  en  esa  área. Actualmente  en  las  zonas  marítimas  de  los  cayos  no  se  cuenta  con plataformas sobre las cuales se puedan disponer estaciones de guardacostas para investigación científica y reparación de embarcaciones de diferente naturaleza, entre otros fines navales, lo cual es prioritario para el archipiélago . […]' (Negrilla fuera de texto). Así pues, para desatar este punto de la controversia, la Sala pone de presente que  al  apelante  le  asiste  la  razón  cuando  señala  que  el  Estado  colombiano  es responsable de mantener la paz e instaurar un sistema jurídico-político estable, en el que sea posible la convivencia ciudadana
+
+. Dicho objetivo se le encomendó a la Fuerza Pública  y, por ello, las Fuerzas Militares se encargan de la defensa de la soberanía, la independencia, la integridad del territorio nacional y la salvaguarda del orden constitucional  (artículos 1.°, 2.°, 3.° y 217 de la Constitución Política).
 
 66. En lo que atañe a la protección del mar territorial, de la zona económica exclusiva y  de  la  plataforma  continental,  la  Ley  10  de  1978 ,  en  su  artículo  11,  confió  al Gobierno  Nacional  la  tarea  de  determinar  cuál  sería  la  autoridad  encargada  de ' proveer la vigilancia y defensa de las áreas marítimas colombianas y alcanzar el debido  aprovechamiento  de  los  recursos  naturales  vivos  y  no  vivos  que  se encuentren en dichas áreas, en beneficio de las necesidades  del pueblo colombiano, y el desarrollo económico del país '.
 
@@ -356,6 +365,7 @@ PARÁGRAFO: De igual forma, es preciso reiterar que la presente evaluación se r
 1.  Se  debe  tramitar  el permiso  de  prospección  y  explotación  de  aguas subterráneas , y permiso de concesión de aguas subterráneas ; adicionalmente se debe tramitar permiso de vertimientos para la salmuera (aguas de rechazo) de la citada planta.
 2. Se requiere tramitar el permiso de vertimiento para la Planta de Tratamiento de Aguas Residuales propuesta por la operación de la Estación.
 3. En caso de requerirlo, se deberá tramitar ante Coralina el permiso de tala y/o reubicación de las especies arbóreas que se requieran. […]' . (Negrilla fuera de texto). El 2 de agosto de 2016, la Secretaría de Planeación de Providencia y Santa Catalina Islas emitió el certificado de uso de suelo SP-CUS-155, en el que clasificó el predio como ' centro poblado rural ',  ' retiro drenajes '  y  ' retiro borde costero '. A partir de esta clasificación la autoridad urbanística local precisó que el área utilizable era de  637.57 metros  cuadrados.  Ese  perímetro se utilizó  en  los  mapas arquitectónicos de la obra previamente citados. Del citado documento se destaca el siguiente apartado:
+
 5. '[…] Una vez consultado el sistema de información geográfica y el esquema de ordenamiento territorial, se verificó que el lote propiedad del señor (a) Armada Expediente  digital  Samai,  anotación,  documento  denominado  ' 35\_8800123330002021000410222EXPEDIENTEDIGI 20230830140520 ' , folio 332 y ss.
 
 UBLICA:759
@@ -403,9 +413,11 @@ BAREY
 
 '[…] revisada la documentación aportada por el contraalmirante JOHN CARLOS FLÓREZ  BELTRÁN  COMANDANTE  GUARDACOSTAS  DE  LA  ARMADA NACIONAL, del proyecto construcción estación de control de tráfico Marino de la  Isla  de  providencia  Islas  y  según  informe  de  visita  técnica  de  fecha  10 de octubre de 2016, los estudios y diseños CUMPLEN con las normas de sismo resistencia del orden nacional, aplicables para el archipiélago de san Andrés, Providencia y Santa Catalina Islas.
 
-Lo  anterior  con  base  en  el  artículo  192  numeral  1  literal  C  del  decreto Nacional 019 de 2012 . […]' (Negrilla fuera de texto). En el plenario también reposa la Resolución 0499-201 MD-DIMAR-SUBDEMARALIT de 27 de julio de 2017, modificada por la Resolución 0092-2020) MD-DIMARSUBDEMAR-ALlT de 9 de marzo de 2020, en la que la Dirección General Marítima otorgó a la Armada Nacional una concesión marítima que comprende un área total de.000 m2, ubicados en jurisdicción de la Capitanía de Puerto de Providencia. El mismo acto autorizó la construcción del muelle de Guardacostas de Providencia para embarcaciones menores.
+Lo  anterior  con  base  en  el  artículo  192  numeral  1  literal  C  del  decreto Nacional 019 de 2012 . […]' (Negrilla fuera de texto). En el plenario también reposa la Resolución 0499-201 MD-DIMAR-SUBDEMARALIT de 27 de julio de 2017, modificada por la Resolución 0092-2020) MD-DIMARSUBDEMAR-ALlT de 9 de marzo de 2020, en la que la Dirección General Marítima otorgó a la Armada Nacional una concesión marítima que comprende un área total de 4.000 m2, ubicados en jurisdicción de la Capitanía de Puerto de Providencia. El mismo acto autorizó la construcción del muelle de Guardacostas de Providencia para embarcaciones menores.
+
 85. Además,  obra  la  Resolución  193  de  24 de  junio  de  2020  relacionada  con  la concesión de aguas de mar superficiales , así como la Resolución 1179 de 26 de diciembre de 2016 que resolvió la solicitud de tala, poda y transporte de árboles, junto con  el  Auto  015  de  22 de  enero  de  2020  conforme  al  cual  Coralina  archivó  un expediente de aprovechamiento forestal, tras advertir el acatamiento de la medida compensatoria de siembra de 60 árboles .
 86. Igualmente reposan las Resoluciones 144 de 20 de abril de 2020 y 207 de 13 de julio de 2020, por medio de las cuales Coralina otorgó permiso de vertimientos para el citado  proyecto  por  el  término  de  5  años ,  previa  instalación  de  un  sistema  de tratamiento de aguas residuales.
+
 87. De las pruebas que se acaban de citar se tiene que  la  Armada  Nacional,  en principio,  obtuvo  una serie  de permisos  y  autorizaciones  en  virtud  de  los  cuales asumió que podía llevar a cabo las citadas obras. Sin embargo, lo cierto es que la autoridad castrense y Coralina debieron advertir que la construcción de la infraestructura del muelle, al ser parte de un aérea protegida del SINAP, estaba sujeta a la obtención del respectivo licenciamiento ambiental.
 
 88. El  10 de  noviembre  de  2000,  la  UNESCO  declaró  e  incorporó  la  reserva  de biosfera ' Seaflower ' a la Red Mundial de reservas de la Biosfera. En consecuencia, el Expediente digital Samai, anotación, documento ' 101\_880012333000202100041024EXPEDIENTEDI GI20230830141925 ', contiene link de carpeta one drive en la que reposa el documento denominado ' 56MemorialCoralina ', folio 822 y ss.
@@ -418,7 +430,7 @@ entonces Ministerio de Ambiente, Vivienda y Desarrollo Territorial, mediante Res
 
 89. El  MADS,  mediante  la  Resolución  977  de  24 de  junio  de  2014 ,  adicionó  la Resolución 107 de 2005 en el sentido de asignar al ' Área Marina Protegida Reserva de Biosfera Seaflower ' la categoría de distrito de manejo integrado. El artículo 2° de la Resolución 977 precisó que: ' el Área de Distrito de Manejo Integrado 'Área Marina Protegida Reserva de Biosfera Seaflower' no incluye las áreas emergidas de la isla de San Andrés , Isla de Providencia y Santa Catalina, el Parque Natural Nacional Old Providence Mc Been Lagoon, el Parque Regional Natural Jhonny Cay y el Parque Regional Natural Old Point ' (negrilla fuera de texto).
 
-90. En consecuencia, el consejo Directivo de Coralina, mediante Acuerdos 025 de 4 de  agosto  de  2005   y  002  de  22 de  octubre  de  2019 ,  zonificó  y  estableció  la regulación  general  de  usos  dentro  de  las  zonas  que  conforman  el  Área  Marina Protegida a partir de categorías: zona de uso general, zona de uso especial, zona de recuperación y uso sostenible de los recursos hidrobiológicos, zona de conservación  (NO  TAKE),  zona  de  preservación  (NO  ENTRY)  y  zona  de  uso sostenible de pesca artesanal (PA).
+90. En consecuencia, el consejo Directivo de Coralina, mediante Acuerdos 025 de 4 de  agosto  de  2005   y  002  de  22 de  octubre  de  2019 ,  zonificó  y  estableció  la regulación  general  de  usos  dentro  de  las  zonas  que  conforman  el  Área  Marina Protegida a partir de 6 categorías: zona de uso general, zona de uso especial, zona de recuperación y uso sostenible de los recursos hidrobiológicos, zona de conservación  (NO  TAKE),  zona  de  preservación  (NO  ENTRY)  y  zona  de  uso sostenible de pesca artesanal (PA).
 
 91. Respecto de esa área protegida, Coralina advirtió en el escrito de contestación de la demanda que el muelle objeto del litigio hace parte del Distrito de Manejo Integrado del Área Marina Protegida de la Reserva de Biosfera Seaflower, de conformidad con el ' Informe No. 1669-2021 de la Procuraduría General de la Nación 'VISITA IN SITU AL  PROYECTO  DE  CONSTRUCCIÓN  DE  LA  ESTACIÓN  DE  CONTROL  DE TRÁFICO  MARÍTIMO  EN  LA  ISLA  DE  PROVIDENCIA ' y  la  actual  regulación (Acuerdo 002 de 2019) '. Esos documentos señalan que ' el muelle se encuentra en una Zona de Conservación (No Take) del Distrito de Manejo Integrado del Área Marina Protegida de la Reserva de Biosfera Seaflower '  (negrilla fuera  de texto).
 
@@ -441,8 +453,10 @@ compilado  por  el  Decreto  1076  de  2015,  es  responsable  de  aprobar  las 
 
 En esta zona sólo se permitirán actividades de investigación, recuperación y/o  restauración  ecológica  de  ecosistemas  degradados,  monitoreo, educación ambiental, ecoturismo y recreación de bajo impacto . […]'. Por ende, no es cierta la premisa del apelante sobre la obtención de todas las autorizaciones ambientales que eran aplicables, en la medida en que el muelle ocupa y modifica el uso de la zona sumergida del Distrito de Manejo Integrado ' Área Marina Protegida Reserva de Biosfera Seaflower ', cuya viabilidad se evalúa a través de una licencia ambiental.
 95. Aunado  a  ello,  la  Secretaría  de  Planeación  de  Providencia,  a  través  de certificado  de  uso  del  suelo  CUS/228/2021  de  24 de  febrero  de  2021 ,  derogó tácitamente el certificado SP-CUS-1552 de agosto de 2016, según el cual la Armada Nacional  podía  utilizar  637,57  metros  cuadrados  del  predio  del  litigio  para  uso ' institucional '.
+
 96. Ese acto administrativo  aclaró  que,  si  bien  es  cierto  el  predio  de  la  Armada Nacional pertenece a un centro poblado rural con uso complementario institucional, también lo es que el 63% de ese territorio se encuentra en el área de aislamiento de drenaje o gullie, el 10% en zona de manglar, el 87% en buffer de manglar y el 4% en zona playa. Veamos:
-4. '[…] Una vez consultado el Sistema de Información Geográfica (SIG), el Esquema de Ordenamiento Territorial (EOT) y la información catastral con la que cuenta esta  dependencia  la  cual  es  suministrada  por  el  Instituto  Geográfico  Agustín Codazzi (IGAC), el predio identificado con número catastral 885640001000000290001000000000, ubicado en la Isla de Providencia, sector de Old Town, está clasificado como Centros Poblados . (…). Los proyectos, obras o actividades de construcción de infraestructura o agroindustria que se pretendan realizar en las áreas protegidas públicas nacionales de  que  trata  el  presente  decreto  o  distintas  a  las  áreas  de  Parques  Nacionales Naturales,  siempre  y cuando  su  ejecución  sea  compatible  con  los  usos  definidos  para  la  categoría  de  manejo respectiva .
+
+4. '[…] Una vez consultado el Sistema de Información Geográfica (SIG), el Esquema de Ordenamiento Territorial (EOT) y la información catastral con la que cuenta esta  dependencia  la  cual  es  suministrada  por  el  Instituto  Geográfico  Agustín Codazzi (IGAC), el predio identificado con número catastral 885640001000000290001000000000, ubicado en la Isla de Providencia, sector de Old Town, está clasificado como Centros Poblados . (…) 13. Los proyectos, obras o actividades de construcción de infraestructura o agroindustria que se pretendan realizar en las áreas protegidas públicas nacionales de  que  trata  el  presente  decreto  o  distintas  a  las  áreas  de  Parques  Nacionales Naturales,  siempre  y cuando  su  ejecución  sea  compatible  con  los  usos  definidos  para  la  categoría  de  manejo respectiva .
 
 Lo anterior no aplica a proyectos, obras o actividades de infraestructura relacionada con las unidades habitacionales y actividades de mantenimiento y rehabilitación en proyectos de infraestructura de transporte de conformidad con lo dispuesto en el artículo 44 de la Ley 1682 de 2013, salvo las actividades de mejoramiento de acuerdo con lo dispuesto el artículo 2.2.2.5.4.4.del presente Decreto. […]' Ibid ., folios 399 y ss.
 
@@ -456,6 +470,7 @@ Observaciones:  hecho  cruce  del  predio  con  relación  a  las  áreas  de pr
 
 -  Un 63% del predio se encuentra en un área de aislamiento de drenaje o gullie ,  un 10% en una zona de manglar y un 87% en buffer de manglar .  Así mismo, un 4% de este se encuentra en una zona playa […]'. (Negrilla fuera de texto). Con base en ello, la Secretaría de Planeación Municipal informó al Capitán de Puerto de Providencia mediante oficio de 2 de marzo de 2021 que:
 - '[…] cualquier  tipo  de  construcción,  que  irrespete  las  afectaciones ambientales  señaladas  en  el  predio  identificado  con  número  catastral 88564000100000029000100000,  y  que  se  contienen  en  el  respectivo Certificado de Usos de Suelo, deberán ser suspendidas y posteriormente demolidas […]' . (Negrilla fuera de texto). Más  adelante,  a  través  de  oficio  de  9 de  marzo  de  2021,  la  Secretaría  de Planeación Municipal del ente territorial reiteró el mismo  requerimiento al comandante de la Estación de Guardacostas, en estos términos:
+
 - '[…] sobre el predio identificado con número catastral 885640001000000290001000000,  donde  se  pretende  construir  la  Base  de Guardacostas que fue rechazada por la comunidad en el trámite de Consulta Previa, en el año 2015, pesa un 97% de afectaciones ambientales, mismas que reiteramos, consisten en '(…)[u]n 63% del predio se encuentra en un área de aislamiento de drenaje o gullie, un 10% en una zona de manglar y un 87% en buffer de manglar. Así mismo, un 4% de este se encuentra en una zona playa.'
 
 Por  ello,  se  informa  que  es  de  antemano  improcedente  expedir  licencia  o autorización  de  construcción  alguna  sobre  dicho  predio,  toda  vez  que  bajo ninguna  circunstancia,  aun  mediando  una  situación  de  desastre,  está  dado construir en '(…)[á]reas o zonas de protección ambiental y en suelo clasificado como de protección por el plan de ordenamiento territorial o en los instrumentos que lo desarrollen y complementen (…)', en los términos del artículo 2.2.6.3.3 del Decreto 1077 de 2015, que se encuentra vigente.
@@ -472,7 +487,11 @@ UBLICA JULID 2015
 
 101.  La autoridad ambiental explicó que el aludido predio presentaba las siguientes vulnerabilidades que ponían en riesgo los servicios ecosistémicos existentes:
 
-'[…]. Luego del paso de huracán IOTA el pasado de noviembre de 2020 y de conformidad al documento análisis preliminar de los impactos del huracán IOTA sobre  las  condiciones  ambientales  y  ecosistemas  marinos  y  costeros  en  el Archipiélago de San Andrés, Providencia y Santa Catalina […] en otros lugares los parches de manglar parecen haber desaparecido casi por completo . […].
+'[…]. Luego del paso de huracán IOTA el pasado 16 de noviembre de 2020 y de conformidad al documento análisis preliminar de los impactos del huracán IOTA sobre  las  condiciones  ambientales  y  ecosistemas  marinos  y  costeros  en  el Archipiélago de San Andrés, Providencia y Santa Catalina […] en otros lugares los parches de manglar parecen haber desaparecido casi por completo . […].
+
+Prono a
+
+2221
 
 Prono a
 
@@ -494,6 +513,7 @@ Con  434  hectáreas  de  extensión,  la  microcuenca  Bowden  integra 14 humed
 
 - '[…].  Que, de  conformidad  al  Esquema  de  Ordenamiento  Territorial del Municipio de Providencia y Santa Catalina, existe un fuerte conflicto toda vez que el  área  se  encuentra  sobre  la  zona  de  retiro  de  drenaje  y  retiro  de  borde costero donde el Esquema de Ordenamiento Territorial restringe las construcciones permanentes .
 3.  Teniendo  en  cuenta  las  nuevas  condiciones  y  áreas  post  IOTA, no  se  da cumplimiento a lo  establecido en el artículo 2.2.1.1.1.8.2 del Decreto 1076 de 2015 (Artículo 3 del Decreto 1449 de 1977), donde se establece que se debe dejar una franja no inferior a 30 metros de ancho, paralelas a las líneas de mareas máximas,  a  cada  lado  de  los  cauces  de  ríos,  quebradas  y  arroyos,  sean permanente o no , y alrededor de los lagos o depósitos de agua.
+
 4.  Se  recomienda declarar  el  área ,  incluyendo  el  predio  con  identificación catastral  885640001000000290001000000 zona  de  restauración  y  posterior conservación dada su importancia ecológica expresada con anterioridad en el concepto técnico.
 5. Remover  toda la infraestructura y/o inmueble temporal, tensores antrópicos presentes a fin de permitir el proceso de restauración natural del sitio .
 6. Realizar los estudios detallados para identificación de Amenazas del área.
@@ -509,7 +529,7 @@ LETENDA
 
 104.  Posteriormente, mediante informe técnico 171 de 7 de mayo de 2021 , Coralina observó que el predio afectado continuaba siendo ocupado de manera indebida, así:
 
-'[…]. El día 07 de mayo de 2021, se procedió a efectuar visita a la instalación del comando especifico de Guarda Costa, ubicado sobre las playas y manglares del sector de Old town, en la cual se evidencia la instalación de un campamento con un total de casa carpas , un área de lavado que cuenta con una máquina de lavado y dos tanques de agua de 250 Its , un área de baño que cuenta con dos duchas móviles y otras dos hechas con cuatro troncos recubiertas con un tipo de plástico , una cocineta instalada en una construcción de material , una casa para dos caninos de aproximadamente 4 meses de edad y finalmente un  área  en  donde  se  evidencia  un  total  de  3 tanques  de  agua  que  se encontraban a unos 5 mts del estuario formado entre la desembocadura del Gully y el mar . […]'. (negrilla fuera de texto)
+'[…]. El día 07 de mayo de 2021, se procedió a efectuar visita a la instalación del comando especifico de Guarda Costa, ubicado sobre las playas y manglares del sector de Old town, en la cual se evidencia la instalación de un campamento con un total de 6 casa carpas , un área de lavado que cuenta con una máquina de lavado y dos tanques de agua de 250 Its , un área de baño que cuenta con dos duchas móviles y otras dos hechas con cuatro troncos recubiertas con un tipo de plástico , una cocineta instalada en una construcción de material , una casa para dos caninos de aproximadamente 4 meses de edad y finalmente un  área  en  donde  se  evidencia  un  total  de  3 tanques  de  agua  que  se encontraban a unos 5 mts del estuario formado entre la desembocadura del Gully y el mar . […]'. (negrilla fuera de texto)
 
 […].  Que,  de  conformidad  a  la  importancia  ecológica  de  esos  ecosistemas, imponer  medida  preventiva  al  comando  especifico  de  guardacostas  por ocupar  una  zona  de  manglar  y  desembocadura  de  la  cuenca  o  Gully . Teniendo en cuenta las nuevas condiciones y áreas post LOTA, no se da cumplimiento a lo  establecido en el artículo 2.2.1.1.1.8.2 del Decreto 1076 de 2015 (Artículo 3 del Decreto 1449 de 1977), donde se establece que se debe dejar una franja no inferior a 30 metros de ancho, paralelas a las líneas de mareas máximas,  a  cada  lado  de  los  cauces  de  ríos,  quebradas  y  arroyos,  sean permanente o no , y alrededor de los lagos o depósitos de agua.
 
@@ -527,7 +547,8 @@ El Plan de Manejo de la Reserva de la Biosfera de Seaflower cataloga a los mangl
 2. '[…] a través de Certificado de Usos de Suelo CUS228 de 2021, expedido por esta Secretaría, en atención al Acuerdo 015 de 2000 del Concejo Municipal de Providencia y Santa Catalina, quedó determinado que "{...) Un 63% del predio se encuentra en un área de aislamiento de drenaje o qullie, un 10% en una zona de manglar y un 87% en buffer de manglar. Así mismo, un 4% de este se encuentra en una zona playa […]' (Negrilla fuera de texto)
 106.  Mediante Resolución 204 de 10 de mayo de 2021 , Coralina impuso la siguiente medida preventiva:
 4. '[…]  ARTÍCULO  PRIMERO: Imponer  a  la  ARMADA  NACIONAL  -  COMANDO ESPECIFICO DE SAN ANDRÉS, PROVIDENCIA Y SANTA CATALINA; por las razones expuestas en la parte motiva de la presente resolución, medida preventiva de:
-1. SUSPENSIÓN  Y  RETIRO  INMEDIATO  de  todas  las  actividades  de construcción, infraestructura, relleno y ocupación indebida del área y buffer de  manglar  y  el  borde  de  la  desembocadura  de  la  cuenca denominado 'Bowden gullie' en el marco del proyecto 'Estación de Control de Tráfico Marítimo' adelantada  por  la  ARMADA  NACIONAL  -  COMANDO  ESPECIFICO  DE  SAN ANDRES, PROVIDENCIA Y SANTA CATALINA; previniéndole para que en lo sucesivo se  abstenga  de  realizar  cualquier  otra  actividad  que  genere vulneración o daño  con  impactos  irreversibles sobre el  ecosistema manglárico de  la  desembocadura  de  'Bowden  Gullie', debido  a  la  continua compactación  del  suelo  por  efectos  de  relleno,  ocupación  de  material pesado, uso continuo de efecto antrópico, ocupación del borde costero y vertimiento  en  el  cuerpo  de  agua ;  además  de  los  recursos  naturales  ya preexistentes en la zona y se limite al uso exclusivo permitido por el Esquema de Ordenamiento Territorial del municipio de Providencia y Santa Catalina.
+
+. SUSPENSIÓN  Y  RETIRO  INMEDIATO  de  todas  las  actividades  de construcción, infraestructura, relleno y ocupación indebida del área y buffer de  manglar  y  el  borde  de  la  desembocadura  de  la  cuenca denominado 'Bowden gullie' en el marco del proyecto 'Estación de Control de Tráfico Marítimo' adelantada  por  la  ARMADA  NACIONAL  -  COMANDO  ESPECIFICO  DE  SAN ANDRES, PROVIDENCIA Y SANTA CATALINA; previniéndole para que en lo sucesivo se  abstenga  de  realizar  cualquier  otra  actividad  que  genere vulneración o daño  con  impactos  irreversibles sobre el  ecosistema manglárico de  la  desembocadura  de  'Bowden  Gullie', debido  a  la  continua compactación  del  suelo  por  efectos  de  relleno,  ocupación  de  material pesado, uso continuo de efecto antrópico, ocupación del borde costero y vertimiento  en  el  cuerpo  de  agua ;  además  de  los  recursos  naturales  ya preexistentes en la zona y se limite al uso exclusivo permitido por el Esquema de Ordenamiento Territorial del municipio de Providencia y Santa Catalina
 
 Pr
 
@@ -541,7 +562,7 @@ PARÁGRAFO  1°:  La  medida  preventiva  impuesta  en  el  presente  artículo 
 | Tanque negro para agua | 7,5 mts |
 | baño | 3 mts |
 | Segunda carpa | 9.0 mts |
-| Tercera carpa | 8.0 mts |
+| Tercera carpa | 8.0 mts | |
 
 ![Image](./CE_2da_AP_2021_041_Edgar_Stephengs_VS_Archipielago_San_Andres_Desarrollo_Urbanistico/assets/image_000040_fb176b7ed835d63203f16c56866ead98a24faa4206f4770a02231e33e966ec99.png)
 
@@ -553,11 +574,11 @@ Estructura Predial cuales se impuso el acto administrativo Resolución 204 de 20
 
 '[…] El predio cuenta con un 63.18% en área de Buffer Drenaje o Guilles.
 
-El predio cuenta con un.34% en área de Manglar sumado a esto con un 86.59% dentro del área de aislamiento del manglar.
+El predio cuenta con un 10.34% en área de Manglar sumado a esto con un 86.59% dentro del área de aislamiento del manglar.
 
 ![Image](./CE_2da_AP_2021_041_Edgar_Stephengs_VS_Archipielago_San_Andres_Desarrollo_Urbanistico/assets/image_000044_5b6e3d589509c6f4c0142582f08bcda14fd32613f641c5b6a1c399fee4fb4293.png)
 
-Así mismo, de acuerdo con los insumos que reposan en la corporación ambiental con referencia "Zonas de bajamar de la isla de providencia" cuenta con un.81% de este se encuentra en una zona playa o zona de bajamar, cabe aclarar que para las zonas de Agua marítima, Bajamar y Playa Marítima este debe ser solicitado a la entidad que define
+Así mismo, de acuerdo con los insumos que reposan en la corporación ambiental con referencia "Zonas de bajamar de la isla de providencia" cuenta con un 38.81% de este se encuentra en una zona playa o zona de bajamar, cabe aclarar que para las zonas de Agua marítima, Bajamar y Playa Marítima este debe ser solicitado a la entidad que define
 
 100
 
@@ -588,7 +609,9 @@ Buffer Drenaje o Guilles
 Estructura Predial
 
 - (…) En el siguiente recuadro se relacionan las áreas de todos los análisis realizados y donde  posteriormente  veremos  en  el  mapa  anexo  la  unión  de  todas  las restricciones ambientales presentes en el área. Tabla.
+
 - (…)  Tal  como  se  manifiesta  en  el  documento  EXPEDICIÓN  'CANGREJO NEGRO' PROVIDENCIA 2021: RESPUESTA A LOS IMPACTOS DEL HURACÁN IOTA EN LOS ECOSISTEMAS MARINO COSTEROS, RECOMENDACIONES AL proceso DE RESTAURACIÓN Y PRIMERAS ACCIONES IMPLEMENTADAS. Donde se evidencia la Regeneración natural Un total de 127 parcelas aleatorias se evaluaron alrededor de la isla para conocer el estado actual de la regeneración natural en términos de plántulas y propágulos. La mayor densidad de propágulos se registró en Phantom Beach (10 Ind.m-2). Dado el impacto sobre el mangle rojo, se  sugiere  iniciar  procesos  de  restauración  preferenciales  sobre  ese  tipo  de manglar, considerando que cumple un papel fundamental en la defensa costera frente  a  eventos  climáticos  extremos.  Los  procesos  a  emprender  requieren  de planificación  e  inversión  en  adecuación  de  los  sitios  (remoción  selectiva  y acomodo de material vegetal muerto).
+
 5. VISITA DE SEGUIMIENTO AL PREDIO 85640001000000290001000000000
 - (…) se evidencia la ubicación del campamento y la instalación de cada elemento, así mismo las áreas de relleno y compactación del suelo que aún persisten, y la construcción de carpa fija sobre base de concreto como se señala a continuación:
 - […] por consiguiente [de] la visita conjunta [ 54 ] realizada en campo se tiene:
@@ -614,6 +637,7 @@ Así mismo se pudo constatar nuevos agravantes en materia ambiental tales como l
 
 RECOMENDACIONES Y OBLIGACIONES: […].  Persisten  las  condiciones  por  las  cuales  se  impuso  el  acto  administrativo Resolución 204 de 2021 (…).  Se  recomienda remover  toda  la  infraestructura  y/o  inmueble,  tensores antrópicos presentes a fin de permitir el proceso de restauración natural del sitio , estableciendo un programa de restauración para el ecosistema manglárico en el área toda vez que fue afectado por el huracán y la intervención a su estado inicial previo al huracán.
 3. No  se  evidencia  en  el  predio  infraestructura  relacionada  a  planta  de tratamiento de aguas residuales , ni sistemas de captación de aguas superficiales de conformidad a los permisos otorgados resolución 144 de 2020 permiso  de  vertimiento,  corregido  a  través  de  resolución  207  de  2020;  y  la resolución 408 de 2019 para concesión de aguas superficiales.
+
 4. Tal como se manifiesta en el documento EXPEDICIÓN "CANGREJO NEGRO" PROVIDENCIA 2021 […], se recomienda declarar el área, incluyendo el predio con identificación catastral 885640001000000290001000000 zona de restauración con propósito de cumplir con el objeto de conservación que amerita este tipo de ecosistemas .  […].
 6. El Plan de Manejo de la Reserva de la Biosfera de Seaflower […], cataloga a los manglares como zonas núcleo y de conservación prioritaria . De este modo  y dada  la  fragilidad  y  las  condiciones  Post  IOTA  de  este  tipo  de ecosistemas se recomienda que para todo el municipio de Providencia y Santa Catalina se realicen procesos que incluya programas de protección y control , investigación, participación, educación ambiental, capacitación y desarrollo comunitario, restauración y restablecimiento de áreas alteradas y UBLICA
 
@@ -688,6 +712,7 @@ Ronda hídrica sector de Bowden Gully
 - 1.2.  Identificación  y  delimitación  de  las áreas  de  manejo  especial ,  tanto  en  los centros poblados rurales como en el resto de la zona rural y gestión conjunta con la Autoridad Ambiental para su preservación y manejo. […].
 2. Estrategias para el uso adecuado del suelo. […].
 - 2.6. Controlar la contaminación de los recursos estratégicos (suelo, agua, aire, paisaje) para la población y para el desarrollo de cualquier actividad e inducir el uso de  tecnologías  limpias  y  adecuadas  en  todas  las  actividades  productivas  y  de servicios. […].
+
 - 2.8. Se prohibirá  y  controlará  el  establecimiento  de  cualquier  proyecto  que genere impactos negativos no mitigables sobre los recursos naturales , para lo cual se buscará asesoría a la Autoridad Ambiental, por parte del municipio.
 - 2.9.  El  uso  del  suelo  será  acorde  a  su  capacidad  de  carga  con  el  objetivo  de mantener su aprovechamiento sostenible.
 3. Estrategias para lograr la función social y ecológica de la propiedad. […].
@@ -696,12 +721,15 @@ Ronda hídrica sector de Bowden Gully
 - 3.5. Controlar el uso del suelo con destino a proyectos que generen un impacto negativo no mitigable en los recursos naturales y ambientales y  en el medio social, de acuerdo con las restricciones establecidas por la Autoridad Ambiental y el presente Acuerdo.
 - 3.6. Propender por el cumplimiento y desarrollo de la función social y ecológica de la propiedad  como  una condición de la  Reserva de  Biosfera  para  garantizar  el desarrollo sostenible . […]'. (negrilla fuera de texto)
 115.  En  desarrollo  del  numeral  1.1.  del  artículo  17,  el  instrumento  enlistó  los ecosistemas de Providencia y Santa Catalina que son núcleo y amortiguamiento de la Reserva de Biosfera, así:
+
 - '[…]  ARTICULO  18.  POLÍTICAS  Y  ACCIONES  PARA  EL  LOGRO  DE  LOS OBJETIVOS. Políticas y acciones para el reconocimiento y consolidación del municipio como parte integrante de la Reserva de Biosfera
 - 1.1. Identificación, delimitación y definición de las zonas núcleo y de amortiguamiento del municipio que forman parte de estas zonas en todo el Archipiélago (Ver mapa de N° 13). […].
 
 | ZONA            | UNIDAD EN ZONA INSULAR                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
-|-----------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+|---|---|
+
 | NÚCLEO          | Zona de reserva forestal que incluye The Peak, predio de propiedad de la Gobernación, especies de flora y fauna típicas de bosque seco tropical antillano. Manglares presentes en las islas de Providencia y Santa Catalina (Santa Catalina, Town-Jones Point, Southwest Bay, Manchineel Bay y Old Town ). Conservación de flora y reserva ictiológica bosque de manglar ; se incluye el bosque denso destinado a la conservación de reservas hídricas y el matorral de porte medio , conservación del suelo y agua ( mangle blanco , mangle rojo , mangle negro y mangle botón ). |
+
 | AMORTIGUAMIENTO | Todo el resto del área de las islas excepto las denominadas anteriormente como zonas núcleo.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 
 […]'. (negrilla fuera de texto)
@@ -729,7 +757,9 @@ criterio de uso y una vez se supere el estado crítico pasarán a formar parte d
 118.  En el marco de las referidas zonas de conservación ambiental, el artículo 18 del EOT clasificó los manglares y el buffer de manglar como ecosistemas de especial importancia ecológica:
 
 - '[…]  Cabeceras  de  microcuencas  y márgenes  de  protección  de  cauces , de desagües naturales , arroyos permanentes o no (Gullies), lagunas, manantiales y depósitos de agua. Se define una franja de protección a cada lado, a partir de la cota máxima de inundación para cada uno de dichos cauces . En las cabeceras de  las  microcuencas  y  los  nacimientos  se  tendrá  un  diámetro  de  20  metros  de protección. De especial interés son las Microcuencas de Freshwater Bay Gully, Lazy Hill, Bottom House y Bowden (Ver mapa N° 20).
+
 - Parches de manglar y zonas de bosques protector . Todos los parches de manglar  serán  de  conservación (Santa  Catalina, Old  Town ,  South  West  Bay, Manchineel y Parque Mc´Bean, pertenecientes a las microcuencas de Catalina sur, Bowden Gully , Southwest Bay y Gammadith respectivamente y como se muestra en el mapa No. 15) y bosques especialmente localizados en las microcuencas de  Bowden ( manglar ),  Salt  Creek  (bosques  y  arbustales),  Fres  Water  Gully (bosques), Southwest Bay (manglar), Gamma Dith (bosques, arbustales, manglar), Smooth Water (arbustos densos), Garret Bay (arbustos densos), Santa Catalina Sur (Manglar  y  bosque),  Santa  Catalina  Norte  (bosque). En  estas  áreas  sólo  se permitirá el uso de bosque protector y forman parte de la zona núcleo de la Reserva de Biosfera . […]'. (negrilla fuera de texto)
+
 119.  El  numeral  2.1.6.  del  mismo  precepto  normativo  puso  de  relieve  que  en Providencia  y  Santa  Catalina  existen  zonas  costeras,  playas  y  ecosistemas  de manglar con problemas de erosión acelerados, contaminación, zonas de canteras o sitios de explotación de materiales pétreos, entre otros. Por esa razón, el EOT les otorgó a esas áreas el tratamiento de ' zonas de recuperación '.
 120.  Por último, el artículo 18 catalogó los parches de manglar y las zonas de bosques y  márgenes  de  protección  como  áreas  de  manejo  especial  con  uso  exclusivo  de conservación, así:
 
@@ -751,7 +781,7 @@ Regulación usos de suelo
 
 de funciones ecosistémicas
 
-122.  Aunado a ello, se pone de presente que recientemente el Departamento del Archipiélago de San Andrés, Providencia y Santa Catalina expidió el Decreto 1042 60 de  22 de  diciembre  de  2023;  acto  administrativo  que  incorporó  la  planificación ambiental  de  ese  territorio  adoptada  por  Coralina  en  el  marco  del  Plan  Único Ambiental  a  Largo  Plazo  -  PULP  2007-2023.  Dicho  plan  se  basa  en  una  visión ecosistémica que comprende: i) el Plan de Gestión Ambiental Regional; ii) el Plan de  Manejo  de  la  Reserva  de  la  Biosfera  Seaflower;  y  iii)  la  Agenda  para  el Archipiélago.
+122.  Aunado a ello, se pone de presente que recientemente el Departamento del Archipiélago de San Andrés, Providencia y Santa Catalina expidió el Decreto 1042 60 de  22 de  diciembre  de  2023;  acto  administrativo  que  incorporó  la  planificación ambiental  de  ese  territorio  adoptada  por  Coralina  en  el  marco  del  Plan  Único Ambiental  a  Largo  Plazo  -  PULP  2007-2023.  Dicho  plan  se  basa  en  una  visión ecosistémica que comprende: i) el Plan de Gestión Ambiental Regional; ii) el Plan de  Manejo  de  la  Reserva  de  la  Biosfera  Seaflower;  y  iii)  la  Agenda 21  para  el Archipiélago.
 
 123.  El artículo 5.° del Decreto 1042 indicó que ' el modelo de ordenamiento para San Andrés obedece a una estructura basada en la conservación de la Reserva de la Biósfera Seaflower, los elementos ambientales y el respeto por la visión del pueblo étnico raizal que la habita '. Expresamente se menciona en el numeral 6.2. que ' la regularidad  de  los  eventos  climáticos  que  pueden  causar  daño  a  la  vida,  los ecosistemas y los bienes de la Isla aumentó en los últimos años, razón por la cual es necesario que la Isla se adapte a estos cambios, sumado a las variaciones en las  temporadas  de  lluvias  y  sequias  las  cuales  son  más  intensas '.  Las  cinco acciones de adaptación que contiene el plan son:
 
@@ -823,7 +853,7 @@ Atolones
 |           | Protección Protección Protección                          | 4395,3      |
 |           | Protección                                                | 216,3       |
 |           | Protección Protección                                     | 1271,8 40,5 |
-|           | Protección                                                | 179.2       |
+|           | Protección                                                | 179.2       |       |
 |           | Protección                                                | 14,2        |
 
 Cayos.
@@ -866,7 +896,7 @@ ARTÍCULO 23. EFECTO DE LAS DETERMINANTES AMBIENTALES. Para los fines de la pres
 
 PARÁGRAFO 1. Las determinantes ambientales del ordenamiento del territorio, compiladas en esta resolución, deberán ser incorporadas con carácter obligatorio por las entidades territoriales, en las propuestas de revisión y ajuste de sus planes de ordenamiento territorial (POT y/o EOT) .
 
-Ley 2169 de 22 de diciembre de 2021 ' Por medio de la cual se impulsa el desarrollo bajo en carbono del país mediante el establecimiento de metas y medidas mínimas en materia de carbono neutralidad y resiliencia climática y se dictan otras disposiciones '. Artículo 6, numerales, 7 y 8.
+Ley 2169 de 22 de diciembre de 2021 ' Por medio de la cual se impulsa el desarrollo bajo en carbono del país mediante el establecimiento de metas y medidas mínimas en materia de carbono neutralidad y resiliencia climática y se dictan otras disposiciones '. Artículo 6, numerales 6, 7 y 8.
 
 Ley 2243 de 8 de julio de 2022, artículos, 6, 8, 14 y 17.
 

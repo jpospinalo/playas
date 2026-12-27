@@ -266,7 +266,8 @@ async def test_a_cancelled_callers_background_exception_is_not_leaked_as_unretri
     import gc
 
     loop = asyncio.get_running_loop()
-    monkeypatch.setattr(passwords_module, "_password_hash_semaphore", asyncio.Semaphore(1))
+    semaphore = asyncio.Semaphore(1)
+    monkeypatch.setattr(passwords_module, "_password_hash_semaphore", semaphore)
 
     entered = asyncio.Event()
     release = threading.Event()
@@ -288,19 +289,14 @@ async def test_a_cancelled_callers_background_exception_is_not_leaked_as_unretri
         del task
         gc.collect()
 
+        assert semaphore.locked()
         release.set()
-        # Recorre el semáforo hasta que el callback de finalización de la
-        # Task interna corrió (lo señaliza liberando el cupo) — un evento
-        # real, no un tiempo fijo: el bucle solo cede el control del loop
-        # (`sleep(0)`) para permitir que ese callback, ya encolado, se
-        # ejecute; no espera una duración arbitraria para "que coincida".
-        for _ in range(1000):
-            if not passwords_module._password_hash_semaphore.locked():
-                break
-            await asyncio.sleep(0)
-        assert not passwords_module._password_hash_semaphore.locked()
+        # El callback devuelve el cupo cuando termina el trabajo del hilo.
+        await asyncio.wait_for(semaphore.acquire(), timeout=5)
+        semaphore.release()
         gc.collect()
     finally:
+        release.set()
         loop.set_exception_handler(previous_handler)
 
     assert unhandled == [], f"excepción de fondo no recuperada: {unhandled}"

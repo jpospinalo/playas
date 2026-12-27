@@ -30,6 +30,7 @@ class User(Base):
     display_name: Mapped[str | None] = mapped_column(String)
     user_type: Mapped[str | None] = mapped_column(String)
     role: Mapped[str] = mapped_column(String, default="user", nullable=False)
+    session_version: Mapped[str | None] = mapped_column(String(36))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
 
     conversations: Mapped[list[Conversation]] = relationship(back_populates="user")
@@ -54,6 +55,7 @@ class Conversation(Base):
 
 class Message(Base):
     __tablename__ = "messages"
+    __table_args__ = (Index("uq_messages_reply_to", "reply_to_message_id", unique=True),)
 
     id: Mapped[str] = mapped_column(String, primary_key=True, default=_uuid)
     conversation_id: Mapped[str] = mapped_column(
@@ -62,6 +64,7 @@ class Message(Base):
     role: Mapped[str] = mapped_column(String, nullable=False)
     text: Mapped[str] = mapped_column(Text, nullable=False)
     sources: Mapped[list | None] = mapped_column(JSON)
+    reply_to_message_id: Mapped[str | None] = mapped_column(String)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
 
     conversation: Mapped[Conversation] = relationship(back_populates="messages")

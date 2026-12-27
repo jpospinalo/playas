@@ -47,11 +47,9 @@ cuando existen, `source`, `title`, `section_name`, `section_heading`,
 | `keywords` | Lista de cadenas | Términos de búsqueda asociados al fragmento |
 | `entities` | Lista de objetos con `type` y `text` | Menciones identificadas de personas, autoridades, lugares, fechas, normas u otras entidades |
 
-En los 5.862 fragmentos del respaldo `gold-a-cc7bf44b54a9` están presentes los
-tres campos. Tienen contenido 5.849 resúmenes, 5.849 listas de palabras clave
-y 5.761 listas de entidades. Para validar una afirmación, usar el pasaje y
-su fuente como evidencia. El enriquecimiento sirve para localizar e
-interpretar el fragmento.
+El Gold seleccionado en `corpus` reúne 5.449 fragmentos. El enriquecimiento
+sirve para localizar e interpretar el fragmento. Para validar una afirmación,
+usar el pasaje y su fuente como evidencia.
 
 ### Representación en Chroma y uso en el RAG
 
@@ -84,26 +82,22 @@ anterior. Una nota antigua aislada no representa necesariamente un pendiente
 actual. No eliminar esa trazabilidad ni copiar sus afirmaciones al corpus sin
 un mapa de cambio sustentado.
 
-## Inventario técnico reproducible
+## Catálogo vigente e inventario histórico
 
-- [CORPUS_CATALOG.md](CORPUS_CATALOG.md): tabla de fuentes, capas y hallazgos.
-- [corpus-catalog.json](corpus-catalog.json): hashes, asociaciones, metadata
-  observada y comparación con el backup indicado.
+- [gold-catalogo.json](gold-catalogo.json): 63 fuentes, 5.449 fragmentos y sus capas.
+- [gold-exclusiones.json](gold-exclusiones.json): retiros y conservación de originales.
+- [GOLD-VERSIONES.json](GOLD-VERSIONES.json): versiones de contenido e índice.
+- [Cierre del Gold](../rag/docs/gold-cierre/README.md): verificaciones, vigencia y límites.
 
-Ambos son artefactos generados del mismo inventario, con `schema_version: 1`.
-Regenerar ambos con la herramienta si cambian sus entradas. La comparación
-que incluyen corresponde al export histórico de julio. Para comprobar la
-colección Gold actual, usar el [respaldo versionado](chroma-releases/README.md)
-y su restaurador.
-
-La herramienta local, sus comandos y límites están en
-[Inventario técnico local](../ingesta/docs/SCRIPTS.md#inventario-técnico-local).
-Un aviso no equivale a un error ni autoriza una reparación automática.
+[CORPUS_CATALOG.md](CORPUS_CATALOG.md) y [corpus-catalog.json](corpus-catalog.json)
+son inventarios históricos de 56 fuentes y 5.862 fragmentos. Se conservan como
+evidencia de esa fase. Los comandos históricos están en el
+[inventario técnico local](../ingesta/docs/SCRIPTS.md#inventario-técnico-local).
 
 ## Entrega y reservas
 
 Para una entrega coherente, compartir desde una misma versión del repositorio
-`documents/`, este README, el registro de curación y los dos inventarios.
+`documents/`, este README, el catálogo vigente y sus registros vinculados.
 Identificar la versión y comprobar sus huellas. Para recuperar la colección
 se distribuye también el paquete Gold versionado.
 
@@ -134,15 +128,15 @@ Los dumps PostgreSQL de `backups/` son locales y no se versionan.
 
 ## Respaldo lógico Gold para recuperación
 
-La [referencia de versiones y recuperación](chroma-releases/README.md) identifica
-`gold-a-cc7bf44b54a9` como entrega actual y conserva `gold-a-769a847f096b` como
-padre histórico. El paquete actual contiene cuerpos, metadata y vectores; para
-restaurarlo no se necesitan el laboratorio anterior, el padre ni una nueva
-generación de embeddings documentales.
+En `corpus` los scripts seleccionan [gold-a-f1f52a8d992d](chroma-releases/gold-a-f1f52a8d992d/README.md),
+con 5.449 registros, para la colección `rag_playas_gold_a_f1f52a8d992d`.
+En `corpus` y AWS el punto de vuelta es `gold-a-b83389e19163`. En el
+laboratorio el punto de vuelta es `gold-a-67631958c4be`, con la r5
+(`gold-a-86418c3fce3d`) como respaldo.
 
-Conservar juntos los cinco archivos de cada paquete. Sus README y manifiestos
-describen el estado al empaquetar. La guía de recuperación documenta la
-colección `rag_playas_gold_a_cc7bf44b54a9` y su comprobación funcional.
+La [guía de respaldos](chroma-releases/README.md) detalla la comprobación
+y conserva el historial de `gold-a-c0f00d37730b` y `gold-a-cc7bf44b54a9`.
+Conservar juntos los cinco archivos de cada paquete.
 
 ## Ground truth
 

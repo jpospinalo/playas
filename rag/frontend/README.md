@@ -175,14 +175,13 @@ Máquina de estados del chat. Gestiona el ciclo completo de una conversación.
 - Conversación: `conversationId`, `setInput`, `submit`, `resetChat`,
   `loadConversation` y `handleConversationDeleted`.
 - Acciones: `cancel`/`canCancel`, `generationStopped`, `generationFinished`,
-  `persistingMessageIds`/`retryPersistMessage` y `ratedMessageIds`/`rateMessage`.
+  y `ratedMessageIds`/`rateMessage`.
 
 `stage` distingue `"enriching"`, `"retrieving"` y `"generating"`.
 
-`cancel()` detiene solo la generación activa, sin abortar una carga de historial
-ni un guardado. Una generación cancelada no se persiste como respuesta completa.
-`retryPersistMessage()` reintenta guardar una respuesta ya generada cuyo guardado
-falló; no vuelve a consultar el RAG.
+`cancel()` detiene la consulta activa. Una respuesta parcial no se guarda.
+Si la conexión se pierde después de guardar una respuesta completa, reabrir la
+conversación vuelve a mostrarla.
 
 Desmontar el chat invalida los envíos pendientes, incluso antes de iniciar SSE.
 Las listas notifican los borrados confirmados mediante `handleConversationDeleted`:
@@ -192,7 +191,7 @@ restaurar una conversación eliminada si esa carga falla.
 **Flujo:**
 1. Genera `thread_id` (UUID) estable por sesión de chat.
 2. Primer mensaje crea la conversación vía `POST /api/conversations` (backend SQL), con el título fijado a los primeros 120 caracteres de la pregunta. `generateConversationTitle` existe como función/endpoint (ver tabla de `api.ts` más abajo), pero la UI vigente no lo invoca.
-3. Cada turno se persiste con `POST /api/conversations/{id}/messages` (pregunta y respuesta, por separado), con un reintento para errores transitorios (no para `401`, que expira la sesión de inmediato).
+3. La pregunta se guarda con `POST /api/conversations/{id}/messages`, con un reintento para errores transitorios. El servidor guarda la respuesta final por identidad de la pregunta y confirma su ID al cerrar SSE.
 4. SSE vía `queryRagStream`: las etapas avanzan durante la espera; el texto llega en fragmentos después de generar y validar la respuesta completa, no como tokens en vivo del modelo.
 5. `loadConversation` hidrata desde `GET /api/conversations/{id}/messages`, ordenado por el backend. Cada llamada reclama la propiedad del estado compartido (un id de operación monotónico + el `AbortController` dedicado a la carga, comparados por identidad): detiene de inmediato el estado transitorio de una generación en curso (`isStreaming`/`stage`), pero solo reemplaza los mensajes visibles y libera `loading` si, al resolver, sigue siendo la operación vigente — una respuesta tardía de una selección ya superada nunca pisa la conversación que el usuario ve.
 6. `rateMessage` envía feedback por mensaje (`POST /api/feedback/message`) y marca localmente.

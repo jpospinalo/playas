@@ -1,7 +1,7 @@
 """Offline contracts for the standalone snapshot CLI; no real SDK or service.
 
-Run only this file with unittest when the verification phase is authorized.
-All captures, links and failures below use disposable directories and doubles.
+The export paths simulate the supported Python 3.12 runtime. All captures,
+links and failures below use disposable directories and doubles.
 """
 
 from __future__ import annotations
@@ -207,7 +207,7 @@ class SnapshotContracts(unittest.TestCase):
             "--confirm-no-writes",
         ]
 
-    def run_cli(self, client, output, *, argv=None, check_cwd=True):
+    def run_cli(self, client, output, *, argv=None, check_cwd=True, python_version=(3, 12)):
         stdout, stderr = io.StringIO(), io.StringIO()
         with ExitStack() as stack:
             factory = None
@@ -217,6 +217,13 @@ class SnapshotContracts(unittest.TestCase):
                 )
             stack.enter_context(redirect_stdout(stdout))
             stack.enter_context(redirect_stderr(stderr))
+            stack.enter_context(
+                mock.patch.object(
+                    self.sut,
+                    "sys",
+                    types.SimpleNamespace(version_info=python_version, stderr=stderr),
+                )
+            )
             code = self.sut.main(self.argv(output) if argv is None else argv)
         if check_cwd:
             self.assertEqual(Path.cwd(), self.original_cwd)
@@ -285,6 +292,19 @@ class SnapshotContracts(unittest.TestCase):
                 factory.assert_not_called()
                 self.assertFalse(output.exists())
                 self.assertNotIn("PRIVATE_MARKER", stdout + stderr)
+        self.proxy.assert_not_called()
+
+    def test_rejects_python_313_before_creating_output_or_client(self):
+        output = self.output()
+        client = FakeClient(FakeCollection())
+        code, stdout, stderr, factory = self.run_cli(client, output, python_version=(3, 13))
+
+        self.assertEqual(code, 1)
+        self.assertEqual(stdout, "")
+        self.assertIn("etapa=environment; categoría=python_version_mismatch.", stderr)
+        self.assertFalse(output.exists())
+        factory.assert_not_called()
+        self.version.assert_not_called()
         self.proxy.assert_not_called()
 
     def test_paths_environment_and_proxy_fail_before_client(self):

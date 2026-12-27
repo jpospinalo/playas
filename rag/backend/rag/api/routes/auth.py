@@ -97,10 +97,8 @@ def _login_rate_limit_key(email: str, request: Request) -> str:
     """Clave del límite de login: email normalizado + IP de origen, con hash
     para no conservar direcciones IP ni correos en claro en memoria.
 
-    request.client.host es la IP de la conexión TCP directa. No se confía en
-    cabeceras como X-Forwarded-For: sin una política de proxy de confianza
-    explícita, serían falsificables por el cliente y permitirían evadir el
-    límite trivialmente.
+    request.client.host es la IP de la conexión directa o la resuelta por
+    el middleware del ALB. Esta función no lee cabeceras de proxy.
     """
     raw = f"{email}:{request.client.host if request.client else ''}"
     return hashlib.sha256(raw.encode("utf-8")).hexdigest()
@@ -167,11 +165,12 @@ async def login(
     user_display_name = user.display_name
     user_type = user.user_type
     user_role = user.role
+    session_version = user.session_version
 
     if needs_rehash(password_hash_to_check):
         await _opportunistically_rehash(user_id, password_hash_to_check, payload.password, session)
 
-    token = create_access_token(user_id, user_email, user_role)
+    token = create_access_token(user_id, user_email, user_role, session_version)
     return TokenResponse(
         access_token=token,
         user_id=user_id,

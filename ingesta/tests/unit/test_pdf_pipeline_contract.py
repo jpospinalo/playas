@@ -44,7 +44,8 @@ def pdf_batch(monkeypatch):
         if key in state.processing_errors:
             raise RuntimeError("synthetic processing failure")
         stem = pdf_path.stem
-        doc_dir = output_dir / stem
+        dir_name = pipeline.artifact_dir_name(stem)
+        doc_dir = output_dir / dir_name
         doc_dir.mkdir(exist_ok=True)
         md_path = output_dir / f"{stem}.md"
         content = state.contents.get(key, "Texto sintético.\n")
@@ -53,7 +54,7 @@ def pdf_batch(monkeypatch):
             assets.mkdir(exist_ok=True)
             (assets / "figura.png").write_bytes(key.encode())
             (doc_dir / f"{stem}.entities.json").write_text(json.dumps({"source": key}))
-            content += f"![Figura](<{stem}/assets/figura.png>)\n"
+            content += f"![Figura](<{dir_name}/assets/figura.png>)\n"
         (doc_dir / f"{stem}.quality.json").write_text('{"final_quality": 90}')
         md_path.write_text(content, encoding="utf-8")
         return md_path, state.quality
@@ -103,6 +104,43 @@ def test_typed_batch_preserves_prefix_and_relative_artifacts(pdf_batch, key, pre
     assert pdf_batch.directories == [f"{prefix}{stem}/"]
     pdf_batch.builder.assert_called_once_with()
     pdf_batch.listing.assert_called_once_with("data/raw/", suffix=".pdf")
+
+
+@pytest.mark.parametrize(
+    ("stem", "expected"),
+    [
+        ("decreto", "decreto"),
+        ("Ley 10 de 1978.", "Ley 10 de 1978"),
+        ("Ley 10 de 1978. .", "Ley 10 de 1978"),
+        ("Decreto 1.076 de 2015", "Decreto 1.076 de 2015"),
+        ("...", "..."),
+    ],
+)
+def test_artifact_dir_name_strips_trailing_dots_and_spaces(stem, expected):
+    from ingest.pdf_to_md.pipeline import artifact_dir_name
+
+    assert artifact_dir_name(stem) == expected
+
+
+def test_trailing_dot_stem_uploads_windows_safe_artifact_dir(pdf_batch):
+    key = "data/raw/normativa/Ley 10 de 1978..pdf"
+    pdf_batch.keys = [key]
+    prefix = "data/bronze/normativa/"
+
+    assert pdf_batch.pipeline.convert_pdfs_to_markdown() == [f"{prefix}Ley 10 de 1978..md"]
+    assert pdf_batch.directories == [f"{prefix}Ley 10 de 1978/"]
+    assert f"{prefix}Ley 10 de 1978/Ley 10 de 1978..quality.json" in pdf_batch.objects
+    assert f"{prefix}Ley 10 de 1978/assets/figura.png" in pdf_batch.objects
+    assert not any("1978./" in k for k in pdf_batch.objects)
+    md = pdf_batch.objects[f"{prefix}Ley 10 de 1978..md"].decode()
+    assert "![Figura](<Ley 10 de 1978/assets/figura.png>)" in md
+
+
+def test_trailing_dot_collision_on_artifact_dir_fails_early(pdf_batch):
+    pdf_batch.keys = ["data/raw/normativa/Ley 10.pdf", "data/raw/normativa/otra/Ley 10..pdf"]
+    with pytest.raises(ValueError, match="Ley 10/"):
+        pdf_batch.pipeline.convert_pdfs_to_markdown()
+    pdf_batch.builder.assert_not_called()
 
 
 @pytest.mark.parametrize(
@@ -398,7 +436,10 @@ def g3_local_pipeline(tmp_path, monkeypatch):
     def export(md_path, *, artifacts_dir, image_mode):
         assert md_path == (state.output_dir / f"{state.pdf_path.stem}.md").resolve()
         assert (
-            artifacts_dir.resolve() == (state.output_dir / state.pdf_path.stem / "assets").resolve()
+            artifacts_dir.resolve()
+            == (
+                state.output_dir / pipeline.artifact_dir_name(state.pdf_path.stem) / "assets"
+            ).resolve()
         )
         assert image_mode == pipeline.ImageRefMode.REFERENCED
         assert md_path.is_relative_to(root)
@@ -518,6 +559,27 @@ def test_g3_real_pipeline_persists_images_and_sidecars(
     assert json.loads((doc_dir / f"{stem}.entities.json").read_text()) == quality_args[3]
     assert md_path.is_relative_to(state.root)
     assert all(path.resolve().is_relative_to(state.root) for path in state.output_dir.rglob("*"))
+
+
+def test_g3_trailing_dot_stem_writes_artifacts_to_windows_safe_dir(g3_local_pipeline):
+    from urllib.parse import quote
+
+    from ingest.pdf_to_md.images import _resolve_image_path
+
+    state = g3_local_pipeline
+    stem = "Ley 10 de 1978."
+    state.pdf_path = state.root / "entrada" / f"{stem}.pdf"
+    md_path, _ = state.pipeline._run_pipeline(state.pdf_path, state.output_dir, state.converter)
+
+    doc_dir = state.output_dir / "Ley 10 de 1978"
+    assert md_path == (state.output_dir / f"{stem}.md").resolve()
+    assert (doc_dir / f"{stem}.quality.json").is_file()
+    assert (doc_dir / f"{stem}.entities.json").is_file()
+    assert all(not p.name.endswith((".", " ")) for p in state.output_dir.rglob("*") if p.is_dir())
+    destination = quote(f"./Ley 10 de 1978/assets/{state.image_name}", safe="/._-~")
+    persisted = md_path.read_text(encoding="utf-8")
+    assert f"![{state.alt}]({destination})" in persisted
+    assert _resolve_image_path(destination, md_path.parent) == state.asset
 
 
 def test_g3_text_without_images_or_entities_has_no_entity_sidecar(g3_local_pipeline):

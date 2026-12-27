@@ -83,18 +83,6 @@ Artículo 7°. Decisiones. Las decisiones de los Comités Locales para la Organi
 
 Parágrafo. Las actividades, decisiones y pronunciamientos que expida el Comité Local para la Organización de las Playas deberán ser objeto de publicación para efectos de conocimiento del público en general.
 
-Artículo 8°. Funciones de las Secretarías de los Comités. Son funciones de las Secretarías de los Comités Locales para la Organización de las Playas, las siguientes:
-
-1. Elaborar y tramitar las actas de los Comités para su aprobación.
-
-2. Llevar el registro de las decisiones, el archivo de las actas y de la documentación relacionada con las actividades de los Comités.
-
-3. Comunicar las decisiones y recomendaciones de los Comités a las personas naturales jurídicas y a las autoridades señaladas en este decreto.
-
-4. Notificar a los miembros e invitados las convocatorias a las sesiones ordinarias extraordinarias establecidas por el Comité Local.
-
-5. Elaborar los informes de gestión que le sean requeridos al Comité Local.
-
 Artículo 9°. Recomendaciones y medidas ambientales y sanitarias. Para efectos de la zonificación de que trata este decreto los Comités Locales para la Organización de las Playas deberán observar las recomendaciones y acatar las medidas dispuestas por las autoridades sanitarias y por las autoridades ambientales en orden a garantizar la sostenibilidad de las playas.
 
 Artículo 10. Adopción de medidas. Las autoridades competentes deberán adoptar las medidas que correspondan para el cumplimiento de las decisiones de los Comités Locales para la Organización de las Playas.

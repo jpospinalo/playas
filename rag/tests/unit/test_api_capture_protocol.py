@@ -6,6 +6,7 @@ import copy
 import json
 
 import pytest
+
 from evaluation.api_capture_protocol import (
     ProtocolError,
     SSECapture,

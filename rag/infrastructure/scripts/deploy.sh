@@ -1,13 +1,14 @@
 #!/usr/bin/env bash
 # Despliega la aplicación RAG en ECS Fargate.
-# Inicializa Terraform, aplica la infraestructura, construye las imágenes
-# y fuerza el redespliegue de los servicios ECS.
+# Inicializa Terraform, publica las imágenes y aplica la infraestructura
+# con los digests del backend y del frontend recién publicados.
 #
 # Uso:
 #   ./scripts/deploy.sh [--auto-approve]
+#   Carga las cuentas de prueba faltantes al finalizar el despliegue.
 #
 # Requisitos:
-#   - rag/infrastructure/terraform.tfvars con todas las variables configuradas
+#   - rag/infrastructure/terraform.tfvars con los destinos y referencias ECS
 #   - Credenciales AWS exportadas en el entorno
 set -euo pipefail
 
@@ -16,7 +17,9 @@ INFRA_DIR="${SCRIPT_DIR}/.."
 REPO_DIR="$(cd "${SCRIPT_DIR}/../../.." && pwd)"
 # shellcheck source=../../../scripts/corpus_release.sh
 source "${REPO_DIR}/scripts/corpus_release.sh"
-REGION="${AWS_DEFAULT_REGION:-us-east-1}"
+# shellcheck source=../../../scripts/private_vector_access.sh
+source "${REPO_DIR}/scripts/private_vector_access.sh"
+REGION="${AWS_REGION:-${AWS_DEFAULT_REGION:-us-east-1}}"
 # Coincide con local.name_prefix = var.project + "-" + var.environment (defaults)
 NAME_PREFIX="rag-playas-prod"
 
@@ -33,11 +36,40 @@ warn() { echo -e "${yellow}⚠ $*${reset}"; }
 # A direct ECS deploy must not activate a legacy tfvars collection or skip the
 # package/profile check. Only concrete endpoint fields are read from tfvars.
 corpus_release_check_local "${REPO_DIR}"
+[[ -s "${REPO_DIR}/data/seed_users.sql" ]] || {
+  echo "Falta la semilla versionada de las cuentas de prueba." >&2
+  exit 1
+}
 TFVARS="${INFRA_DIR}/terraform.tfvars"
 [[ -f "${TFVARS}" ]] || { echo "Falta terraform.tfvars con destinos concretos." >&2; exit 1; }
 CHROMA_HOST_VAL="$(corpus_release_tfvar "${TFVARS}" chroma_host)"
 CHROMA_PORT_VAL="$(corpus_release_tfvar "${TFVARS}" chroma_port 8000)"
 OLLAMA_URL_VAL="$(corpus_release_tfvar "${TFVARS}" ollama_base_url)"
+CLIENT_GROUP="$(corpus_release_tfvar "${TFVARS}" backend_vector_client_sg_id)"
+TF_REGION="$(corpus_release_tfvar "${TFVARS}" aws_region us-east-1)"
+private_vector_require_region "${REGION}"
+private_vector_tf_profile "${TFVARS}" "${REGION}"
+ECS_REFERENCE_ACCOUNT="$(python3 -I -S -B "${REPO_DIR}/scripts/ecs_secret_refs.py" check "${TFVARS}" --region "${REGION}")"
+# El lanzador despliega una entrega nueva usando los digests que acaba de publicar.
+# Los pins manuales se reservan para planes de migración o reversión.
+BACKEND_PIN="$(corpus_release_tfvar "${TFVARS}" backend_image_digest __UNPINNED__)"
+FRONTEND_PIN="$(corpus_release_tfvar "${TFVARS}" frontend_image_digest __UNPINNED__)"
+[[ "${BACKEND_PIN}" == __UNPINNED__ && "${FRONTEND_PIN}" == __UNPINNED__ && \
+   -z "${TF_VAR_backend_image_digest+x}" && -z "${TF_VAR_frontend_image_digest+x}" ]] || {
+  echo "Retira los pins manuales de backend y frontend antes de construir y desplegar imágenes nuevas." >&2
+  exit 1
+}
+[[ "${TF_REGION}" == "${REGION}" && "${CHROMA_PORT_VAL}" == 8000 ]] || {
+  echo "Región o puerto del despliegue privado inconsistente; no se contactan servicios." >&2
+  exit 1
+}
+private_vector_profile "${REPO_DIR}" "${REGION}" --require-vectors \
+  --chroma-host "${CHROMA_HOST_VAL}" --ollama-base-url "${OLLAMA_URL_VAL}" \
+  --client-group "${CLIENT_GROUP}"
+[[ "${VECTOR_ACCOUNT_ID}" == "${ECS_REFERENCE_ACCOUNT}" ]] || {
+  echo "La cuenta AWS no coincide con las referencias ECS." >&2
+  exit 1
+}
 corpus_release_wait_ollama "${REPO_DIR}" "${OLLAMA_URL_VAL}"
 RECEIPT_DIR="$(corpus_release_receipt_directory verify)"
 log "Verificando Gold y su modelo de consultas antes de activar la colección en ECS..."
@@ -84,93 +116,78 @@ reconcile_sg "aws_security_group.app"      "${NAME_PREFIX}-app"      "${VPC_ID}"
 reconcile_sg "aws_security_group.efs"      "${NAME_PREFIX}-efs"      "${VPC_ID}"
 reconcile_sg "aws_security_group.frontend" "${NAME_PREFIX}-frontend" "${VPC_ID}"
 
-# ── 2. Terraform apply ────────────────────────────────────────────────────────
-log "Aplicando infraestructura ECS..."
-
+# ── 2. Infraestructura necesaria para construir las imágenes ─────────────────
 APPLY_ARGS=(-var "chroma_collection=${CORPUS_RELEASE_COLLECTION}"
+            -var "legal_resolution_enabled=true"
             -var "ollama_embedding_model=${CORPUS_RELEASE_MODEL}"
             -var "chroma_host=${CHROMA_HOST_VAL}"
             -var "chroma_port=${CHROMA_PORT_VAL}"
-            -var "ollama_base_url=${OLLAMA_URL_VAL}")
+            -var "ollama_base_url=${OLLAMA_URL_VAL}"
+            -var "backend_vector_client_sg_id=${CLIENT_GROUP}")
 if [[ "${1:-}" == "--auto-approve" ]]; then
   APPLY_ARGS+=("-auto-approve")
 fi
 
-terraform -chdir="${INFRA_DIR}" apply "${APPLY_ARGS[@]}"
+# En frío, los outputs del registro y del ALB se necesitan para el build.
+# Esta aplicación inicial excluye las revisiones y servicios de ECS.
+OUTPUTS="$(terraform -chdir="${INFRA_DIR}" output -json)"
+PYTHON="$(corpus_release_python "${REPO_DIR}")"
+BUILD_TARGETS_READY="$("${PYTHON}" -I -S -B -c '
+import json, sys
+outputs = json.load(sys.stdin)
+keys = ("alb_url", "ecr_backend_url", "ecr_frontend_url")
+print("yes" if all(outputs.get(k, {}).get("value") for k in keys) else "no")
+' <<< "${OUTPUTS}")"
+if [[ "${BUILD_TARGETS_READY}" == no ]]; then
+  log "Preparando ECR y ALB para construir las imágenes..."
+  terraform -chdir="${INFRA_DIR}" apply "${APPLY_ARGS[@]}" \
+    -target=aws_ecr_repository.backend -target=aws_ecr_repository.frontend -target=aws_lb.main
+fi
 
-# ── 3. Construir y subir imágenes a ECR ───────────────────────────────────────
+# ── 3. Publicar imágenes y aplicar la revisión de ECS ────────────────────────
+RELEASE_TAG="deploy-$("${PYTHON}" -I -S -B -c 'import uuid; print(uuid.uuid4().hex)')"
 log "Construyendo y subiendo imágenes a ECR..."
-"${SCRIPT_DIR}/push_images.sh"
+ECS_IMAGE_RECEIPT_DIR="${RECEIPT_DIR}" "${SCRIPT_DIR}/push_images.sh" "${RELEASE_TAG}"
+FRONTEND_DIGEST="$(< "${RECEIPT_DIR}/frontend-image-digest.txt")"
+BACKEND_DIGEST="$(< "${RECEIPT_DIR}/backend-image-digest.txt")"
+[[ "${FRONTEND_DIGEST}" =~ ^sha256:[0-9a-f]{64}$ && \
+   "${BACKEND_DIGEST}" =~ ^sha256:[0-9a-f]{64}$ ]] || {
+  echo "Falta un digest de publicación válido. No se aplicará la revisión de ECS." >&2
+  exit 1
+}
+log "Aplicando infraestructura ECS con backend ${BACKEND_DIGEST} y frontend ${FRONTEND_DIGEST}..."
+terraform -chdir="${INFRA_DIR}" apply "${APPLY_ARGS[@]}" \
+  -var "backend_image_digest=${BACKEND_DIGEST}" -var "frontend_image_digest=${FRONTEND_DIGEST}"
 
-# ── 4. Forzar redespliegue en ECS ─────────────────────────────────────────────
-log "Forzando redespliegue de servicios ECS..."
+# ── 4. Verificar ECS ────────────────────────────────────────────────────────
 CLUSTER=$(terraform -chdir="${INFRA_DIR}" output -raw ecs_cluster_name)
 
-aws ecs update-service \
-  --cluster "${CLUSTER}" \
-  --service "${CLUSTER}-app" \
-  --force-new-deployment \
-  --region "${REGION}" \
-  --query "service.serviceName" --output text
+log "Esperando y comprobando la asociación privada de las tareas backend..."
+aws ecs wait services-stable --cluster "${CLUSTER}" --services "${CLUSTER}-app" "${CLUSTER}-frontend" \
+  --region "${REGION}"
+private_vector_profile "${REPO_DIR}" "${REGION}" --require-vectors --require-backend
 
-aws ecs update-service \
-  --cluster "${CLUSTER}" \
-  --service "${CLUSTER}-frontend" \
-  --force-new-deployment \
-  --region "${REGION}" \
-  --query "service.serviceName" --output text
+TASK_ARN=$(aws ecs list-tasks \
+  --cluster "${CLUSTER}" --service-name "${CLUSTER}-app" \
+  --desired-status RUNNING --query 'taskArns[0]' --output text --region "${REGION}")
+[[ "${TASK_ARN##*/}" =~ ^[0-9a-f]{32}$ ]] || {
+  warn "No se encontró la tarea backend para cargar las cuentas de prueba."
+  exit 1
+}
 
-ok "Servicios ECS actualizados"
+EXPECTED_RECORDS="$(corpus_release_expected_records "${REPO_DIR}")"
+corpus_release_verify_snapshot "${REGION}" "${CLUSTER}" "${TASK_ARN}" "${EXPECTED_RECORDS}"
+ok "Procedencia verificada para ${EXPECTED_RECORDS} registros"
 
-# ── 5. Importar usuarios semilla a postgres ───────────────────────────────────
-# El backend crea la tabla `users` al arrancar (init_db), así que hay que esperar
-# a que el servicio esté estable antes de importar. El SQL usa ON CONFLICT DO
-# NOTHING, por lo que re-ejecutarlo en cada deploy es inocuo.
-SEED_SQL="${SCRIPT_DIR}/../../../data/seed_users.sql"
-
-if [[ -f "${SEED_SQL}" ]]; then
-  log "Esperando a que el servicio app esté estable para importar usuarios..."
-  aws ecs wait services-stable \
-    --cluster "${CLUSTER}" \
-    --services "${CLUSTER}-app" \
-    --region "${REGION}"
-
-  TASK_ARN=$(aws ecs list-tasks \
-    --cluster "${CLUSTER}" \
-    --service-name "${CLUSTER}-app" \
-    --desired-status RUNNING \
-    --query 'taskArns[0]' --output text --region "${REGION}")
-
-  if [[ -z "${TASK_ARN}" || "${TASK_ARN}" == "None" ]]; then
-    warn "No se encontró una tarea RUNNING del servicio app; se omite la importación de usuarios."
-  else
-    log "Importando usuarios semilla vía ECS Exec..."
-    # base64 evita problemas de escapado al pasar SQL multilínea por --command
-    SEED_B64=$(base64 -w0 "${SEED_SQL}")
-
-    # El agente de ECS Exec puede tardar unos segundos en estar listo tras el deploy
-    for intento in 1 2 3 4 5; do
-      if aws ecs execute-command \
-        --cluster "${CLUSTER}" \
-        --task "${TASK_ARN}" \
-        --container postgres \
-        --interactive \
-        --region "${REGION}" \
-        --command "sh -c 'echo ${SEED_B64} | base64 -d | psql -U atlas -d atlas -v ON_ERROR_STOP=1'"; then
-        ok "Usuarios semilla importados"
-        break
-      fi
-      if [[ "${intento}" == "5" ]]; then
-        warn "No se pudo importar usuarios tras ${intento} intentos; importar manualmente con ECS Exec."
-      else
-        warn "ECS Exec aún no disponible (intento ${intento}); reintentando en 15s..."
-        sleep 15
-      fi
-    done
-  fi
-else
-  warn "No existe ${SEED_SQL}; se omite la importación de usuarios."
+# ── 5. Cargar las cuentas de prueba faltantes ──────────────────────
+if ! SEED_RESULT=$(aws ecs execute-command \
+  --cluster "${CLUSTER}" --task "${TASK_ARN}" --container backend \
+  --interactive --region "${REGION}" --command "sh -c 'cd /app && exec python -B -m rag.api.seed_users'" \
+  </dev/null 2>&1) || ! grep -Fxq 'ATLAS_TEST_USERS_READY' <<<"${SEED_RESULT//$'\r'/}"; then
+  warn "No se confirmó la carga de cuentas de prueba. Revisa la tarea antes de reintentar."
+  exit 1
 fi
+ok "Cuentas de prueba disponibles"
 
 # ── 6. Resumen ────────────────────────────────────────────────────────────────
 ALB_URL=$(terraform -chdir="${INFRA_DIR}" output -raw alb_url)

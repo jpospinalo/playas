@@ -19,8 +19,8 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from rag.api.auth import get_current_user
-from rag.api.database import get_session
-from rag.api.models import Conversation, Message
+from rag.api.database import close_session, get_session, turn_session
+from rag.api.models import Conversation, Message, MessageFeedback
 from rag.api.query_support import _conversation_thread_id
 from rag.api.rate_limit import get_title_user
 from rag.api.schemas import SourceGroup
@@ -82,13 +82,18 @@ class MessageOut(BaseModel):
     text: str
     sources: list | None
     created_at: str
+    assistant_verified: bool | None = None
+
+
+class HistoryMessageOut(MessageOut):
+    rated: bool
 
 
 class AddMessageRequest(BaseModel):
     model_config = ConfigDict(str_strip_whitespace=True)
 
     message_id: str | None = Field(default=None, min_length=1, max_length=64)
-    role: Literal["user", "assistant"]
+    role: Literal["user"]
     text: str = Field(min_length=1, max_length=50_000)
     sources: list[SourceGroup] | None = Field(default=None, max_length=20)
 
@@ -170,12 +175,12 @@ async def create_conversation(
     )
 
 
-@router.get("/{conversation_id}/messages", response_model=list[MessageOut])
+@router.get("/{conversation_id}/messages", response_model=list[HistoryMessageOut])
 async def list_messages(
     conversation_id: str,
     user: dict = Depends(get_current_user),
     session: AsyncSession = Depends(get_session),
-) -> list[MessageOut]:
+) -> list[HistoryMessageOut]:
     """Retorna los mensajes de una conversación, en orden cronológico."""
     conv = await session.get(Conversation, conversation_id)
     if conv is None or conv.user_id != user["sub"]:
@@ -183,21 +188,30 @@ async def list_messages(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Conversación no encontrada.",
         )
+    has_rating = (
+        select(MessageFeedback.id)
+        .where(
+            MessageFeedback.user_id == user["sub"],
+            MessageFeedback.message_id == Message.id,
+        )
+        .exists()
+    )
     result = await session.execute(
-        select(Message)
+        select(Message, has_rating)
         .where(Message.conversation_id == conversation_id)
         .order_by(Message.created_at, Message.id)
     )
-    msgs = result.scalars().all()
     return [
-        MessageOut(
+        HistoryMessageOut(
             id=m.id,
             role=m.role,
             text=m.text,
             sources=m.sources,
             created_at=m.created_at.isoformat(),
+            assistant_verified=m.reply_to_message_id is not None if m.role == "assistant" else None,
+            rated=m.role == "assistant" and rated,
         )
-        for m in msgs
+        for m, rated in result
     ]
 
 
@@ -483,6 +497,9 @@ async def generate_title(
             detail="Conversación no encontrada.",
         )
 
+    original_title = conv.title
+    await close_session(session)
+
     provider = get_provider()
     llm = provider.create_llm(temperature=0.3, use_case="title-generation")
 
@@ -499,7 +516,30 @@ async def generate_title(
             detail="No fue posible generar el título.",
         ) from exc
 
-    conv.title = title
-    await session.commit()
+    owned_conversation = (
+        Conversation.id == request.conversation_id,
+        Conversation.user_id == user["sub"],
+    )
+    async with turn_session() as write_session:
+        # An explicit rename may have arrived while the model was running.
+        result = await write_session.execute(
+            update(Conversation)
+            .where(*owned_conversation, Conversation.title == original_title)
+            .values(title=title)
+            .execution_options(synchronize_session=False)
+        )
+        if cast(CursorResult[Any], result).rowcount == 1:
+            await write_session.commit()
+        else:
+            current = await write_session.execute(
+                select(Conversation.title).where(*owned_conversation)
+            )
+            row = current.one_or_none()
+            if row is None:
+                raise HTTPException(
+                    status_code=status.HTTP_404_NOT_FOUND,
+                    detail="Conversación no encontrada.",
+                )
+            title = row[0] or ""
 
     return GenerateTitleResponse(title=title)

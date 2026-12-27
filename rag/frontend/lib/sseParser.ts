@@ -184,6 +184,9 @@ export function parseStreamEvent(
 				type: "sources",
 				sources: parsed.sources as SourceGroup[],
 			};
+			if (typeof parsed.assistant_message_id === "string") {
+				event.assistant_message_id = parsed.assistant_message_id;
+			}
 			if (
 				typeof parsed.enriched_query === "string" ||
 				parsed.enriched_query === null

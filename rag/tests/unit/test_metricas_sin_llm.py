@@ -225,7 +225,7 @@ def test_clase_del_documento_esperado():
 def test_clase_esperada_usa_el_tipo_del_corpus_y_no_solo_el_prefijo_del_titulo():
     # La sentencia de segunda instancia no se titula «AP …»: el prefijo solo
     # la tomaba por normativa; el doc_type de la capa gold la reconoce.
-    segunda = "SENTENCIA DE SEGUNDA INSTANCIA 47001-2332-000-2011-08425-02- GABRIEL CARRERO"
+    segunda = "CE 2da AP 2011 842 Gabriel Carrero VS Dimar Erosión Costera"
     assert tipos_del_corpus()[segunda] == "jurisprudencia"
     assert clase_esperada([segunda]) == "jurisprudencia"
     assert set(tipos_del_corpus().values()) <= {"jurisprudencia", "normativa"}

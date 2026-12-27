@@ -672,11 +672,12 @@ def correr_recuperacion(
     recuperada por separado y fusionada) y se añaden las métricas ``_multi``.
     Sin ellas esas claves quedan en ``None``, nunca ausentes.
     """
-    from rag.core.retriever import get_ensemble_retriever, init_retrievers
+    from rag.core.retriever import get_ensemble_retriever, init_retrievers, vigencia_scope
 
     init_retrievers()
-    prod = get_ensemble_retriever(k=PROD_K, k_candidates=PROD_K_CANDIDATES)
-    deep = get_ensemble_retriever(k=DEEP_K, k_candidates=DEEP_K)
+    vigencia, _ = vigencia_scope()  # mismo corte que el agente; None sin control
+    prod = get_ensemble_retriever(k=PROD_K, k_candidates=PROD_K_CANDIDATES, vigencia=vigencia)
+    deep = get_ensemble_retriever(k=DEEP_K, k_candidates=DEEP_K, vigencia=vigencia)
     # El top-20 diagnostica la fusión: sin la jerarquía normativa, que movería
     # todas las normas de los 20 al frente y falsearía el MRR. La jerarquía se
     # mide en el top-4 de producción (``prod``).
@@ -740,6 +741,8 @@ def configuracion_corpus() -> dict[str, Any]:
         for nombre, p in inspect.signature(get_ensemble_retriever).parameters.items()
         if p.default is not inspect.Parameter.empty
     }
+    # El corte que reciben los retrievers al medir, no el ``None`` de la firma.
+    por_defecto["vigencia"] = config.VIGENCIA_FECHA_CORTE
     return {
         "coleccion": config.CHROMA_COLLECTION,
         "modelo_embeddings": config.OLLAMA_EMBEDDING_MODEL,

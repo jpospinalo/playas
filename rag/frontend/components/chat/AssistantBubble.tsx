@@ -13,25 +13,30 @@ import ReactMarkdown, { type Components } from "react-markdown";
 import remarkGfm from "remark-gfm";
 import type {
 	DocType,
+	QueryRoute,
 	SourceFragment,
 	SourceGroup,
 	SourceMetadata,
 } from "@/lib/types";
 import { SourcesAccordion } from "@/components/chat/SourcesAccordion";
 import { MessageRatingPopover } from "@/components/chat/MessageRatingPopover";
-import { normativeAttribution } from "@/lib/sourceAttribution";
+import { normativeAttribution, vigenciaAttribution } from "@/lib/sourceAttribution";
+import { queryRouteLabel } from "@/lib/queryRoute";
+import {
+	citedIndices,
+	missingCitationWarning,
+	prepareMarkdown,
+	remarkCitationMarkers,
+	supportsCitationWarnings,
+} from "@/lib/citations";
 
 interface AssistantBubbleProps {
 	text: string;
 	sources: SourceGroup[];
 	messageId: string;
 	isRated: boolean;
-	/** A5 — true si esta respuesta (ya completa) no pudo guardarse en el backend. */
-	persistenceFailed?: boolean;
-	/** A5 — true mientras un reintento manual de guardado está en curso. */
-	retryingPersist?: boolean;
-	/** A5 — dispara el reintento manual de guardado. Requerido si `persistenceFailed`. */
-	onRetryPersist?: () => void;
+	assistantVerified?: boolean;
+	queryRoute?: QueryRoute;
 	onRate: (
 		messageId: string,
 		ratings: { pertinence: number; accuracy: number },
@@ -45,16 +50,11 @@ interface PopoverState {
 	left: number;
 }
 
-// Debe coincidir con el `max-width` real que aplica `.doc-popover--rich`
-// en globals.css (la variante que este componente usa siempre) — no con el
-// `max-width` de la clase base `.doc-popover`, que es distinto, o el
-// clamping horizontal asumiría un ancho menor al real y el popover podría
-// desbordar el borde derecho del contenedor.
-const POPOVER_MAX_WIDTH = 380;
 // Separación vertical entre el badge de cita y el popover.
 const POPOVER_GAP = 6;
 // Aire mínimo respecto al borde inferior del viewport al recortar verticalmente.
 const POPOVER_VIEWPORT_MARGIN = 8;
+const EMPTY_CITATIONS: ReadonlySet<number> = new Set();
 
 // Etiquetas del popover para jurisprudencia (orden + clave/label).
 const POPOVER_JURIS_META: Array<[string, string]> = [
@@ -83,44 +83,28 @@ const POPOVER_TYPE_BADGE: Record<DocType, { label: string; className: string }> 
 		},
 	};
 
-/**
- * Prepares the raw LLM text for ReactMarkdown:
- * 1. Normalizes line endings.
- * 2. Ensures blank lines before list markers so remark parses them as <ul>/<ol>.
- * 3. Ensures blank lines after standalone **Title** lines (lines whose entire
- *    content is bold text) so the title and the following paragraph are separate
- *    <p> elements instead of being merged into one.
- * 4. Converts [docN] citation markers into markdown links with a special href
- *    (#docref-N) that the `components.a` handler intercepts.
- */
-function prepareMarkdown(raw: string): string {
-	let text = raw.replace(/\r\n/g, "\n").replace(/\r/g, "\n");
-	// Blank line before list markers immediately following non-blank content.
-	text = text.replace(/([^\n])\n([ \t]*[-*+] |[ \t]*\d+\. )/g, "$1\n\n$2");
-	// Blank line after a line whose entire content is **bold** (section titles).
-	// Pattern: line is exactly **...** (optionally with trailing spaces/asterisks
-	// as in **Title** *(optional note)*), followed immediately by a non-blank line.
-	text = text.replace(/^(\*\*[^*\n]+\*\*[^\n]*)\n([^\n])/gm, "$1\n\n$2");
-	// [docN] → markdown link intercepted by components.a
-	text = text.replace(
-		/\[doc(\d+)\]/gi,
-		(match, n) => `[${match}](#docref-${n})`,
-	);
-	return text;
-}
-
 export function AssistantBubble({
 	text,
 	sources,
 	messageId,
 	isRated,
-	persistenceFailed = false,
-	retryingPersist = false,
-	onRetryPersist,
+	assistantVerified,
+	queryRoute,
 	onRate,
 }: AssistantBubbleProps) {
 	const processedText = useMemo(() => prepareMarkdown(text), [text]);
 	const popoverId = useId();
+	const routeLabel = queryRouteLabel(queryRoute);
+	// El historial tiene un estado verificado o histórico. El turno provisional
+	// aún no tiene este campo, incluso si ya recibió el evento de fuentes.
+	const canShowMissingCitations =
+		assistantVerified !== undefined &&
+		supportsCitationWarnings(queryRoute);
+	const needsCitationIndices = sources.length > 0 || canShowMissingCitations;
+	const citationIndices = useMemo(
+		() => needsCitationIndices ? citedIndices(processedText) : EMPTY_CITATIONS,
+		[needsCitationIndices, processedText],
+	);
 
 	// Mapa global: índice de fragmento ([docN] → N) → fragmento + grupo padre.
 	const fragmentLookup = useMemo(() => {
@@ -193,10 +177,8 @@ export function AssistantBubble({
 		triggerElRef.current?.focus();
 	}, [popover]);
 
-	// Recorte vertical: si el popover recién medido se sale por debajo del
-	// viewport, se desplaza hacia arriba lo justo para volver a quedar
-	// visible (mismo criterio que el clamping horizontal ya existente, que
-	// evita que se salga por el borde derecho del contenedor).
+	// Este efecto ajusta la posición vertical según el viewport.
+	// El límite horizontal se resuelve en CSS respecto al ancho del contenedor.
 	//
 	// Ese desplazamiento hacia arriba (o la posición inicial, si el badge
 	// que lo abrió ya está cerca del borde superior en un viewport bajo)
@@ -251,8 +233,8 @@ export function AssistantBubble({
 	// envuelto en `React.memo`, así que cualquier cambio de estado en
 	// `AssistantBubble` (incluido abrir/cerrar `popover`) lo vuelve a
 	// renderizar como
-	// cualquier otro componente hijo no memoizado, y `remarkPlugins=
-	// {[remarkGfm]}` (un array literal nuevo en cada render) impide
+	// cualquier otro componente hijo no memoizado. El array literal
+	// de `remarkPlugins` en cada render impide
 	// además cualquier memoización interna por identidad de props que
 	// pudiera saltarse ese re-render. Verificado empíricamente con la
 	// batería de pruebas existente (incluida la que comprueba que el badge
@@ -268,12 +250,10 @@ export function AssistantBubble({
 			img({ alt }) {
 				return alt ? <span>{alt}</span> : null;
 			},
-			// Intercept links whose href matches the #docref-N pattern we injected.
-			a({ href, children }) {
-				const match = href?.match(/^#docref-(\d+)$/);
-				if (!match) return <a href={href}>{children}</a>;
-
-				const n = parseInt(match[1], 10);
+			// Only citation markers are interactive. Model-authored link labels stay visible.
+			a({ node, children }) {
+				const n = node?.properties["data-atlas-citation"];
+				if (typeof n !== "number") return <span>{children}</span>;
 				const hasFragment = fragmentLookup.has(n);
 
 				return (
@@ -323,13 +303,7 @@ export function AssistantBubble({
 							setPopover({
 								fragmentIndex: n,
 								top: btnRect.bottom - wrapperRect.top + POPOVER_GAP,
-								left: Math.max(
-									0,
-									Math.min(
-										btnRect.left - wrapperRect.left,
-										wrapperRect.width - POPOVER_MAX_WIDTH,
-									),
-								),
+								left: btnRect.left - wrapperRect.left,
 							});
 						}}
 					>
@@ -340,6 +314,10 @@ export function AssistantBubble({
 		}),
 		[setPopover, fragmentLookup, popoverId],
 	);
+
+	const citationWarning = canShowMissingCitations
+		? missingCitationWarning(citationIndices, (index) => fragmentLookup.has(index))
+		: "";
 
 	const active = popover
 		? (fragmentLookup.get(popover.fragmentIndex) ?? null)
@@ -361,12 +339,13 @@ export function AssistantBubble({
 		if (activeDocType === "normativa") {
 			return normativeAttribution(active.fragment.metadata, active.group.metadata);
 		}
-		return POPOVER_JURIS_META
+		const attribution = POPOVER_JURIS_META
 			.map(([key, label]) => {
 				const value = metaString(active.group.metadata, key);
 				return value ? { label, value } : null;
 			})
 			.filter((x): x is { label: string; value: string } => x !== null);
+		return [...attribution, ...vigenciaAttribution(active.fragment.metadata)];
 	}, [active, activeDocType]);
 
 	return (
@@ -377,8 +356,11 @@ export function AssistantBubble({
 			transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
 		>
 			<div className="w-full min-w-0">
+				{routeLabel && (
+					<p className="mb-2 text-xs font-medium text-muted">{routeLabel}</p>
+				)}
 				<div className="rag-prose relative" ref={proseRef}>
-					<ReactMarkdown remarkPlugins={[remarkGfm]} components={components}>
+					<ReactMarkdown remarkPlugins={[remarkGfm, remarkCitationMarkers]} components={components}>
 						{processedText}
 					</ReactMarkdown>
 
@@ -392,7 +374,10 @@ export function AssistantBubble({
 							aria-label={`Fuente ${popover.fragmentIndex}${
 								activeTitle ? `: ${activeTitle}` : ""
 							}`}
-							style={{ top: popover.top, left: popover.left }}
+							style={{
+								top: popover.top,
+								left: `clamp(0px, ${popover.left}px, max(0px, calc(100% - var(--doc-popover-max-width, 380px))))`,
+							}}
 						>
 							{activeDocType && (
 								<span
@@ -409,11 +394,22 @@ export function AssistantBubble({
 							)}
 
 							{docMeta.length > 0 && (
-								<dl className="doc-popover-meta">
+								<dl
+									className={
+										activeDocType === "normativa"
+											? "doc-popover-meta doc-popover-meta--normative"
+											: "doc-popover-meta"
+									}
+								>
 									{docMeta.map(({ label, value }) => (
 										<div key={label} className="doc-popover-meta-row">
 											<dt>{label}</dt>
-											<dd translate="no">{value}</dd>
+											<dd
+												className={label === "Vigencia" ? "citation-temporal-value" : undefined}
+												translate="no"
+											>
+												{value}
+											</dd>
 										</div>
 									))}
 								</dl>
@@ -457,26 +453,13 @@ export function AssistantBubble({
 						</div>
 					)}
 				</div>
-				<SourcesAccordion sources={sources} />
+				{citationWarning && (
+					<p className="mt-2 text-xs text-muted">{citationWarning}</p>
+				)}
+				<SourcesAccordion sources={sources} citedIndices={citationIndices} />
 
-				{/* A5 — la respuesta ya se generó por completo pero no se pudo
-				    guardar: aviso no destructivo (la respuesta sigue visible
-				    arriba) + reintento manual, nunca automático. */}
-				{persistenceFailed && (
-					<div
-						role="alert"
-						className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 rounded-lg border border-danger/30 bg-danger-bg px-3 py-2 text-xs text-danger"
-					>
-						<span>Esta respuesta no se pudo guardar.</span>
-						<button
-							type="button"
-							onClick={() => onRetryPersist?.()}
-							disabled={retryingPersist}
-							className="font-medium underline underline-offset-2 hover:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-danger disabled:cursor-not-allowed disabled:opacity-60 disabled:no-underline"
-						>
-							{retryingPersist ? "Reintentando…" : "Reintentar"}
-						</button>
-					</div>
+				{assistantVerified === false && (
+					<p className="mt-2 text-xs text-muted">Respuesta histórica sin procedencia registrada.</p>
 				)}
 
 				{/* Action button: rate this message */}

@@ -94,7 +94,7 @@ DOC_REFERENCE_TO_CORPUS_TITLE: dict[str, str] = {
         "AP PROCURADURÍA GENERAL DE LA ANCIÓN VS COORPAMAG Y OTROS"
     ),
     "SM-10 · Sentencia de Segunda Instancia AP Gabriel Antonio Carrero (segunda instancia SM-05)": (
-        "SENTENCIA DE SEGUNDA INSTANCIA 47001-2332-000-2011-08425-02- GABRIEL CARRERO"
+        "CE 2da AP 2011 842 Gabriel Carrero VS Dimar Erosión Costera"
     ),
     "N-01 · Decreto 2324 de 1984": "decreto-2324-de-1984",
     "N-02 · REMAC 5 — Reglamento Marítimo Colombiano (edición 2021)": (

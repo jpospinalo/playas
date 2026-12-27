@@ -27,3 +27,23 @@ output "ollama_instance_id" {
   description = "ID de la instancia EC2 Ollama"
   value       = aws_instance.ollama.id
 }
+
+output "chromadb_private_ip" {
+  description = "Destino privado de la API ChromaDB desde backend y bastion"
+  value       = aws_instance.chromadb.private_ip
+}
+
+output "ollama_private_ip" {
+  description = "Destino privado de la API Ollama desde backend y bastion"
+  value       = aws_instance.ollama.private_ip
+}
+
+output "backend_vector_client_sg_id" {
+  description = "Grupo de acceso que debe añadirse únicamente a la tarea backend de ECS"
+  value       = aws_security_group.backend_vector_client.id
+}
+
+output "vpc_id" {
+  description = "VPC común acreditada para bastion, servidores vectoriales y ECS"
+  value       = data.aws_vpc.default.id
+}

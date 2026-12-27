@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { clearAuth, expireAuthSession, getStoredUser, getToken, getTokenForUser, setAuth, type AuthUser } from "@/lib/auth";
 
-const user: AuthUser = { user_id: "A", email: "a@example.test", display_name: null, user_type: null, role: "user" };
+const user: AuthUser = { user_id: "A", email: "a@example.test", display_name: null, role: "user" };
 beforeEach(() => localStorage.clear());
 afterEach(() => vi.restoreAllMocks());
 
