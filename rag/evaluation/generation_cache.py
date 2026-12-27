@@ -106,7 +106,8 @@ class EnrichmentFallbackCounter(logging.Handler):
     LLM no devolvió el formato esperado. Dentro de ``case_fallback_counter``
     solo cuenta los avisos del caso en curso, aunque haya casos en paralelo."""
 
-    _MESSAGE = "Query enrichment failed"
+    # Marcas de los avisos de respaldo de ``rag.core.query_enricher``.
+    _MARCAS = ("fallback_used=true", "using fallback")
 
     def __init__(self) -> None:
         super().__init__(level=logging.WARNING)
@@ -117,7 +118,10 @@ class EnrichmentFallbackCounter(logging.Handler):
         current = _CURRENT_FALLBACK.get()
         if current is not None and current is not self:
             return
-        if record.name == "rag.core.query_enricher" and self._MESSAGE in record.getMessage():
+        if record.name != "rag.core.query_enricher":
+            return
+        mensaje = record.getMessage()
+        if any(marca in mensaje for marca in self._MARCAS):
             self.count += 1
 
 

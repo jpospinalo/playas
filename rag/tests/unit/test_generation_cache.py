@@ -3,6 +3,7 @@ de la caché de generación (``evaluation/generation_cache.py``). Sin red."""
 
 from __future__ import annotations
 
+import pytest
 from langchain_core.messages import AIMessage
 from langchain_core.outputs import ChatGeneration, LLMResult
 
@@ -93,9 +94,9 @@ def test_el_contador_cuenta_solo_los_respaldos_del_enricher() -> None:
     log = logging.getLogger("rag.core.query_enricher")
     log.addHandler(counter)
     try:
-        log.warning("Query enrichment failed; falling back to original query.")
+        log.warning("query_enrichment_failed exception_class=TimeoutError fallback_used=true")
         log.warning("otro aviso cualquiera")
-        logging.getLogger("rag.otro").warning("Query enrichment failed; falling back")
+        logging.getLogger("rag.otro").warning("fallback_used=true")
     finally:
         log.removeHandler(counter)
     assert counter.count == 1
@@ -113,7 +114,7 @@ def test_el_contador_atribuye_el_respaldo_solo_al_caso_que_lo_produjo() -> None:
         with case_fallback_counter() as counter:
             await asyncio.sleep(0)  # los casos se intercalan
             if falla:
-                log.warning("Query enrichment failed; falling back to original query.")
+                log.warning("Enrichment returned an empty expanded_query; using fallback.")
             await asyncio.sleep(0)
             return counter.count
 
@@ -121,6 +122,41 @@ def test_el_contador_atribuye_el_respaldo_solo_al_caso_que_lo_produjo() -> None:
         return await asyncio.gather(caso(True), caso(False))
 
     assert asyncio.run(ambos()) == [1, 0]
+
+
+@pytest.mark.parametrize("camino", ["excepcion", "json_invalido", "consulta_vacia"])
+def test_el_contador_reconoce_los_respaldos_del_enriquecedor_real(monkeypatch, camino) -> None:
+    from types import SimpleNamespace
+
+    from langchain_core.runnables import RunnableLambda
+
+    from evaluation.generation_cache import case_fallback_counter
+    from rag.core import query_enricher
+
+    pregunta = "¿Puedo poner una carpa en la playa de Santa Marta?"
+    vacia = RunnableLambda(lambda _: SimpleNamespace(expanded_query="  "))
+
+    def proveedor() -> SimpleNamespace:
+        if camino == "excepcion":
+            raise TimeoutError
+        return SimpleNamespace(supports_structured_output=True)
+
+    monkeypatch.setattr(query_enricher, "ENRICHMENT_ENABLED", True)
+    monkeypatch.setattr(query_enricher, "get_active_provider", proveedor)
+    monkeypatch.setattr(query_enricher, "_build_prompt", lambda: RunnableLambda(lambda x: x))
+    monkeypatch.setattr(
+        query_enricher,
+        "get_enrichment_llm",
+        lambda: SimpleNamespace(with_structured_output=lambda _: vacia),
+    )
+
+    with case_fallback_counter() as counter:
+        if camino == "json_invalido":
+            query_enricher._parse_json_response("no es json", pregunta, "")
+        else:
+            query_enricher.enrich_query(pregunta)
+
+    assert counter.count == 1
 
 
 def test_la_cache_guarda_el_bloque_de_contexto_que_vio_el_modelo() -> None:
