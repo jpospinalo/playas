@@ -4,13 +4,14 @@
 # con los digests del backend y del frontend recién publicados.
 #
 # Uso:
-#   ./scripts/deploy.sh [--auto-approve]
+#   ./scripts/deploy.sh [--new | --update]
 #   Carga las cuentas de prueba faltantes al finalizar el despliegue.
 #
 # Requisitos:
 #   - rag/infrastructure/terraform.tfvars con los destinos y referencias ECS
 #   - Credenciales AWS exportadas en el entorno
 set -euo pipefail
+export AWS_PAGER="" AWS_CLI_AUTO_PROMPT=off
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 INFRA_DIR="${SCRIPT_DIR}/.."
@@ -19,9 +20,16 @@ REPO_DIR="$(cd "${SCRIPT_DIR}/../../.." && pwd)"
 source "${REPO_DIR}/scripts/corpus_release.sh"
 # shellcheck source=../../../scripts/private_vector_access.sh
 source "${REPO_DIR}/scripts/private_vector_access.sh"
+source "${REPO_DIR}/scripts/terraform_deploy_plan.sh"
 REGION="${AWS_REGION:-${AWS_DEFAULT_REGION:-us-east-1}}"
 # Coincide con local.name_prefix = var.project + "-" + var.environment (defaults)
 NAME_PREFIX="rag-playas-prod"
+case "${1:-}" in
+  --new) MODE=new ;;
+  --update) MODE=update ;;
+  ''|--auto-approve) MODE=auto ;;
+  *) echo "Uso: $0 [--new | --update]" >&2; exit 2 ;;
+esac
 
 # ── Colores ───────────────────────────────────────────────────────────────────
 bold='\033[1m'
@@ -77,55 +85,75 @@ corpus_release_restore "${REPO_DIR}" "${CHROMA_HOST_VAL}" "${CHROMA_PORT_VAL}" \
   "${OLLAMA_URL_VAL}" "${RECEIPT_DIR}/receipt.json" --verify-only
 ok "Entrega verificada; recibo: ${RECEIPT_DIR}/receipt.json"
 
-# ── Helpers de reconciliación ─────────────────────────────────────────────────
-# Si un SG existe en AWS con distinto ID al del state (o sin estado), lo importa.
-# Evita el error "already exists for VPC" en apply tras un destroy parcial.
-reconcile_sg() {
-  local resource="$1" sg_name="$2" vpc_id="$3"
-  local aws_id state_id
-
-  aws_id=$(aws ec2 describe-security-groups \
-    --filters "Name=vpc-id,Values=${vpc_id}" "Name=group-name,Values=${sg_name}" \
-    --query 'SecurityGroups[0].GroupId' --output text --region "${REGION}" 2>/dev/null)
-
-  [[ -z "${aws_id}" || "${aws_id}" == "None" ]] && return 0
-
-  state_id=$(terraform -chdir="${INFRA_DIR}" state show "${resource}" 2>/dev/null \
-    | grep -E '^\s+id\s+=' | sed 's/.*"\(.*\)"/\1/')
-
-  [[ "${state_id}" == "${aws_id}" ]] && return 0
-
-  warn "SG '${sg_name}' existe en AWS (${aws_id}) pero el state tiene '${state_id:-<vacío>}' — reimportando..."
-  terraform -chdir="${INFRA_DIR}" state rm "${resource}" 2>/dev/null || true
-  terraform -chdir="${INFRA_DIR}" import "${resource}" "${aws_id}"
-  ok "Importado ${resource} → ${aws_id}"
-}
-
-# ── 1. Terraform init ─────────────────────────────────────────────────────────
+# ── 1. Terraform init y comprobación del estado ───────────────────────────────
 log "Inicializando Terraform en rag/infrastructure..."
-terraform -chdir="${INFRA_DIR}" init -upgrade
-
-# ── 1b. Reconciliar security groups con AWS ───────────────────────────────────
-log "Verificando security groups existentes en AWS..."
-VPC_ID=$(aws ec2 describe-vpcs \
-  --filters "Name=isDefault,Values=true" \
-  --query 'Vpcs[0].VpcId' --output text --region "${REGION}")
-
-reconcile_sg "aws_security_group.alb"      "${NAME_PREFIX}-alb"      "${VPC_ID}"
-reconcile_sg "aws_security_group.app"      "${NAME_PREFIX}-app"      "${VPC_ID}"
-reconcile_sg "aws_security_group.efs"      "${NAME_PREFIX}-efs"      "${VPC_ID}"
-reconcile_sg "aws_security_group.frontend" "${NAME_PREFIX}-frontend" "${VPC_ID}"
+terraform_deploy_environment
+terraform -chdir="${INFRA_DIR}" init -input=false -lockfile=readonly
+CLUSTER_STATUS="$(aws ecs describe-clusters --clusters "${NAME_PREFIX}" \
+  --query 'clusters[0].status' --output text --region "${REGION}")"
+case "${CLUSTER_STATUS}" in
+  ACTIVE) DETECTED_MODE=update ;;
+  None|INACTIVE) DETECTED_MODE=new ;;
+  *) echo "No se acreditó el estado del clúster ECS." >&2; exit 1 ;;
+esac
+if [[ "${MODE}" != auto && "${MODE}" != "${DETECTED_MODE}" ]]; then
+  echo "El clúster ECS no corresponde al modo solicitado: ${MODE}." >&2
+  exit 1
+fi
+MODE="${DETECTED_MODE}"
 
 # ── 2. Infraestructura necesaria para construir las imágenes ─────────────────
-APPLY_ARGS=(-var "chroma_collection=${CORPUS_RELEASE_COLLECTION}"
-            -var "legal_resolution_enabled=true"
-            -var "ollama_embedding_model=${CORPUS_RELEASE_MODEL}"
+APPLY_ARGS=(-var "legal_resolution_enabled=true"
             -var "chroma_host=${CHROMA_HOST_VAL}"
             -var "chroma_port=${CHROMA_PORT_VAL}"
             -var "ollama_base_url=${OLLAMA_URL_VAL}"
             -var "backend_vector_client_sg_id=${CLIENT_GROUP}")
-if [[ "${1:-}" == "--auto-approve" ]]; then
-  APPLY_ARGS+=("-auto-approve")
+RELEASE_ARGS=(-var "chroma_collection=${CORPUS_RELEASE_COLLECTION}"
+              -var "ollama_embedding_model=${CORPUS_RELEASE_MODEL}")
+service_revision() {
+  local service="$1" revision
+  revision="$(AWS_MAX_ATTEMPTS=1 aws ecs describe-services --cluster "${NAME_PREFIX}" \
+    --services "${NAME_PREFIX}-${service}" --region "${REGION}" \
+    --cli-connect-timeout 5 --cli-read-timeout 5 \
+    --query 'services[?status==`ACTIVE`].taskDefinition | [0]' --output text)" || return 1
+  [[ "${revision}" == arn:aws:ecs:*:task-definition/"${NAME_PREFIX}-${service}":* ]] || return 1
+  printf '%s\n' "${revision}"
+}
+task_image_digest() {
+  local revision="$1" container="$2" image digest
+  image="$(AWS_MAX_ATTEMPTS=1 aws ecs describe-task-definition --task-definition "${revision}" \
+    --region "${REGION}" --cli-connect-timeout 5 --cli-read-timeout 5 \
+    --query "taskDefinition.containerDefinitions[?name=='${container}'].image | [0]" --output text)" || return 1
+  digest="${image##*@}"
+  [[ "${image}" == *@sha256:* && "${digest}" =~ ^sha256:[0-9a-f]{64}$ ]] || return 1
+  printf '%s\n' "${digest}"
+}
+
+PREVIOUS_ARGS=()
+if [[ "${MODE}" == update ]]; then
+  # Capture the exact image pins and collection from the ECS service revisions.
+  if ! APP_REVISION="$(service_revision app)" ||
+     ! FRONTEND_REVISION="$(service_revision frontend)" ||
+     ! OLD_BACKEND="$(task_image_digest "${APP_REVISION}" backend)" ||
+     ! OLD_FRONTEND="$(task_image_digest "${FRONTEND_REVISION}" frontend)"; then
+    echo "No se acreditaron los dos digests previos para la vuelta atrás." >&2
+    exit 1
+  fi
+  PREVIOUS_ARGS=(-var "backend_image_digest=${OLD_BACKEND}" -var "frontend_image_digest=${OLD_FRONTEND}")
+  OLD_COLLECTION="$(aws ecs describe-task-definition --task-definition "${APP_REVISION}" --region "${REGION}" \
+    --query "taskDefinition.containerDefinitions[?name=='backend'].environment | [0] | [?name=='CHROMA_COLLECTION'].value | [0]" \
+    --output text)"
+  OLD_MODEL="$(aws ecs describe-task-definition --task-definition "${APP_REVISION}" --region "${REGION}" \
+    --query "taskDefinition.containerDefinitions[?name=='backend'].environment | [0] | [?name=='OLLAMA_EMBEDDING_MODEL'].value | [0]" \
+    --output text)"
+  [[ "${OLD_COLLECTION}" =~ ^rag_playas_gold_a_[a-f0-9]{12}$ && \
+     -s "${REPO_DIR}/data/chroma-releases/gold-a-${OLD_COLLECTION##*_}/manifest.json" && \
+     -n "${OLD_MODEL}" && "${OLD_MODEL}" != None ]] || {
+    echo "No se acreditó la colección anterior para la vuelta atrás." >&2
+    exit 1
+  }
+  PREVIOUS_ARGS+=(-var "chroma_collection=${OLD_COLLECTION}" -var "ollama_embedding_model=${OLD_MODEL}")
+  log "Imágenes anteriores: backend ${OLD_BACKEND}, frontend ${OLD_FRONTEND}."
 fi
 
 # En frío, los outputs del registro y del ALB se necesitan para el build.
@@ -140,7 +168,12 @@ print("yes" if all(outputs.get(k, {}).get("value") for k in keys) else "no")
 ' <<< "${OUTPUTS}")"
 if [[ "${BUILD_TARGETS_READY}" == no ]]; then
   log "Preparando ECR y ALB para construir las imágenes..."
-  terraform -chdir="${INFRA_DIR}" apply "${APPLY_ARGS[@]}" \
+  [[ "${MODE}" == new ]] || {
+    echo "Faltan las salidas del estado ECS existente. Actualización detenida." >&2
+    exit 1
+  }
+  terraform_apply_reviewed "${INFRA_DIR}" new "${RECEIPT_DIR}/bootstrap.tfplan" \
+    "${APPLY_ARGS[@]}" "${RELEASE_ARGS[@]}" \
     -target=aws_ecr_repository.backend -target=aws_ecr_repository.frontend -target=aws_lb.main
 fi
 
@@ -156,15 +189,52 @@ BACKEND_DIGEST="$(< "${RECEIPT_DIR}/backend-image-digest.txt")"
   exit 1
 }
 log "Aplicando infraestructura ECS con backend ${BACKEND_DIGEST} y frontend ${FRONTEND_DIGEST}..."
-terraform -chdir="${INFRA_DIR}" apply "${APPLY_ARGS[@]}" \
+terraform_apply_reviewed "${INFRA_DIR}" "${MODE}" "${RECEIPT_DIR}/release.tfplan" \
+  "${APPLY_ARGS[@]}" "${RELEASE_ARGS[@]}" \
   -var "backend_image_digest=${BACKEND_DIGEST}" -var "frontend_image_digest=${FRONTEND_DIGEST}"
 
-# ── 4. Verificar ECS ────────────────────────────────────────────────────────
-CLUSTER=$(terraform -chdir="${INFRA_DIR}" output -raw ecs_cluster_name)
+# ── 4. Verificar ECS y la web dentro del mismo plazo ─────────────────────────
+CLUSTER="$(terraform -chdir="${INFRA_DIR}" output -raw ecs_cluster_name)"
+ALB_URL="$(terraform -chdir="${INFRA_DIR}" output -raw alb_url)"
+wait_for_web() {
+  local expected_backend="$1" expected_frontend="$2"
+  local deadline=$((SECONDS + 600)) stable backend_code frontend_code app_revision frontend_revision
+  while (( SECONDS < deadline )); do
+    if stable="$(AWS_MAX_ATTEMPTS=1 aws ecs describe-services --cluster "${CLUSTER}" \
+      --services "${CLUSTER}-app" "${CLUSTER}-frontend" --region "${REGION}" \
+      --cli-connect-timeout 5 --cli-read-timeout 5 --output text \
+      --query 'length(services[?length(deployments)==`1` && desiredCount==runningCount && runningCount>`0`])')" &&
+      [[ "${stable}" == 2 ]] &&
+      backend_code="$(curl -q -fsS -o /dev/null -w '%{http_code}' --max-time 5 "${ALB_URL%/}/api/ready")" &&
+      [[ "${backend_code}" == 200 ]] &&
+      frontend_code="$(curl -q -fsS -o /dev/null -w '%{http_code}' --max-time 5 "${ALB_URL%/}/")" &&
+      [[ "${frontend_code}" == 200 ]] &&
+      app_revision="$(service_revision app)" &&
+      frontend_revision="$(service_revision frontend)" &&
+      [[ "$(task_image_digest "${app_revision}" backend)" == "${expected_backend}" ]] &&
+      [[ "$(task_image_digest "${frontend_revision}" frontend)" == "${expected_frontend}" ]]; then
+      return 0
+    fi
+    sleep 5
+  done
+  return 1
+}
 
-log "Esperando y comprobando la asociación privada de las tareas backend..."
-aws ecs wait services-stable --cluster "${CLUSTER}" --services "${CLUSTER}-app" "${CLUSTER}-frontend" \
-  --region "${REGION}"
+log "Esperando a ECS y comprobando /api/ready y / en el balanceador..."
+if ! wait_for_web "${BACKEND_DIGEST}" "${FRONTEND_DIGEST}"; then
+  warn "Atlas no quedó disponible en 600 segundos: ${ALB_URL}"
+  if [[ "${MODE}" == update ]]; then
+    log "Restaurando una vez las imágenes anteriores..."
+    if terraform_apply_reviewed "${INFRA_DIR}" update "${RECEIPT_DIR}/rollback.tfplan" \
+      "${APPLY_ARGS[@]}" "${PREVIOUS_ARGS[@]}" && wait_for_web "${OLD_BACKEND}" "${OLD_FRONTEND}"; then
+      ok "Vuelta verificada: /api/ready y / responden con las imágenes anteriores."
+    else
+      warn "No se pudo verificar la vuelta a las imágenes anteriores."
+    fi
+  fi
+  exit 1
+fi
+ok "HTTP 200 en /api/ready y /: ${ALB_URL}"
 private_vector_profile "${REPO_DIR}" "${REGION}" --require-vectors --require-backend
 
 TASK_ARN=$(aws ecs list-tasks \
@@ -180,22 +250,45 @@ corpus_release_verify_snapshot "${REGION}" "${CLUSTER}" "${TASK_ARN}" "${EXPECTE
 ok "Procedencia verificada para ${EXPECTED_RECORDS} registros"
 
 # ── 5. Cargar las cuentas de prueba faltantes ──────────────────────
-if ! SEED_RESULT=$(aws ecs execute-command \
+printf -v seed_command '%q ' aws ecs execute-command \
   --cluster "${CLUSTER}" --task "${TASK_ARN}" --container backend \
-  --interactive --region "${REGION}" --command "sh -c 'cd /app && exec python -B -m rag.api.seed_users'" \
-  </dev/null 2>&1) || ! grep -Fxq 'ATLAS_TEST_USERS_READY' <<<"${SEED_RESULT//$'\r'/}"; then
-  warn "No se confirmó la carga de cuentas de prueba. Revisa la tarea antes de reintentar."
-  exit 1
+  --interactive --region "${REGION}" --command "sh -c 'cd /app && exec python -B -m rag.api.seed_users'"
+seed_deadline=$((SECONDS + 300))
+seed_confirmed=0
+while (( SECONDS < seed_deadline )); do
+  seed_status=0
+  SEED_RESULT=$(SHELL=/bin/bash timeout --kill-after=5s "$((seed_deadline - SECONDS))s" \
+    script -q -e -c "${seed_command}" /dev/null </dev/null 2>&1) || seed_status=$?
+  if [[ "${seed_status}" == 0 ]] && grep -Fxq 'ATLAS_TEST_USERS_READY' <<<"${SEED_RESULT//$'\r'/}"; then
+    seed_confirmed=1
+    ok "Cuentas de prueba disponibles"
+    break
+  fi
+  if [[ "${seed_status}" != 124 && "${seed_status}" != 137 && "${seed_status}" != 0 && \
+        "${SEED_RESULT}" != *TargetNotConnectedException* && \
+        "${SEED_RESULT}" != *'Unable to start session'* ]]; then
+    warn "Falló la carga de cuentas de prueba. Revisa los registros de la tarea."
+    exit 1
+  fi
+  warn "ECS Exec no confirmó la carga de cuentas. Se reintentará dentro del plazo de cinco minutos."
+  remaining=$((seed_deadline - SECONDS))
+  (( remaining > 0 )) || break
+  sleep "$((remaining < 15 ? remaining : 15))"
+done
+if [[ "${seed_confirmed}" == 0 ]]; then
+  warn "No se confirmó la carga de cuentas de prueba."
+  [[ "${MODE}" == update ]] || exit 1
+  warn "Actualización disponible con las cuentas existentes."
 fi
-ok "Cuentas de prueba disponibles"
 
 # ── 6. Resumen ────────────────────────────────────────────────────────────────
-ALB_URL=$(terraform -chdir="${INFRA_DIR}" output -raw alb_url)
-
 echo ""
 echo -e "${bold}━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━${reset}"
 echo -e "${bold}Despliegue completado${reset}"
 echo ""
+echo -e "  Modo: ${MODE} | Gold: ${CORPUS_RELEASE_COLLECTION} (${EXPECTED_RECORDS} registros)"
+echo -e "  Backend: ${BACKEND_DIGEST}"
+echo -e "  Frontend: ${FRONTEND_DIGEST}"
 echo -e "  URL: ${ALB_URL}"
 echo ""
 echo -e "  Logs en tiempo real:"

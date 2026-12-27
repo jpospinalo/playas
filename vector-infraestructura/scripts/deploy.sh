@@ -19,6 +19,7 @@ RAG_DIR="${REPO_DIR}/rag"
 source "${REPO_DIR}/scripts/corpus_release.sh"
 # shellcheck source=../../scripts/private_vector_access.sh
 source "${REPO_DIR}/scripts/private_vector_access.sh"
+source "${REPO_DIR}/scripts/terraform_deploy_plan.sh"
 REGION="${AWS_REGION:-${AWS_DEFAULT_REGION:-us-east-1}}"
 RAG_ENV="${RAG_DIR}/.env"
 ECS_TFVARS="${RAG_DIR}/infrastructure/terraform.tfvars"
@@ -58,13 +59,13 @@ case "${1:-}" in
     ;;
   ''|--auto-approve)
     log "Inicializando Terraform en vector-infraestructura..."
-    terraform -chdir="${VECTOR_INFRA_DIR}" init -upgrade
-    log "Ejecutando terraform apply en vector-infraestructura..."
-    APPLY_ARGS=(-var "bastion_security_group_id=${VECTOR_BASTION_SG_ID}")
-    if [[ "${1:-}" == "--auto-approve" ]]; then
-      APPLY_ARGS+=("-auto-approve")
-    fi
-    terraform -chdir="${VECTOR_INFRA_DIR}" apply "${APPLY_ARGS[@]}"
+    terraform_deploy_environment
+    terraform -chdir="${VECTOR_INFRA_DIR}" init -input=false -lockfile=readonly
+    log "Preparando y revisando el plan vectorial..."
+    PLAN_DIR="$(mktemp -d)"
+    trap 'rm -f -- "${PLAN_DIR}/vector.tfplan"; rmdir -- "${PLAN_DIR}"' EXIT
+    terraform_apply_reviewed "${VECTOR_INFRA_DIR}" new "${PLAN_DIR}/vector.tfplan" \
+      -var "bastion_security_group_id=${VECTOR_BASTION_SG_ID}"
     ;;
   *)
     echo "Uso: $0 [--auto-approve | --reuse-existing]" >&2
@@ -190,7 +191,7 @@ echo -e "  Archivos actualizados:"
 [[ -f "${ECS_TFVARS}" ]] && echo -e "    • rag/infrastructure/terraform.tfvars"
 echo ""
 if [[ "${ATLAS_FULL_DEPLOY:-0}" != "1" ]]; then
-  echo -e "  Para un despliegue completo en un lab limpio, usa el lanzador del bastion."
+  echo -e "  Para instalar o actualizar ATLAS, usa el lanzador del bastion."
   echo -e "  Para continuar manualmente con ECS, revisa el perfil de referencias y ejecuta:"
   echo -e "    ./rag/infrastructure/scripts/deploy.sh --auto-approve"
 fi

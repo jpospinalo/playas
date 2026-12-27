@@ -87,7 +87,7 @@ Postgres corre en la misma tarea Fargate que el backend.
 
 | Script | Qué hace |
 |---|---|
-| `deploy.sh [--auto-approve]` | Inicializa Terraform, publica primero el frontend y aplica ECS con los digests de ambas imágenes. Usa una etiqueta por ejecución. En frío prepara primero ECR y el ALB. Requiere `terraform.tfvars` completo y credenciales AWS en el entorno. |
+| `deploy.sh` | Inicializa Terraform, publica ambas imágenes y aplica el plan guardado tras revisarlo. En frío prepara primero ECR y el ALB. Requiere `terraform.tfvars` completo y credenciales AWS en el entorno. |
 | `push_images.sh [TAG]` | Construye las imágenes de backend/frontend y las sube a los repositorios ECR (lee las URLs desde los outputs de Terraform). Tag por defecto: `latest`. |
 | `start.sh` | Enciende **todo** el cómputo de la aplicación: primero las EC2 de ChromaDB y Ollama (descubiertas por tag, sin Terraform), verificadas por HTTP; luego, solo si responden, los servicios ECS `app` y `frontend`. No termina hasta comprobar por HTTP que el backend (`/api/ready`) y el frontend responden — ver detalle abajo. |
 | `stop.sh` | Apaga **todo** el cómputo en el orden inverso: primero ECS (confirmando, con una sola consulta agregada, que AMBOS servicios quedaron simultáneamente en `desired=running=pending=0`), y solo entonces las EC2 de ChromaDB/Ollama. No depende del ALB ni de `curl` en ningún punto. Los datos de Postgres (EFS) y de ChromaDB/Ollama (EBS) se conservan. |
@@ -276,10 +276,39 @@ una asignación en el archivo prevalece sobre `TF_VAR_*`, incluso cuando fija
 Los dos flujos rechazan referencias, roles y credenciales en `TF_VAR_*` y
 pines manuales de las imágenes de aplicación.
 
-`BOOTSTRAP_ONLY=1` instala las herramientas sin preparar secretos ni ejecutar
-Terraform. El lanzador preserva cualquier checkout anterior en `~/playas`.
-Para un despliegue existente, usa sus estados y referencias desde el equipo
-preparado.
+`BOOTSTRAP_ONLY=1` instala las herramientas en un lab nuevo sin preparar
+secretos ni ejecutar Terraform.
+
+#### Actualizar un lab existente
+
+Desde una copia limpia de `corpus` cuyo commit ya esté publicado, ejecuta el
+mismo comando con las credenciales vigentes de Academy.
+
+```bash
+./scripts/deploy_bastion_ec2.sh
+```
+
+Si Atlas ya existe, el lanzador enciende el bastion si está apagado y usa
+Session Manager para comprobar `~/playas` y avanzar al commit publicado. La
+actualización usa las referencias existentes de Secrets Manager y los estados y
+`terraform.tfvars` del bastion. No solicita una clave de OpenAI ni un archivo
+`.pem` y no necesita una sesión SSH. Si hay cambios versionados o falta el
+bastion, el checkout, la configuración o alguno de los estados, se detiene.
+La etapa vectorial verifica o carga el Gold de la versión con `--reuse-existing`.
+
+El despliegue revisa el plan guardado antes de aplicar ese mismo archivo.
+Rechaza destrucciones o reemplazos, salvo el reemplazo de las dos definiciones
+de tarea ECS durante la actualización. También rechaza cambios al almacenamiento
+o al montaje de PostgreSQL. En una instalación nueva permite crear los recursos.
+Si ECS y la web no quedan disponibles en diez minutos, intenta una sola vuelta
+a ambos digests previos y a su colección Gold, con la misma revisión del plan.
+El comando termina con error aunque esa vuelta se verifique.
+
+Después de verificar la web y la procedencia, el lanzador intenta cargar las
+cuentas. Si ECS Exec no conecta en cinco minutos, una actualización termina
+con una advertencia y una instalación nueva termina con error. El resumen
+indica los digests, el Gold y la URL. En una actualización, también indica
+dónde quedó el registro completo en el bastion.
 
 ### Desplegar desde un equipo preparado
 
@@ -302,8 +331,9 @@ el siguiente despliegue la vuelve a crear. Si se restaura un respaldo,
 completar primero la restauración para que su contenido sea el punto de
 partida de la carga.
 
-El script admite `--auto-approve` para entornos cuya aplicación de
-Terraform ya esté aprobada.
+El script usa la misma revisión automática cuando se ejecuta directamente.
+La opción histórica `--auto-approve` sigue aceptándose por compatibilidad y
+aplica la misma revisión del plan.
 
 ### Despliegue manual
 
@@ -453,9 +483,9 @@ Terraform recibe referencias de Secrets Manager para las credenciales de
 ECS. ECS obtiene sus valores al iniciar la tarea. Trata el estado como
 información sensible porque incluye datos de la infraestructura.
 
-Si pierdes el bastión con el lab aún activo, retira únicamente los recursos
-identificados como parte de ese despliegue o espera a que venza el lab.
-Cuando esos recursos hayan desaparecido, vuelve a desplegar desde cero.
+Si el lab sigue activo y pierdes el bastión o su estado, el lanzador se
+detiene. Recupera el bastión y los estados de ese despliegue antes de
+actualizarlo.
 
 El lab habitual también es de desarrollo. En un lab nuevo, las cuentas de
 prueba se recrean desde la semilla. Para analizar historiales,

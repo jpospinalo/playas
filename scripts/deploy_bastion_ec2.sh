@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Crea una EC2 "bastion" y despliega ATLAS completo desde ella siguiendo las
+# Instala o actualiza ATLAS desde una EC2 "bastion", siguiendo las
 # instrucciones de despliegue automático descritas en el README del proyecto:
 #
 #   1. Infraestructura vectorial (ChromaDB + Ollama)  → vector-infraestructura/scripts/deploy.sh
@@ -10,7 +10,8 @@
 # instancia.
 #
 # Requisitos locales:
-#   - AWS CLI y Session Manager plugin (credenciales del Learner Lab)
+#   - AWS CLI (credenciales del Learner Lab)
+#   - Para una instalación nueva: complemento de Session Manager
 #   - Git y Python >= 3.11; rama elegida limpia y HEAD publicado antes de modificar AWS
 #   - Key pair "vockey" ya creado en EC2 y el archivo vockey.pem disponible localmente
 #   - OPENAI_API_KEY habitual en el entorno o en rag/.env para un lab limpio
@@ -26,6 +27,7 @@
 #   KNOWN_HOSTS_FILE Clave pública preacreditada opcional. Por defecto se obtiene por SSM.
 set +x
 set -euo pipefail
+export AWS_PAGER="" AWS_CLI_AUTO_PROMPT=off GIT_TERMINAL_PROMPT=0
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 REPO_DIR="$(cd "${SCRIPT_DIR}/.." && pwd)"
@@ -70,7 +72,6 @@ command -v aws >/dev/null 2>&1 || fail "aws CLI no está instalado."
 command -v git >/dev/null 2>&1 || fail "git no está instalado."
 command -v python3 >/dev/null 2>&1 || fail "Python 3 es necesario para las guardas de acceso."
 private_vector_require_region "${REGION}" || fail "Región no admitida."
-command -v session-manager-plugin >/dev/null 2>&1 || fail "Instala el complemento de Session Manager."
 [[ "${BOOTSTRAP_ONLY}" == "0" || "${BOOTSTRAP_ONLY}" == "1" ]] || fail "BOOTSTRAP_ONLY debe ser 0 o 1."
 
 # Both checks precede the first AWS operation. Ignored local credentials do
@@ -84,6 +85,191 @@ if [[ "${BOOTSTRAP_ONLY}" == "0" && ! -s "${REPO_DIR}/data/seed_users.sql" ]]; t
 fi
 ok "Código de ${DEPLOY_BRANCH} fijado: ${DEPLOY_COMMIT}; respaldo ${CORPUS_RELEASE_PACKAGE}"
 
+CLUSTER_STATUS="$(aws ecs describe-clusters --clusters "${PROJECT}-prod" \
+  --query 'clusters[0].status' --output text --region "${REGION}")"
+case "${CLUSTER_STATUS}" in
+  ACTIVE) UPDATE=1 ;;
+  None|INACTIVE) UPDATE=0 ;;
+  *) fail "No se pudo clasificar el clúster existente: ${CLUSTER_STATUS}." ;;
+esac
+
+# ── 2. Grupo del bastion ──────────────────────────────────────────────────
+step "Buscando o creando el grupo del bastion"
+
+VPC_ID=$(aws ec2 describe-vpcs --filters "Name=isDefault,Values=true" \
+  --query 'Vpcs[0].VpcId' --output text --region "${REGION}")
+[[ "${VPC_ID}" != "None" ]] || fail "No se encontró una VPC por defecto en ${REGION}."
+
+SG_ID=$(aws ec2 describe-security-groups \
+  --filters "Name=vpc-id,Values=${VPC_ID}" "Name=group-name,Values=${INSTANCE_NAME}-sg" \
+  --query 'SecurityGroups[0].GroupId' --output text --region "${REGION}")
+
+# Discover and validate existing resources before creating anything.
+# A stopped bastion is not a request to create another instance with its name.
+INSTANCE_ID=$(aws ec2 describe-instances \
+  --filters "Name=tag:Name,Values=${INSTANCE_NAME}" "Name=instance-state-name,Values=pending,running,stopping,stopped" \
+  --query 'Reservations[].Instances[].InstanceId' --output text --region "${REGION}")
+[[ "$(printf '%s' "${INSTANCE_ID}" | wc -w | tr -d ' ')" -le 1 ]] \
+  || fail "Hay varios bastion candidatos; conciliar antes de modificar recursos."
+
+verify_bastion_association() {
+  aws ec2 describe-instances --instance-ids "${INSTANCE_ID}" --region "${REGION}" \
+    --query 'Reservations[].Instances[].{vpc:VpcId,groups:SecurityGroups[].GroupId,state:State.Name}' --output json \
+    | python3 -I -S -B -c '
+import json,sys
+d=json.load(sys.stdin)
+if len(d)!=1 or d[0]["vpc"]!=sys.argv[1] or d[0]["groups"]!=[sys.argv[2]]:
+    raise SystemExit("El bastion no tiene la VPC y el grupo exclusivo esperados.")
+if d[0]["state"] not in ("pending","running","stopping","stopped"):
+    raise SystemExit("El estado del bastion existente no permite continuar.")
+print(d[0]["state"])
+' "${VPC_ID}" "${SG_ID}"
+}
+if [[ -n "${INSTANCE_ID}" && "${INSTANCE_ID}" != None ]]; then
+  INSTANCE_STATE="$(verify_bastion_association)" || fail "Asociación/estado del bastion no acreditados."
+fi
+if [[ -n "${SG_ID}" && "${SG_ID}" != None ]]; then
+  aws ec2 describe-network-interfaces --filters "Name=group-id,Values=${SG_ID}" \
+    --region "${REGION}" --query 'NetworkInterfaces[].{instance:Attachment.InstanceId}' --output json \
+    | python3 -I -S -B -c '
+import json,sys
+rows=json.load(sys.stdin)
+if any(r.get("instance")!=sys.argv[1] for r in rows):
+    raise SystemExit("El grupo bastion también autoriza otros miembros; no se modifican sus reglas.")
+' "${INSTANCE_ID}" || fail "Miembros del grupo bastion no acreditados."
+fi
+
+update_existing_bastion() {
+  [[ "${BOOTSTRAP_ONLY}" == "0" ]] || fail "El clúster de Atlas ya existe."
+  [[ "${INSTANCE_ID}" =~ ^i-[0-9a-f]+$ && "${SG_ID}" =~ ^sg-[0-9a-f]+$ ]] \
+    || fail "Atlas ya existe y falta su bastion acreditado. Recupera el bastion y sus estados antes de actualizar."
+  aws ec2 describe-security-groups --group-ids "${SG_ID}" --region "${REGION}" \
+    --query 'SecurityGroups[0]' --output json \
+    | python3 -I -S -B "${SCRIPT_DIR}/private_vector_access.py" bastion-ingress \
+    || fail "No se pudo acreditar el grupo del bastion."
+  if [[ "${INSTANCE_STATE}" == stopping ]]; then
+    aws ec2 wait instance-stopped --instance-ids "${INSTANCE_ID}" --region "${REGION}"
+    INSTANCE_STATE=stopped
+  fi
+  if [[ "${INSTANCE_STATE}" == stopped ]]; then
+    aws ec2 start-instances --instance-ids "${INSTANCE_ID}" --region "${REGION}" >/dev/null
+  fi
+  aws ec2 wait instance-running --instance-ids "${INSTANCE_ID}" --region "${REGION}"
+  [[ "$(verify_bastion_association)" == running ]] || fail "Bastion encendido sin asociación acreditada."
+
+  # Run Command uses the existing instance identity and sends no credentials.
+  local deadline online parameters command_id invocation status
+  deadline=$((SECONDS + 300))
+  while :; do
+    online="$(aws ssm get-connection-status --target "${INSTANCE_ID}" --region "${REGION}" \
+      --query Status --output text)"
+    [[ "${online}" == connected ]] && break
+    (( SECONDS < deadline )) || fail "Session Manager no está disponible en el bastion existente."
+    sleep 5
+  done
+
+  parameters="$(
+    python3 -I -S -B -c '
+import json, shlex, sys
+region, commit, branch, repo, group = sys.argv[1:]
+command = shlex.join(["sudo", "-n", "-H", "-u", "ubuntu", "env",
+                      f"AWS_REGION={region}", f"DEPLOY_COMMIT={commit}",
+                      f"DEPLOY_BRANCH={branch}", f"REPO_URL={repo}",
+                      f"TF_VAR_bastion_security_group_id={group}", "bash", "-s"])
+command += " <<" + chr(39) + "ATLAS_UPDATE" + chr(39) + "\n" + sys.stdin.read() + "ATLAS_UPDATE"
+# Run Command returns a bounded tail. Keep the full log on the bastion.
+commands = [
+    "umask 077",
+    "log=$(mktemp /var/tmp/atlas-update.XXXXXXXX) || exit 1",
+    "{ " + command + "\n} > \"$log\" 2>&1",
+    "result=$?",
+    "tail -c 12000 \"$log\"",
+    "printf \"Registro del despliegue: %s\\n\" \"$log\"",
+    "exit \"$result\"",
+]
+print(json.dumps({"commands": commands, "executionTimeout": ["7200"]}))
+' "${REGION}" "${DEPLOY_COMMIT}" "${DEPLOY_BRANCH}" "${REPO_URL}" "${SG_ID}" <<'EXISTING_BASTION'
+set -euo pipefail
+export AWS_PAGER="" AWS_CLI_AUTO_PROMPT=off GIT_TERMINAL_PROMPT=0
+cd "${HOME}/playas" || { echo "Falta ~/playas en el bastion existente." >&2; exit 1; }
+[[ "$(git rev-parse --show-toplevel)" == "$(pwd -P)" ]] || exit 1
+exec 9>"${HOME}/.atlas-deploy.lock"
+flock -n 9 || { echo "Ya hay un despliegue en curso." >&2; exit 1; }
+tracked_changes="$(git status --porcelain --untracked-files=no)"
+[[ -z "${tracked_changes}" ]] || {
+  echo "El checkout del bastion tiene cambios versionados. Actualización detenida." >&2
+  exit 1
+}
+app=rag/infrastructure
+vector=vector-infraestructura
+if [[ ! -s "${app}/terraform.tfvars" || ! -s "${app}/terraform.tfstate" ||
+      ! -s "${vector}/terraform.tfstate" ]]; then
+  echo "Falta el estado de Terraform o terraform.tfvars del despliegue existente." >&2
+  exit 1
+fi
+app_state="$(terraform -chdir="${app}" state list)"
+vector_state="$(terraform -chdir="${vector}" state list)"
+for address in aws_ecs_service.app aws_ecs_service.frontend aws_efs_file_system.postgres; do
+  grep -Fxq "${address}" <<< "${app_state}" || {
+    echo "El estado ECS no contiene ${address}. Actualización detenida." >&2
+    exit 1
+  }
+done
+for address in aws_instance.chromadb aws_instance.ollama; do
+  grep -Fxq "${address}" <<< "${vector_state}" || {
+    echo "El estado vectorial no contiene ${address}. Actualización detenida." >&2
+    exit 1
+  }
+done
+git fetch --no-tags "${REPO_URL}" "refs/heads/${DEPLOY_BRANCH}"
+[[ "$(git rev-parse FETCH_HEAD)" == "${DEPLOY_COMMIT}" ]] &&
+  git merge-base --is-ancestor HEAD "${DEPLOY_COMMIT}" || {
+    echo "El commit publicado cambió o no desciende del checkout del bastion." >&2
+    exit 1
+  }
+git checkout --detach --no-overwrite-ignore "${DEPLOY_COMMIT}"
+ATLAS_FULL_DEPLOY=1 ./vector-infraestructura/scripts/deploy.sh --reuse-existing </dev/null
+./rag/infrastructure/scripts/deploy.sh --update </dev/null
+printf 'Atlas actualizado en el bastion: %s\n' "${DEPLOY_COMMIT}"
+EXISTING_BASTION
+  )"
+  command_id="$(aws ssm send-command --instance-ids "${INSTANCE_ID}" --region "${REGION}" \
+    --document-name AWS-RunShellScript --parameters "${parameters}" \
+    --query Command.CommandId --output text)"
+  [[ "${command_id}" =~ ^[0-9a-f-]{36}$ ]] || fail "No se confirmó el envío a Session Manager."
+  step "Esperando la actualización en Session Manager: ${command_id}"
+  deadline=$((SECONDS + 7320))
+  while (( SECONDS < deadline )); do
+    if ! invocation="$(aws ssm get-command-invocation --command-id "${command_id}" \
+      --instance-id "${INSTANCE_ID}" --region "${REGION}" --output json 2>&1)"; then
+      [[ "${invocation}" == *InvocationDoesNotExist* ]] || fail "No se pudo comprobar el comando ${command_id}."
+      sleep 5
+      continue
+    fi
+    status="$(python3 -I -S -B -c 'import json, sys; print(json.load(sys.stdin)["Status"])' <<< "${invocation}")"
+    case "${status}" in
+      Pending|InProgress|Delayed|Cancelling) sleep 10 ;;
+      *)
+        python3 -I -S -B -c '
+import json, sys
+result = json.load(sys.stdin)
+print(result["StandardOutputContent"], end="")
+print(result["StandardErrorContent"], end="", file=sys.stderr)
+' <<< "${invocation}"
+        [[ "${status}" == Success ]] || fail "La actualización terminó con estado ${status} (${command_id})."
+        return
+        ;;
+    esac
+  done
+  fail "No se confirmó el resultado de ${command_id}; consulta el comando antes de repetir."
+}
+
+if [[ "${UPDATE}" == 1 ]]; then
+  update_existing_bastion
+  exit 0
+fi
+
+command -v session-manager-plugin >/dev/null 2>&1 || fail "Instala el complemento de Session Manager."
 [[ -f "${KEY_FILE}" ]] || fail "No se encontró el key pair local en ${KEY_FILE} (usa KEY_FILE=/ruta/vockey.pem)."
 chmod 400 "${KEY_FILE}"
 
@@ -116,51 +302,6 @@ if [[ "${BOOTSTRAP_ONLY}" == "0" ]]; then
 fi
 unset OPENAI_API_KEY
 ok "Prerrequisitos verificados"
-
-# ── 2. Grupo del bastion ──────────────────────────────────────────────────
-step "Buscando o creando el grupo del bastion"
-
-VPC_ID=$(aws ec2 describe-vpcs --filters "Name=isDefault,Values=true" \
-  --query 'Vpcs[0].VpcId' --output text --region "${REGION}")
-[[ "${VPC_ID}" != "None" ]] || fail "No se encontró una VPC por defecto en ${REGION}."
-
-SG_ID=$(aws ec2 describe-security-groups \
-  --filters "Name=vpc-id,Values=${VPC_ID}" "Name=group-name,Values=${INSTANCE_NAME}-sg" \
-  --query 'SecurityGroups[0].GroupId' --output text --region "${REGION}")
-
-# Discover and validate existing resources before creating anything.
-# A stopped bastion is not a request to create another instance with its name.
-INSTANCE_ID=$(aws ec2 describe-instances \
-  --filters "Name=tag:Name,Values=${INSTANCE_NAME}" "Name=instance-state-name,Values=pending,running,stopping,stopped" \
-  --query 'Reservations[].Instances[].InstanceId' --output text --region "${REGION}")
-[[ "$(printf '%s' "${INSTANCE_ID}" | wc -w | tr -d ' ')" -le 1 ]] \
-  || fail "Hay varios bastion candidatos; conciliar antes de modificar recursos."
-
-verify_bastion_association() {
-  aws ec2 describe-instances --instance-ids "${INSTANCE_ID}" --region "${REGION}" \
-    --query 'Reservations[].Instances[].{vpc:VpcId,groups:SecurityGroups[].GroupId,state:State.Name}' --output json \
-    | python3 -I -S -B -c '
-import json,sys
-d=json.load(sys.stdin)
-if len(d)!=1 or d[0]["vpc"]!=sys.argv[1] or d[0]["groups"]!=[sys.argv[2]]:
-    raise SystemExit("El bastion no tiene la VPC y el grupo exclusivo esperados.")
-if d[0]["state"] not in ("pending","running"):
-    raise SystemExit("El bastion existente debe estar encendido; no se crea otro ni se cambian reglas.")
-' "${VPC_ID}" "${SG_ID}"
-}
-if [[ -n "${INSTANCE_ID}" && "${INSTANCE_ID}" != None ]]; then
-  verify_bastion_association || fail "Asociación/estado del bastion no acreditados."
-fi
-if [[ -n "${SG_ID}" && "${SG_ID}" != None ]]; then
-  aws ec2 describe-network-interfaces --filters "Name=group-id,Values=${SG_ID}" \
-    --region "${REGION}" --query 'NetworkInterfaces[].{instance:Attachment.InstanceId}' --output json \
-    | python3 -I -S -B -c '
-import json,sys
-rows=json.load(sys.stdin)
-if any(r.get("instance")!=sys.argv[1] for r in rows):
-    raise SystemExit("El grupo bastion también autoriza otros miembros; no se modifican sus reglas.")
-' "${INSTANCE_ID}" || fail "Miembros del grupo bastion no acreditados."
-fi
 
 if [[ -z "${SG_ID}" || "${SG_ID}" == "None" ]]; then
   SG_ID=$(aws ec2 create-security-group \
@@ -196,6 +337,8 @@ ok "AMI: ${AMI_ID}"
 step "Lanzando instancia EC2 (${INSTANCE_TYPE}, ${VOLUME_SIZE_GB}GB, key=${KEY_NAME})"
 
 if [[ -n "${INSTANCE_ID}" && "${INSTANCE_ID}" != "None" ]]; then
+  [[ "${INSTANCE_STATE}" == pending || "${INSTANCE_STATE}" == running ]] \
+    || fail "El bastion de preparación está apagado."
   ok "Reutilizando instancia existente: ${INSTANCE_ID}"
 else
   INSTANCE_ID=$(aws ec2 run-instances \
@@ -217,7 +360,7 @@ log_wait() { echo -e "${bold}… $*${reset}"; }
 log_wait "Esperando a que la instancia esté 'running'..."
 aws ec2 wait instance-running --instance-ids "${INSTANCE_ID}" --region "${REGION}"
 
-verify_bastion_association || fail "Asociación del bastion no acreditada."
+[[ "$(verify_bastion_association)" == running ]] || fail "Asociación del bastion no acreditada."
 
 # Obtain the public host key over the authenticated AWS API before opening SSH.
 if [[ -z "${KNOWN_HOSTS_FILE}" ]]; then
@@ -274,6 +417,7 @@ DEPLOY_BRANCH_SSH="$(corpus_release_shell_quote "${DEPLOY_BRANCH}")"
   cat <<'REMOTE_SCRIPT'
 set -euo pipefail
 export TF_VAR_bastion_security_group_id AWS_REGION
+export AWS_PAGER="" AWS_CLI_AUTO_PROMPT=off GIT_TERMINAL_PROMPT=0
 if [[ -e "${HOME}/playas" || -L "${HOME}/playas" ]]; then
   echo "El checkout de despliegue ya existe; resguárdelo y muévalo manualmente antes de continuar." >&2
   exit 1
@@ -373,28 +517,9 @@ ATLAS_FULL_DEPLOY=1 ./vector-infraestructura/scripts/deploy.sh --auto-approve
 step "Desplegando aplicación RAG en ECS Fargate - README paso 2"
 cd ~/playas
 # El plugin de ECS Exec puede leer stdin. Reservar el heredoc para bash -s.
-sg docker -c "./rag/infrastructure/scripts/deploy.sh --auto-approve" </dev/null
+sg docker -c "./rag/infrastructure/scripts/deploy.sh --new" </dev/null
 
-step "Verificando Atlas por el balanceador"
-cd ~/playas/rag/infrastructure
-ALB_URL=$(terraform output -raw alb_url)
-deadline=$((SECONDS + 600))
-ready=0
-while (( SECONDS < deadline )); do
-  if backend_code=$(curl -q -fsS -o /dev/null -w '%{http_code}' --max-time 5 "${ALB_URL%/}/api/ready") &&
-     [[ "${backend_code}" == 200 ]] &&
-     frontend_code=$(curl -q -fsS -o /dev/null -w '%{http_code}' --max-time 5 "${ALB_URL%/}/") &&
-     [[ "${frontend_code}" == 200 ]]; then
-    ready=1
-    break
-  fi
-  sleep 10
-done
-if [[ "${ready}" != "1" ]]; then
-  echo "Atlas no quedó disponible por el balanceador en 600 segundos: ${ALB_URL}" >&2
-  exit 1
-fi
-ok "URL de la aplicación: ${ALB_URL}"
+
 REMOTE_SCRIPT
 } | ssh "${SSH_OPTS[@]}" "${SSH_USER}@${INSTANCE_ID}" "REPO_URL='${REPO_URL}' DEPLOY_BRANCH=${DEPLOY_BRANCH_SSH} DEPLOY_COMMIT='${DEPLOY_COMMIT}' BOOTSTRAP_ONLY='${BOOTSTRAP_ONLY}' ACADEMY_AUTO='${ACADEMY_AUTO}' EXPECTED_ACCOUNT='${ECS_REFERENCE_ACCOUNT}' EXPECTED_INSTANCE='${INSTANCE_ID}' ECS_REFERENCES_B64='${ECS_REFERENCES_B64}' TF_VAR_bastion_security_group_id='${SG_ID}' AWS_REGION='${REGION}' bash -s"
 unset DEPLOY_OPENAI_KEY

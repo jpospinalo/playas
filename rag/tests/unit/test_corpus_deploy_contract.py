@@ -975,7 +975,7 @@ print(json.dumps(result))
 
     def test_bastion_checks_before_aws_and_clones_the_published_commit(self):
         source = (ROOT / "scripts/deploy_bastion_ec2.sh").read_text()
-        first_aws = source.index("aws ec2 describe-vpcs")
+        first_aws = source.index("aws ecs describe-clusters")
         self.assertLess(
             source.index(
                 'corpus_release_published_head "${REPO_DIR}" "${REPO_URL}" "${DEPLOY_BRANCH}"'
@@ -1000,7 +1000,10 @@ print(json.dumps(result))
         )
         self.assertNotIn("rm -rf ~/playas", source)
         self.assertNotIn(".openai_api_key", source)
-        self.assertLess(source.index('corpus_release_read_openai_key "'), first_aws)
+        self.assertLess(
+            source.index("update_existing_bastion\n  exit 0"),
+            source.index('corpus_release_read_openai_key "'),
+        )
         self.assertLess(fresh_end, source.index("ATLAS_OPENAI_KEY=%s"))
         self.assertLess(
             remote.index("ecs_secret_refs.py academy-init"),
@@ -1026,143 +1029,14 @@ print(json.dumps(result))
         self.assertNotIn("LATEST_EXPORT", source)
         self.assertNotIn("import_to_chromadb.py", source)
 
-    def test_seed_always_runs_and_requires_confirmed_execution(self):
-        source = (ROOT / "rag/infrastructure/scripts/deploy.sh").read_text()
-        self.assertNotIn("SEED_NEW_DATABASE", source)
-        seed_anchor = "# ── 5. Cargar las cuentas de prueba faltantes"
-        self.assertLess(source.index("aws ecs wait services-stable"), source.index(seed_anchor))
-        start = source.index("\nTASK_ARN=$(aws ecs list-tasks")
-        self.assertLess(
-            source.index("corpus_release_verify_snapshot", start), source.index(seed_anchor)
-        )
-        seed = source[start:].split("# ── 6. Resumen", 1)[0]
-        mocks = """
-set -euo pipefail
-warn() { printf '%s\\n' "$*" >&2; }
-ok() { printf '%s\\n' "$*"; }
-corpus_release_expected_records() { echo 5890; }
-corpus_release_verify_snapshot() { [[ "$4" == 5890 ]]; }
-aws() {
-    case "$*" in
-        "ecs list-tasks "*) printf '%s\\n' "$SEED_TASK" ;;
-        "ecs execute-command "*)
-            for command; do :; done
-            [[ "$*" == *"--container backend --interactive"* ]] || return 97
-            [[ "$command" == "sh -c 'cd /app && exec python -B -m rag.api.seed_users'" ]] || return 97
-            printf 'intento\\n' > "$SEED_CALL"
-            printf '%s\\r\\n' "$SEED_REPLY"
-            return "$SEED_EXIT"
-            ;;
-        *) return 97 ;;
-    esac
-}
-"""
-        for task, reply, exit_code, expected in (
-            (
-                "arn:aws:ecs:us-east-1:111111111111:task/fixture/0123456789abcdef0123456789abcdef",
-                "ATLAS_TEST_USERS_READY",
-                "0",
-                0,
-            ),
-            (
-                "arn:aws:ecs:us-east-1:111111111111:task/fixture/0123456789abcdef0123456789abcdef",
-                "unconfirmed",
-                "0",
-                1,
-            ),
-            (
-                "arn:aws:ecs:us-east-1:111111111111:task/fixture/0123456789abcdef0123456789abcdef",
-                "ATLAS_TEST_USERS_READY",
-                "1",
-                1,
-            ),
-            ("None", "", "0", 1),
-        ):
-            with self.subTest(task=task, reply=reply, exit_code=exit_code):
-                marker = self.work / "seed-call"
-                marker.unlink(missing_ok=True)
-                result = subprocess.run(
-                    ["/bin/bash", "--noprofile", "--norc", "-s"],
-                    input=mocks + seed,
-                    env={
-                        **self.env,
-                        "REGION": "test-region",
-                        "CLUSTER": "synthetic",
-                        "REPO_DIR": str(ROOT),
-                        "SEED_TASK": task,
-                        "SEED_REPLY": reply,
-                        "SEED_EXIT": exit_code,
-                        "SEED_CALL": str(marker),
-                    },
-                    text=True,
-                    capture_output=True,
-                    check=False,
-                    timeout=15,
-                )
-                self.assertEqual(result.returncode, expected, result.stderr)
-                self.assertEqual(marker.exists(), task != "None")
-
-    def test_bastion_alb_check_survives_an_ecs_stdin_consumer(self):
+    def test_fresh_bastion_keeps_secrets_then_vector_then_app(self):
         source = (ROOT / "scripts/deploy_bastion_ec2.sh").read_text()
         remote = source.split("<<'REMOTE_SCRIPT'\n", 1)[1].split("\nREMOTE_SCRIPT", 1)[0]
-        tail = "sg docker -c " + remote.split("\nsg docker -c ", 1)[1]
-        tail = tail.replace("cd ~/playas/rag/infrastructure\n", "", 1)
-        mocks = r"""
-set -euo pipefail
-sg() { /bin/cat >/dev/null; return "$DEPLOY_STATUS"; }
-step() { printf '%s\n' "$*"; }
-ok() { printf '%s\n' "$*"; }
-terraform() {
-    [[ "$*" == 'output -raw alb_url' ]] || return 97
-    printf '%s\n' 'http://atlas.invalid/'
-}
-curl() {
-    local url status result
-    for url; do :; done
-    printf 'PROBE %s\n' "$url" >&2
-    case "$url" in
-        http://atlas.invalid/api/ready) status="$BACKEND_STATUS"; result="$BACKEND_EXIT" ;;
-        http://atlas.invalid/) status="$FRONTEND_STATUS"; result="$FRONTEND_EXIT" ;;
-        *) return 97 ;;
-    esac
-    printf '%s' "$status"
-    return "$result"
-}
-sleep() { SECONDS=$((SECONDS + 600)); }
-"""
-        for deploy, backend, frontend, expected, paths in (
-            (0, (200, 0), (200, 0), 0, ["/api/ready", "/"]),
-            (0, (503, 22), (200, 0), 1, ["/api/ready"]),
-            (0, (200, 0), (503, 22), 1, ["/api/ready", "/"]),
-            (0, (200, 28), (200, 0), 1, ["/api/ready"]),
-            (0, (200, 0), (200, 28), 1, ["/api/ready", "/"]),
-            (42, (200, 0), (200, 0), 42, []),
-        ):
-            with self.subTest(deploy=deploy, backend=backend, frontend=frontend):
-                result = subprocess.run(
-                    ["/bin/bash", "--noprofile", "--norc", "-s"],
-                    input=mocks + tail + "\n",
-                    env={
-                        **self.env,
-                        "DEPLOY_STATUS": str(deploy),
-                        "BACKEND_STATUS": str(backend[0]),
-                        "BACKEND_EXIT": str(backend[1]),
-                        "FRONTEND_STATUS": str(frontend[0]),
-                        "FRONTEND_EXIT": str(frontend[1]),
-                    },
-                    cwd=self.work,
-                    capture_output=True,
-                    text=True,
-                    timeout=10,
-                    check=False,
-                )
-                self.assertEqual(result.returncode, expected, result.stderr)
-                self.assertEqual(
-                    [line for line in result.stderr.splitlines() if line.startswith("PROBE ")],
-                    [f"PROBE http://atlas.invalid{path}" for path in paths],
-                )
-                self.assertEqual("URL de la aplicación:" in result.stdout, expected == 0)
-                self.assertEqual("en 600 segundos" in result.stderr, expected == 1)
+        vector = "ATLAS_FULL_DEPLOY=1 ./vector-infraestructura/scripts/deploy.sh --auto-approve"
+        app = 'sg docker -c "./rag/infrastructure/scripts/deploy.sh --new" </dev/null'
+        self.assertLess(remote.index("ecs_secret_refs.py academy-init"), remote.index(vector))
+        self.assertLess(remote.index(vector), remote.index(app))
+        self.assertNotIn("--update", remote)
 
     def test_vector_publishes_collection_and_model_only_after_restore(self):
         source = (ROOT / "vector-infraestructura/scripts/deploy.sh").read_text()
@@ -1255,8 +1129,8 @@ sleep() { SECONDS=$((SECONDS + 600)); }
 
     def test_bastion_uses_session_manager_with_trusted_host_before_secrets(self):
         source = (ROOT / "scripts/deploy_bastion_ec2.sh").read_text()
-        first_aws = source.index("aws ec2 describe-vpcs")
-        self.assertLess(source.index("command -v session-manager-plugin"), first_aws)
+        first_aws = source.index("aws ecs describe-clusters")
+        self.assertLess(first_aws, source.index("command -v session-manager-plugin"))
         for forbidden in (
             "ADMIN_SSH_CIDR",
             "PublicIpAddress",
@@ -1275,7 +1149,9 @@ sleep() { SECONDS=$((SECONDS + 600)); }
         self.assertLess(pin, source.index("for i in $(seq"))
         self.assertLess(pin, source.index("ECS_REFERENCES_B64='${ECS_REFERENCES_B64}'"))
         create_group = source.index("aws ec2 create-security-group")
-        self.assertLess(source.index("verify_bastion_association || fail"), create_group)
+        self.assertLess(
+            source.index('INSTANCE_STATE="$(verify_bastion_association)"'), create_group
+        )
         self.assertLess(source.index("aws ec2 describe-network-interfaces"), create_group)
         self.assertLess(source.index("bastion-ingress"), source.index("aws ec2 run-instances"))
 
@@ -1309,7 +1185,9 @@ args = sys.argv[1:]
 with open(os.environ["CORPUS_CONTRACT_LOG"],"a") as log:
     log.write(json.dumps({"program":"aws","args":args})+"\\n")
 command = args[1]
-if command == "describe-vpcs":
+if command == "describe-clusters":
+    print("None")
+elif command == "describe-vpcs":
     print("vpc-0123456789abcdef0")
 elif command == "describe-security-groups":
     print('{"IpPermissions":[]}' if "--group-ids" in args else "None")
@@ -1342,6 +1220,240 @@ elif command != "wait":
         self.assertTrue(any(row["args"][1] == "get-connection-status" for row in self.calls("aws")))
         launch = next(row["args"] for row in self.calls("aws") if row["args"][1] == "run-instances")
         self.assertEqual(launch[launch.index("--key-name") + 1], "vockey")
+
+    def test_existing_launcher_uses_only_the_accredited_bastion_and_preserves_state(self):
+        scripts = self.repo / "scripts"
+        scripts.mkdir()
+        for name in (
+            "deploy_bastion_ec2.sh",
+            "private_vector_access.sh",
+            "private_vector_access.py",
+        ):
+            shutil.copyfile(ROOT / "scripts" / name, scripts / name)
+        (scripts / "corpus_release.sh").write_text(
+            "CORPUS_RELEASE_PACKAGE=synthetic\n"
+            'corpus_release_published_head() { printf "%s\\n" "$CORPUS_TEST_HEAD"; }\n'
+            "corpus_release_check_local() { return 0; }\n"
+            "corpus_release_read_openai_key() { exit 97; }\n"
+        )
+        (self.repo / "data").mkdir()
+        (self.repo / "data/seed_users.sql").write_text("SELECT 1;\n")
+        home = self.work / "bastion home"
+        checkout = home / "playas"
+        app = checkout / "rag/infrastructure"
+        vector = checkout / "vector-infraestructura"
+        app.mkdir(parents=True)
+        vector.mkdir()
+        tracked_state = {
+            app / "terraform.tfstate": b"test app state\n",
+            app / "terraform.tfvars": b"test existing profile\n",
+            vector / "terraform.tfstate": b"test vector state\n",
+        }
+        for path, contents in tracked_state.items():
+            path.write_bytes(contents)
+        self.env.update(
+            HOME=str(home),
+            DEPLOY_BRANCH="corpus",
+            MOCK_DIR=str(self.work),
+            KEY_FILE=str(self.work / "does-not-exist.pem"),
+        )
+        self.executable(self.bin / "flock", "#!/bin/sh\nexit 0\n")
+        self.executable(self.bin / "sudo", '#!/bin/sh\nshift 4\nexec "$@"\n')
+        self.executable(
+            self.bin / "mktemp", '#!/bin/sh\nexec /usr/bin/mktemp "$MOCK_DIR/run.XXXXXXXX"\n'
+        )
+        self.executable(
+            self.bin / "terraform",
+            r"""#!/bin/bash
+case "$*" in
+    '-chdir=rag/infrastructure state list')
+        printf '%s\n' aws_ecs_service.app aws_ecs_service.frontend aws_efs_file_system.postgres ;;
+    '-chdir=vector-infraestructura state list')
+        printf '%s\n' aws_instance.chromadb aws_instance.ollama ;;
+    *) exit 97 ;;
+esac
+""",
+        )
+        self.executable(
+            self.bin / "git",
+            r"""#!/bin/bash
+case "$*" in
+    'rev-parse --show-toplevel') pwd -P ;;
+    'status --porcelain --untracked-files=no')
+        if [[ "$CASE" == dirty ]]; then printf '%s\n' ' M app.tf'; fi ;;
+    'fetch --no-tags https://github.com/jpospinalo/playas.git refs/heads/corpus') ;;
+    'rev-parse FETCH_HEAD') echo "$CORPUS_TEST_HEAD" ;;
+    "merge-base --is-ancestor HEAD $CORPUS_TEST_HEAD") ;;
+    "checkout --detach --no-overwrite-ignore $CORPUS_TEST_HEAD") echo "CHECKOUT $CORPUS_TEST_HEAD" ;;
+    *) exit 97 ;;
+esac
+""",
+        )
+        for directory, flag in ((app, "--update"), (vector, "--reuse-existing")):
+            self.executable(
+                directory / "scripts/deploy.sh",
+                f'#!/bin/bash\n[[ "$*" == "{flag}" && -z "$(cat)" ]] || exit 97\necho "DEPLOY $*"\n',
+            )
+        self.executable(
+            self.bin / "aws",
+            f"#!{sys.executable}\n"
+            + """import json, os, subprocess, sys
+from pathlib import Path
+args = sys.argv[1:]
+with open(os.environ["CORPUS_CONTRACT_LOG"], "a") as log:
+    log.write(json.dumps({"program": "aws", "args": args[:2]}) + "\\n")
+case = os.environ["CASE"]
+mock = Path(os.environ["MOCK_DIR"])
+started = mock / "started"
+remote_status = mock / "remote-status"
+instance = "i-0123456789abcdef0"
+group = "sg-0123456789abcdef0"
+vpc = "vpc-0123456789abcdef0"
+match args[:2]:
+    case ["ecs", "describe-clusters"]: print("ACTIVE")
+    case ["ec2", "describe-vpcs"]: print(vpc)
+    case ["ec2", "describe-security-groups"]:
+        print('{"IpPermissions":[]}' if "--group-ids" in args else group)
+    case ["ec2", "describe-instances"]:
+        if "--instance-ids" in args:
+            state = "stopped" if case == "stopped" and not started.exists() else "running"
+            print(json.dumps([{"vpc": vpc, "groups": [group], "state": state}]))
+        else:
+            print("None" if case == "missing_bastion" else instance)
+    case ["ec2", "describe-network-interfaces"]:
+        print("[]" if case == "missing_bastion" else json.dumps([{"instance": instance}]))
+    case ["ec2", "start-instances"]:
+        assert args[args.index("--instance-ids") + 1] == instance
+        started.touch()
+    case ["ec2", "wait"]: pass
+    case ["ssm", "get-connection-status"]: print("connected")
+    case ["ssm", "send-command"]:
+        assert args[args.index("--instance-ids") + 1] == instance
+        parameters = json.loads(args[args.index("--parameters") + 1])
+        script = "\\n".join(parameters["commands"])
+        assert "OPENAI_API_KEY" not in script
+        result = subprocess.run(["/bin/sh", "-c", script], stdin=subprocess.DEVNULL,
+                                text=True, capture_output=True, check=False)
+        remote_status.write_text(json.dumps({
+            "Status": "Success" if result.returncode == 0 else "Failed",
+            "StandardOutputContent": result.stdout,
+            "StandardErrorContent": result.stderr,
+        }))
+        print("1" * 36)
+    case ["ssm", "get-command-invocation"]: print(remote_status.read_text())
+    case _: raise SystemExit("Unexpected AWS call: " + repr(args))
+""",
+        )
+        for case, expected in (
+            ("running", "Atlas actualizado"),
+            ("stopped", "Atlas actualizado"),
+            ("dirty", "cambios versionados"),
+            ("missing_state", "Falta el estado de Terraform"),
+            ("missing_bastion", "falta su bastion acreditado"),
+        ):
+            with self.subTest(case=case):
+                self.env["CASE"] = case
+                self.log.unlink(missing_ok=True)
+                missing = vector / "terraform.tfstate"
+                if case == "missing_state":
+                    missing.unlink()
+                result = subprocess.run(
+                    ["/bin/bash", str(scripts / "deploy_bastion_ec2.sh")],
+                    stdin=subprocess.DEVNULL,
+                    env=self.env,
+                    text=True,
+                    capture_output=True,
+                    timeout=15,
+                    check=False,
+                )
+                succeeded = case in ("running", "stopped")
+                self.assertEqual(result.returncode == 0, succeeded, result.stderr + result.stdout)
+                self.assertIn(expected, result.stdout)
+                operations = [row["args"][1] for row in self.calls("aws")]
+                self.assertEqual("start-instances" in operations, case == "stopped")
+                self.assertEqual("send-command" in operations, case != "missing_bastion")
+                self.assertNotIn("run-instances", operations)
+                if succeeded:
+                    self.assertIn("CHECKOUT " + HEAD, result.stdout)
+                    self.assertLess(
+                        result.stdout.index("DEPLOY --reuse-existing"),
+                        result.stdout.index("DEPLOY --update"),
+                    )
+                else:
+                    self.assertNotIn("DEPLOY ", result.stdout)
+                    self.assertNotIn("CHECKOUT ", result.stdout)
+                for path, original in tracked_state.items():
+                    if path == missing and case == "missing_state":
+                        self.assertFalse(path.exists())
+                        path.write_bytes(original)
+                    self.assertEqual(path.read_bytes(), original)
+
+    def test_reviewed_plan_blocks_destruction_and_postgres_volume_changes(self):
+        def task(volume):
+            return {
+                "volume": [{"name": "postgres-data", "efs_volume_configuration": volume}],
+                "container_definitions": json.dumps(
+                    [
+                        {
+                            "name": "postgres",
+                            "mountPoints": [
+                                {
+                                    "sourceVolume": "postgres-data",
+                                    "containerPath": "/var/lib/postgresql/data",
+                                }
+                            ],
+                        }
+                    ]
+                ),
+            }
+
+        previous = task([{"file_system_id": "fs-synthetic"}])
+        moved = task([{"file_system_id": "fs-other"}])
+        for address, actions, before, after, mode, permitted in (
+            (
+                "aws_ecs_task_definition.app",
+                ["delete", "create"],
+                previous,
+                previous,
+                "update",
+                True,
+            ),
+            ("aws_ecs_task_definition.app", ["delete", "create"], previous, moved, "update", False),
+            ("aws_ecs_task_definition.frontend", ["create", "delete"], {}, {}, "update", True),
+            ("aws_ecs_task_definition.frontend", ["delete"], {}, {}, "update", False),
+            ("aws_efs_mount_target.postgres", ["update"], {}, {}, "update", False),
+            ("aws_efs_file_system.postgres", ["update"], {}, {}, "new", False),
+            ("aws_efs_file_system.postgres", ["create"], None, {}, "new", True),
+            ("aws_lb.main", ["delete", "create"], {}, {}, "update", False),
+            ("aws_instance.chromadb", ["delete", "create"], {}, {}, "new", False),
+        ):
+            with self.subTest(address=address, actions=actions, mode=mode):
+                plan = {
+                    "format_version": "1.2",
+                    "planned_values": {},
+                    "resource_changes": [
+                        {
+                            "address": address,
+                            "type": address.split(".")[0],
+                            "change": {
+                                "actions": actions,
+                                "before": before,
+                                "after": after,
+                                "after_unknown": {},
+                            },
+                        }
+                    ],
+                }
+                result = subprocess.run(
+                    [sys.executable, str(ROOT / "scripts/review_deploy_plan.py"), mode],
+                    input=json.dumps(plan),
+                    text=True,
+                    capture_output=True,
+                    check=False,
+                )
+                self.assertEqual(result.returncode == 0, permitted, result.stderr)
+                if not permitted:
+                    self.assertIn("Plan bloqueado", result.stderr)
 
     def test_start_requires_snapshot_from_the_running_task_after_http_ready(self):
         source = (ROOT / "rag/infrastructure/scripts/start.sh").read_text()
@@ -1518,16 +1630,13 @@ private_vector_profile() { printf '%s\n' 'context rejected' >&2; return 42; }
                 self.assertFalse(self.forbidden.exists())
                 self.assertEqual(self.calls(), [])
 
-    def test_ecs_applies_only_after_both_digests_are_available(self):
+    def test_ecs_deploy_reviews_saved_plans_verifies_web_and_handles_seed(self):
         source = (ROOT / "rag/infrastructure/scripts/deploy.sh").read_text()
         segment = source[source.index("# ── 2. Infraestructura necesaria") :]
-        segment = segment.split("# ── 5. Cargar las cuentas de prueba faltantes", 1)[0]
-        frontend_digest = "sha256:" + "a" * 64
-        backend_digest = "sha256:" + "b" * 64
         script_dir = self.work / "scripts"
         self.executable(
             script_dir / "push_images.sh",
-            """#!/bin/bash
+            r"""#!/bin/bash
 [[ "$1" =~ ^deploy-[0-9a-f]{32}$ ]] || exit 97
 printf 'PUSH %s\n' "$1" >> "$CORPUS_CONTRACT_LOG"
 [[ "$CASE" != *frontend_failed ]] || exit 21
@@ -1536,84 +1645,199 @@ printf '%s\n' "$FRONTEND_DIGEST" > "$ECS_IMAGE_RECEIPT_DIR/frontend-image-digest
 printf '%s\n' "$BACKEND_DIGEST" > "$ECS_IMAGE_RECEIPT_DIR/backend-image-digest.txt"
 """,
         )
+        manifest = self.repo / "data/chroma-releases" / PACKAGE / "manifest.json"
+        manifest.parent.mkdir(parents=True)
+        manifest.write_text("{}")
+        # A function named timeout supplies the simulated pseudoterminal's AWS response.
         mocks = r"""
 INFRA_DIR="$1"
 SCRIPT_DIR="$2"
 RECEIPT_DIR="$3"
+source "$4"
 REGION=us-east-1
-CORPUS_RELEASE_COLLECTION=sealed
-CORPUS_RELEASE_MODEL=embedding
+NAME_PREFIX=rag-playas-prod
+CORPUS_RELEASE_COLLECTION=rag_playas_gold_a_aaaaaaaaaaaa
+CORPUS_RELEASE_MODEL=current-embedding
 CHROMA_HOST_VAL=127.0.0.1
 CHROMA_PORT_VAL=8000
 OLLAMA_URL_VAL=http://127.0.0.1:11434
 CLIENT_GROUP=sg-synthetic
 REPO_DIR="$1"
 corpus_release_python() { printf '%s\n' "$PYTHON_TEST_PATH"; }
-corpus_release_expected_records() { echo 5890; }
+corpus_release_expected_records() { echo 5449; }
 corpus_release_verify_snapshot() {
-  [[ "$*" == 'us-east-1 fixture-cluster arn:aws:ecs:us-east-1:111111111111:task/fixture-cluster/0123456789abcdef0123456789abcdef 5890' ]]
+  [[ "$*" == 'us-east-1 rag-playas-prod arn:aws:ecs:us-east-1:111111111111:task/rag-playas-prod/0123456789abcdef0123456789abcdef 5449' ]]
   printf '%s\n' VERIFY_SNAPSHOT >> "$CORPUS_CONTRACT_LOG"
 }
 log() { :; }
-ok() { :; }
+ok() { printf '%s\n' "$*"; }
+warn() { printf '%s\n' "$*" >&2; }
+bold="" reset=""
 private_vector_profile() { :; }
+sleep() { SECONDS=$((SECONDS + 150)); }
 terraform() {
   case "$2:$3" in
     output:-json)
-      if [[ "$CASE" == cold* ]]; then echo '{}'
-      else echo '{"alb_url":{"value":"http://example.invalid"},"ecr_backend_url":{"value":"backend"},"ecr_frontend_url":{"value":"frontend"}}'
+      if [[ "$MODE" == new ]]; then echo '{}'
+      else echo '{"alb_url":{"value":"http://fixture.invalid"},"ecr_backend_url":{"value":"backend"},"ecr_frontend_url":{"value":"frontend"}}'
       fi ;;
-    output:-raw) echo fixture-cluster ;;
-    apply:*)
-      if [[ "$*" == *'-target='* ]]; then
-        [[ "$*" == *'-target=aws_ecr_repository.backend -target=aws_ecr_repository.frontend -target=aws_lb.main' ]]
-        printf '%s\n' BOOTSTRAP >> "$CORPUS_CONTRACT_LOG"
+    output:-raw)
+      case "$4" in
+        ecs_cluster_name) echo "$NAME_PREFIX" ;;
+        alb_url) echo http://fixture.invalid ;;
+        *) return 97 ;;
+      esac ;;
+    plan:-input=false)
+      local path="${4#-out=}"
+      [[ "$path" == "$RECEIPT_DIR/"*.tfplan ]] || return 97
+      case "${path##*/}" in
+        bootstrap.tfplan)
+          [[ "$*" == *'-target=aws_ecr_repository.backend -target=aws_ecr_repository.frontend -target=aws_lb.main' ]] ;;
+        release.tfplan)
+          [[ "$*" == *"backend_image_digest=$BACKEND_DIGEST"* ]]
+          [[ "$*" == *"frontend_image_digest=$FRONTEND_DIGEST"* ]] ;;
+        rollback.tfplan)
+          [[ "$*" == *"backend_image_digest=$OLD_BACKEND"* ]]
+          [[ "$*" == *"frontend_image_digest=$OLD_FRONTEND"* ]]
+          [[ "$*" == *"chroma_collection=$OLD_COLLECTION_FIXTURE"* ]]
+          [[ "$*" == *"ollama_embedding_model=old-embedding"* ]] ;;
+        *) return 97 ;;
+      esac
+      printf '%s\n' "$4" > "$path"
+      printf 'PLAN %s\n' "${path##*/}" >> "$CORPUS_CONTRACT_LOG" ;;
+    show:-json)
+      [[ "$(<"$4")" == "-out=$4" ]] || return 97
+      printf 'SHOW %s\n' "${4##*/}" >> "$CORPUS_CONTRACT_LOG"
+      if [[ "$CASE" == disk_replaced || ( "$CASE" == rollback_blocked && "$4" == */rollback.tfplan ) ]]; then
+        echo '{"format_version":"1.2","planned_values":{},"resource_changes":[{"address":"aws_efs_file_system.postgres","type":"aws_efs_file_system","change":{"actions":["delete","create"]}}]}'
       else
-        [[ "$*" == *"backend_image_digest=$BACKEND_DIGEST"* ]]
-        [[ "$*" == *"frontend_image_digest=$FRONTEND_DIGEST"* ]]
-        printf '%s\n' APPLY_DIGEST >> "$CORPUS_CONTRACT_LOG"
-      fi ;;
+        echo '{"format_version":"1.2","planned_values":{},"resource_changes":[]}'
+      fi
+      touch "$4.reviewed" ;;
+    apply:-input=false)
+      [[ "$#" == 4 && -f "$4.reviewed" && "$(<"$4")" == "-out=$4" ]] || return 97
+      printf 'APPLY %s\n' "${4##*/}" >> "$CORPUS_CONTRACT_LOG" ;;
     *) return 97 ;;
   esac
 }
 aws() {
   case "$*" in
-    'ecs wait services-stable --cluster fixture-cluster --services fixture-cluster-app fixture-cluster-frontend '*) ;;
-    'ecs list-tasks --cluster fixture-cluster --service-name fixture-cluster-app --desired-status RUNNING '*)
-      echo arn:aws:ecs:us-east-1:111111111111:task/fixture-cluster/0123456789abcdef0123456789abcdef ;;
+    *'--query length(services['*) echo 2 ;;
+    'ecs describe-services '*-app*)
+      echo "arn:aws:ecs:us-east-1:111111111111:task-definition/$NAME_PREFIX-app:38" ;;
+    'ecs describe-services '*-frontend*)
+      echo "arn:aws:ecs:us-east-1:111111111111:task-definition/$NAME_PREFIX-frontend:19" ;;
+    'ecs describe-task-definition '*CHROMA_COLLECTION*) echo "$OLD_COLLECTION_FIXTURE" ;;
+    'ecs describe-task-definition '*OLLAMA_EMBEDDING_MODEL*) echo old-embedding ;;
+    'ecs describe-task-definition '*'.image | [0]'*)
+      local backend="$OLD_BACKEND" frontend="$OLD_FRONTEND"
+      if [[ "$CASE" != web_wrong_image ]] &&
+         grep -Fq 'APPLY release.tfplan' "$CORPUS_CONTRACT_LOG" &&
+         ! grep -Fq 'APPLY rollback.tfplan' "$CORPUS_CONTRACT_LOG"; then
+        backend="$BACKEND_DIGEST"
+        frontend="$FRONTEND_DIGEST"
+      fi
+      if [[ "$*" == *frontend* ]]; then echo "fixture.invalid/frontend@$frontend"
+      else echo "fixture.invalid/backend@$backend"; fi ;;
+    'ecs list-tasks '*)
+      echo arn:aws:ecs:us-east-1:111111111111:task/rag-playas-prod/0123456789abcdef0123456789abcdef ;;
     *) return 97 ;;
   esac
 }
+curl() {
+  local url="${!#}"
+  printf 'HTTP %s\n' "$url" >> "$CORPUS_CONTRACT_LOG"
+  if [[ "$CASE" == web_timeout || "$CASE" == rollback_blocked ]] &&
+     ! grep -Fq 'APPLY rollback.tfplan' "$CORPUS_CONTRACT_LOG"; then
+    echo 503
+    return 22
+  fi
+  echo 200
+}
+timeout() {
+  [[ "${*:3}" == 'script -q -e -c '* ]] || return 97
+  [[ "$7" == *'ecs execute-command'* && "$7" == *'rag.api.seed_users'* ]] || return 97
+  [[ $(cat) == "" ]] || return 97
+  printf '%s\n' SEED >> "$CORPUS_CONTRACT_LOG"
+  if [[ "$CASE" == *exec_disconnected ]]; then
+    echo 'An error occurred (TargetNotConnectedException)'
+    return 254
+  fi
+  printf 'ATLAS_TEST_USERS_READY\r\n'
+}
 """
-        self.env.update(PYTHON_TEST_PATH=sys.executable)
-        tags = set()
-        for case, expected in (
-            ("cold", ["BOOTSTRAP", "PUSH", "APPLY_DIGEST", "VERIFY_SNAPSHOT"]),
-            ("cold_frontend_failed", ["BOOTSTRAP", "PUSH"]),
-            ("cold_backend_failed", ["BOOTSTRAP", "PUSH"]),
-            ("update", ["PUSH", "APPLY_DIGEST", "VERIFY_SNAPSHOT"]),
-            ("same_digests", ["PUSH", "APPLY_DIGEST", "VERIFY_SNAPSHOT"]),
-            ("frontend_failed", ["PUSH"]),
-            ("backend_failed", ["PUSH"]),
-            ("invalid_frontend", ["PUSH"]),
-            ("invalid_backend", ["PUSH"]),
+        for case, expected_status in (
+            ("new", 0),
+            ("update", 0),
+            ("new_frontend_failed", 21),
+            ("backend_failed", 22),
+            ("invalid_frontend", 1),
+            ("disk_replaced", 1),
+            ("web_timeout", 1),
+            ("web_wrong_image", 1),
+            ("rollback_blocked", 1),
+            ("new_exec_disconnected", 1),
+            ("update_exec_disconnected", 0),
         ):
             with self.subTest(case=case):
                 receipt_dir = self.work / case
                 receipt_dir.mkdir()
                 self.log.unlink(missing_ok=True)
                 self.env.update(
+                    PYTHON_TEST_PATH=sys.executable,
                     CASE=case,
-                    FRONTEND_DIGEST="invalid" if case == "invalid_frontend" else frontend_digest,
-                    BACKEND_DIGEST="invalid" if case == "invalid_backend" else backend_digest,
+                    MODE="new" if case.startswith("new") else "update",
+                    OLD_BACKEND="sha256:" + "a" * 64,
+                    OLD_FRONTEND="sha256:" + "b" * 64,
+                    OLD_COLLECTION_FIXTURE=COLLECTION,
+                    FRONTEND_DIGEST="invalid"
+                    if case == "invalid_frontend"
+                    else "sha256:" + "c" * 64,
+                    BACKEND_DIGEST="sha256:" + "d" * 64,
                 )
-                result = self.bash(mocks + segment, self.work, script_dir, receipt_dir)
-                self.assertEqual(result.returncode == 0, "APPLY_DIGEST" in expected, result.stderr)
-                events = [line.split() for line in self.log.read_text().splitlines()]
-                self.assertEqual([event[0] for event in events], expected)
-                tag = next(event[1] for event in events if event[0] == "PUSH")
-                self.assertNotIn(tag, tags)
-                tags.add(tag)
+                result = self.bash(
+                    mocks + segment,
+                    self.repo,
+                    script_dir,
+                    receipt_dir,
+                    ROOT / "scripts/terraform_deploy_plan.sh",
+                )
+                self.assertEqual(result.returncode, expected_status, result.stdout + result.stderr)
+                events = self.log.read_text().splitlines()
+                applied = [line.split()[1] for line in events if line.startswith("APPLY ")]
+                expected_applied = ["bootstrap.tfplan"] if case.startswith("new") else []
+                if case not in (
+                    "new_frontend_failed",
+                    "backend_failed",
+                    "invalid_frontend",
+                    "disk_replaced",
+                ):
+                    expected_applied.append("release.tfplan")
+                if case in ("web_timeout", "web_wrong_image"):
+                    expected_applied.append("rollback.tfplan")
+                    self.assertIn("Vuelta verificada", result.stdout)
+                self.assertEqual(applied, expected_applied)
+                for name in applied:
+                    index = events.index(f"APPLY {name}")
+                    self.assertEqual(events[index - 2 : index], [f"PLAN {name}", f"SHOW {name}"])
+                if case == "disk_replaced":
+                    self.assertIn("aws_efs_file_system.postgres", result.stderr)
+                if case == "rollback_blocked":
+                    self.assertIn("No se pudo verificar la vuelta", result.stderr)
+                if case.endswith("exec_disconnected"):
+                    self.assertEqual(events.count("SEED"), 2)
+                    self.assertIn("No se confirmó la carga", result.stderr)
+                    self.assertEqual(
+                        "Actualización disponible" in result.stderr, case.startswith("update")
+                    )
+                if expected_status == 0:
+                    self.assertLess(
+                        events.index("HTTP http://fixture.invalid/"),
+                        events.index("VERIFY_SNAPSHOT"),
+                    )
+                    self.assertLess(events.index("VERIFY_SNAPSHOT"), events.index("SEED"))
+                if case in ("disk_replaced", "web_timeout", "web_wrong_image", "rollback_blocked"):
+                    self.assertNotIn("SEED", events)
 
     def test_ecs_snapshot_check_requires_a_matching_task_and_count(self):
         mock_aws = r"""
