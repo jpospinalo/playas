@@ -8,7 +8,7 @@ En `backend/` solo cambian dos archivos; el resto del RAG es el de `corpus`.
 
 | Aporte | Código | Prueba |
 |---|---|---|
-| La instrucción temporal se añade siempre que hay corte de vigencia (antes, solo si se recuperaba un fragmento controlado) y cubre preguntas en pasado sin fecha | [`agent.py:680-683`](../backend/rag/core/agent.py#L680-L683), [`vigencia.py:88-96`](../backend/rag/core/vigencia.py#L88-L96) | [`test_vigencia.py`](../tests/unit/test_vigencia.py) |
+| La instrucción temporal llega al generador aunque no se recupere ningún fragmento controlado, y pide tratar también las preguntas en pasado sin fecha. Requiere corte configurado y versiones controladas en la colección; no aplica a las respuestas documentales. Su efecto en las respuestas no se ha medido con un LLM | [`agent.py:680-683`](../backend/rag/core/agent.py#L680-L683), [`vigencia.py:88-96`](../backend/rag/core/vigencia.py#L88-L96) | [`test_vigencia.py`](../tests/unit/test_vigencia.py) |
 | Comparador offline de recuperación entre paquetes Gold, con control de paridad previo | [`comparar_gold.py`](comparar_gold.py) | [`test_comparar_gold.py`](../tests/unit/test_comparar_gold.py) |
 | Métricas fijas sin LLM, con línea base y detección de regresiones | [`metricas_sin_llm.py`](metricas_sin_llm.py) | [`test_metricas_sin_llm.py`](../tests/unit/test_metricas_sin_llm.py) |
 | Línea base RAGAS por fases y registro de corridas | [`retrieval_baseline.py`](retrieval_baseline.py), [`generation_cache.py`](generation_cache.py), [`ragas_v02.py`](ragas_v02.py), [`baseline_report.py`](baseline_report.py), [`registro.py`](registro.py) | `test_*.py` del mismo nombre |
@@ -79,7 +79,7 @@ Se corren al cambiar la ingesta, el retriever o los prompts. No llaman a ningún
 | `articulos_4` | Fracción de los artículos y normas citados por el equipo jurídico que aparecen en esos fragmentos |
 | `docs_distintos_4` | Documentos distintos entre los 4 fragmentos |
 | `fuga_territorial_4` | Llega una norma local de un lugar que la pregunta no menciona |
-| `*_multi` | Las tres métricas centrales por la ruta multiconsulta, con la consulta enriquecida guardada en la caché |
+| `*_multi` | Las tres métricas centrales con la consulta que usa el grafo: pregunta y consulta enriquecida (la guardada en la caché) unidas en una sola |
 | `acierto_doc_4_grafo`, `articulos_4_grafo` | Lo mismo sobre los fragmentos que recuperó el grafo (requiere caché) |
 | `citas_validas` | El validador de producción acepta las citas de la respuesta |
 | `respuestas_con_refs_sin_respaldo` | La respuesta cita una norma o artículo que no está en los fragmentos ni en la pregunta |
@@ -90,7 +90,7 @@ Sin caché de generación (`--cache`) solo se miden las de recuperación con la 
 
 - Cada valor global lleva un intervalo de confianza del 95 % por bootstrap (2000 remuestreos, semilla fija) y se desglosa por tipo de pregunta, `revisado` y clase del documento esperado.
 - Contra la línea base, cada métrica queda como `igual`, `mejor_en_margen`, `peor_en_margen`, `mejora` o `regresion`; las dos últimas significan que el global sale del intervalo de la referencia. `--fallar-si-regresion` devuelve código 1.
-- El reporte avisa si la referencia se midió con otra colección o con otros parámetros.
+- El reporte avisa si la referencia se midió con otra colección o con otros parámetros, o si no lo registra, como la línea base versionada.
 - Los casos cuyo orden cambia entre reinicios de ChromaDB (búsqueda aproximada) van en `inestables` de la línea base y se reportan aparte.
 
 No miden si la respuesta es jurídicamente correcta. Las referencias y los artículos solo aplican a los casos que citan artículos jerárquicos o normas con número y año.

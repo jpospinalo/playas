@@ -262,7 +262,8 @@ Cada corrida real escribe un JSON reproducible con, entre otros campos:
 
 Se corren después de **cualquier** cambio en la ingesta, el retriever o los
 prompts, antes de gastar en el juez. No llaman a ningún modelo generador ni
-juez (0 tokens), dan el mismo resultado en cada corrida y tardan ~20 s.
+juez (0 tokens), tardan ~20 s y repiten el resultado dentro de una misma
+sesión de ChromaDB (entre reinicios pueden cambiar los casos `inestables`).
 Necesitan el ChromaDB y el Ollama de embeddings (los del proyecto o los
 locales de la sección [Comparar con un modelo local](#comparar-con-un-modelo-local-sin-aws-ni-costo-de-generación)).
 
@@ -321,8 +322,8 @@ un ChromaDB aparte e indexar Gold en él. Todas las fases aceptan `--tag`:
 
 ```bash
 CHROMA_PORT=8001 uv run python -m evaluation.indexar_gold_local
-CHROMA_PORT=8001 uv run python -m evaluation.retrieval_baseline --tag corpus-congelado
-uv run python -m evaluation.baseline_report --tag corpus-congelado
+CHROMA_PORT=8001 uv run python -m evaluation.retrieval_baseline --tag gold-local
+uv run python -m evaluation.baseline_report --tag gold-local
 ```
 
 | Módulo | Escribe (en `evaluation/results/`, no versionado) | Costo LLM |
@@ -341,10 +342,14 @@ costo estimado de cada corrida.
 ### Comparar con un modelo local (sin AWS ni costo de generación)
 
 Misma evaluación cambiando solo el modelo que responde. Todo corre en el
-equipo local; el juez sigue siendo gpt-5-nano. Requiere `podman` u otro motor
+equipo local; el juez sigue siendo gpt-5-nano. Los pasos son los de la corrida
+del 2026-10-14 sobre el export `rag_playas`; con el retriever y los prompts
+actuales no reproducen sus cifras. Requiere `podman` u otro motor
 de contenedores, `ollama` y una GPU de ~4 GB para `gemma4:e2b`.
 
 ```bash
+export CHROMA_COLLECTION=rag_playas   # si no, .env apunta al Gold vigente
+
 # 1. ChromaDB 1.3.5 (misma versión que en AWS) con la colección exacta del repo
 podman run -d --name atlas-chroma -p 127.0.0.1:8000:8000 \
   -v ~/.local/share/atlas-chroma:/data:Z -e IS_PERSISTENT=TRUE \
@@ -373,8 +378,7 @@ OLLAMA_BASE_URL=http://127.0.0.1:11435 uv run python -m evaluation.ragas_v02 --t
 uv run python -m evaluation.registro --tag gemma4-e2b --modelo "gemma4:e2b (local)"
 ```
 
-**Con el Gold vigente:** los pasos anteriores reproducen la comparación de
-octubre, sobre el export `rag_playas`. Para medir el Gold actual, en el paso 1
+**Con el Gold vigente:** en el paso 1, en vez de importar el export,
 restaurar `rag_playas_gold_a_f1f52a8d992d` siguiendo la
 [recuperación de Gold A](../../data/chroma-releases/README.md) y pasar en los
 pasos 3 a 5 `CHROMA_COLLECTION=rag_playas_gold_a_f1f52a8d992d` y
@@ -389,8 +393,8 @@ OpenAI de Ollama); si no, consumen los tokens pensando y devuelven la
 respuesta vacía.
 
 `generation_cache` registra por caso si el clasificador de consultas tuvo que
-usar su respaldo de reglas (`enrichment_fallback`) porque el modelo no devolvió
-el formato esperado; el conteo es por caso aunque corran varios en paralelo. El costo de generación de un modelo
+usar su respaldo de reglas (`enrichment_fallback`) porque el modelo falló o no
+devolvió el formato esperado; el conteo es por caso aunque corran varios en paralelo. El costo de generación de un modelo
 servido en `localhost` se registra como 0.
 
 ### RAGAS y `langchain-community`

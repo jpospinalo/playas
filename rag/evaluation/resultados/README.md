@@ -70,6 +70,6 @@ Con el estado descrito arriba, el resultado esperado es `Sin paridad: no se comp
 código de salida 1 y un `paridad.json` en la carpeta de salida. El comparador verifica los
 hashes de cada paquete antes de usarlo.
 
-La corrida del 27 de diciembre usó 118 vectores de consulta ya calculados en CPU, sin descargas,
-con `CUDA_VISIBLE_DEVICES=""` y `HF_HUB_OFFLINE=1`. Versiones: Python 3.12.14, numpy 2.4.6,
+La corrida del 27 de diciembre usó vectores de consulta ya calculados, sin descargas ni GPU;
+esas condiciones no quedan registradas en el JSON. Versiones: Python 3.12.14, numpy 2.4.6,
 rank-bm25 0.2.2, chromadb 1.5.9 (campo `entorno` de cada JSON).
