@@ -18,6 +18,8 @@ ningún paquete. No se relajaron tolerancias ni se usó `--continuar-sin-paridad
 | [2026-12-26](2026-12-26/paridad-con-coleccion-capturada.json), vectores del paquete | `fa73652` | 58/58 | 50/58 | 56/58 | `false` |
 | [2026-12-26](2026-12-26/paridad-con-coleccion-capturada.json), colección capturada | `fa73652` | 58/58 | 57/58 | 58/58 | `false` |
 
+El commit `fa73652` no está en el historial de esta rama: vive en `evaluacion/revision-2026-12-24`.
+
 El control BM25 de 30 posiciones coincidió en 66 de 66 preguntas en las dos corridas.
 
 ### Las 10 diferencias con vectores del paquete

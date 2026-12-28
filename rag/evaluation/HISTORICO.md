@@ -1,6 +1,8 @@
 # Resultados históricos de la evaluación
 
 > Corridas fechadas entre el 2026-10-08 y el 2026-11-26, sobre el corpus de 5.862 fragmentos (o el anterior, de 5.888) y el código de ese momento. Ninguna mide el Gold vigente (`gold-a-f1f52a8d992d`). Parte del código que mencionan ya no está en la rama tras fusionar `corpus`, que lo sustituyó: la jerarquía normativa, el tokenizador y el territorio dentro del retriever, el arreglo del pool en `get_current_user` y la prueba `test_init_db_adds_missing_columns.py`. El estado actual está en [README.md](README.md).
+>
+> **Trazabilidad:** de estas corridas solo la línea base sin LLM conserva su JSON (`data/linea-base-sin-llm-v0.2.json`). Las demás cifras (las del juez, la prueba en AWS con Claude, las variantes de `k` y la carga) no tienen JSON en el repositorio y hoy no se pueden reproducir: sirven como registro, no como evidencia.
 
 ## Métricas sin LLM
 
